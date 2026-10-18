@@ -1,5 +1,7 @@
 # Lukewarm Wheels
 
+![Status: v1.0](https://img.shields.io/badge/status-v1.0-2ea043)
+
 **Orange plastic track, taken far too seriously.** A die-cast toy car track simulator that runs in
 your browser: four D cells drive a motor, the motor spins foam booster wheels, the wheels fling
 1:64 cars through loops, jumps, a drag strip and a kitchen table, and every crash is worked out by
@@ -177,3 +179,7 @@ toys depict.
 
 **Licence:** [MIT](LICENSE). Fork it, remix it, build your own sets. The MIT licence covers the
 code and the footage here; it grants no rights to anyone's trademarks.
+
+## Licence
+
+Code and footage are MIT (see [LICENSE](LICENSE)). Third-party assets listed above keep their own licences; Hot Wheels and Criss Cross Crash remain Mattel trademarks.
