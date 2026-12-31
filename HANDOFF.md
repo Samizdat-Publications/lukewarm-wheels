@@ -86,6 +86,9 @@ Three critics looked at stills only, never at the game moving, and scored 1 to 1
 17. [5, toy photographer] Contact is weak: track supports and props sit on the rug and floor with only a faint dark line, the rug pile does not press down, and the thin signal pole ends on the boards with almost no contact shadow. *Where:* drop.png tower bases on the rug; race.png pole foot at bottom centre; leap.png red launcher at lower left. *Fix:* Add tight, dark contact occlusion under every base and a small rug pile displacement or darkening around each footprint.
 18. [5, ui and feel] Small type and thumbnails fall below comfortable reading size. Car names truncate, car art is tiny, and icon-only camera buttons do not explain themselves. *Where:* hud.png and race.png right column (Chevy Sto..., 5 rows) and top-right icon strip; phone.png title truncated to Criss Cross Cala.... *Fix:* Use short authored names instead of ellipses, enlarge car art to fill each row and drop the separate status dot, set a 13 px minimum, and label camera icons on hover and first use.
 
+**Fixed since that score, not scored again:** on a phone, one score popup at a time, and the trophy toast
+hangs under the gauge. Still open there: panels fill the lower half of the screen.
+
 Round 2 judged one set of stills after the fixes; the critics were new and were not told the earlier
 scores. `cc-close.png` was a camera placed by `tools/look.mjs`, which sets the focus itself, so its
 missed focus is the tool's fault, not the game's.

@@ -87,7 +87,8 @@
   /* narrow enough to leave the BANK button in reach */
   @media (min-width: 721px) and (max-width: 1040px) { #ui #trophies { width: 300px; } .tnext { grid-template-columns: 1fr; } .tnext .of { order: 5; margin-top: 3px; } }
   @media (max-width: 720px) { #ui #trophies { width: auto; } }
-  @media (max-width: 720px) { body.building #ui #trophy-toast { bottom: auto; top: calc(100px + var(--st)); } }
+  /* on a phone it hangs under the heat gauge, over the caption, never over the track */
+  @media (max-width: 720px) { #ui #trophy-toast { bottom: auto !important; top: calc(var(--heat-b, 214px) + 8px); z-index: 4; background: var(--card); } body.building #ui #trophy-toast { top: calc(100px + var(--st)); } }
   /* with the cabinet open the new one is already on the shelf */
   #ui:has(#trophies:not([hidden])) #trophy-toast { display: none; }`;
   const KEY = 'hw.trophies';

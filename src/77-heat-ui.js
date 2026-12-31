@@ -230,6 +230,11 @@
       if (e.kind === 'lap') { if (now - U.lapT < 450) return; U.lapT = now; }
       let p = U.pops.find((q) => q.t < 0);
       if (!p) p = U.pops.reduce((a, b) => (b.t > a.t ? b : a));
+      // a phone has room for one at a time: the newest wins, and lap money keeps quiet
+      if (innerWidth <= 720) {
+        if (e.kind === 'lap' && U.pops.some((q) => q.t >= 0)) return;
+        for (const q of U.pops) if (q !== p && q.t >= 0) q.t = q.life;
+      }
       p.t = 0; p.pos.x = e.pos.x; p.pos.y = e.pos.y; p.pos.z = e.pos.z;
       p.life = e.kind === 'lap' ? 0.8 : 1.35;
       p.b.textContent = (e.points < 0 ? '-' : '+') + fmt(Math.abs(e.points)); p.i.textContent = e.label || '';
