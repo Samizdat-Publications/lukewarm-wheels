@@ -126,7 +126,7 @@
       B.add('chrome', lathe(R([[.215, h - .1], [.2, h - .012], [.15, h + .004], [.1, h + .002], [.085, h - .008]]), 16), turn);
       B.add('steel', lathe(R([[.085, h - .02], [.075, h + .014], [0, h + .025]]), 10), turn);
       B.add('dark', lathe([[.56 * r, -h + .021], [0, -h + .021]], 16), { ...turn, flip: true });
-      const disc = new T.CircleGeometry(.67 * r, 36); disc.rotateY(Math.PI / 2); disc.translate(h + .012, 0, 0);
+      const disc = new T.CircleGeometry(.93 * r, 40); disc.rotateY(Math.PI / 2); disc.translate(h + .012, 0, 0);
       return { geo: B.geometry(), disc };
     });
   }
@@ -140,19 +140,20 @@
     const rnd = P.rngOf(19); x.fillStyle = '#17171a'; for (let i = 0; i < 260; i++) { const a = rnd() * 6.283, q = S * (.35 + rnd() * .08); x.fillRect(Math.cos(a) * q, Math.sin(a) * q, 1 + rnd() * 3, 1 + rnd() * 2); }
     return c;
   }
-  // past the speed the eye can follow, the spokes smear into bright and dark rings: the same rim,
-  // averaged round the axle, with a faint streak left over
+  // past the speed the eye can follow, spokes and letters smear into rings: the same rim and the
+  // same sidewall, averaged round the axle, with a faint streak left over. Colour, then gloss
   function blurFace() {
-    const S = 256, c = P.canvas(S, S), x = c.getContext('2d'), q = S / 2, g = x.createRadialGradient(q, q, 0, q, q, q);
-    for (const [o, v, a] of [[0, 205, 1], [.12, 190, 1], [.15, 120, .95], [.28, 140, .9], [.34, 96, .84], [.6, 84, .82], [.85, 70, .84], [.9, 50, .85], [.93, 150, .6], [1, 210, 0]]) g.addColorStop(o, `rgba(${v},${v},${v + 4},${a})`);
-    x.fillStyle = g; x.beginPath(); x.arc(q, q, q, 0, 7); x.fill();
-    const rnd = P.rngOf(7); for (let i = 0; i < 46; i++) { const r = q * (.18 + .72 * rnd()), a = rnd() * 6.283; x.strokeStyle = rnd() < .5 ? 'rgba(235,236,240,.10)' : 'rgba(0,0,0,.12)'; x.lineWidth = 1 + rnd() * 3; x.beginPath(); x.arc(q, q, r, a, a + 1 + rnd() * 2.4); x.stroke(); }
-    return c;
+    const S = 256, q = S / 2, k = .72, ring = (stops, col) => { const c = P.canvas(S, S), x = c.getContext('2d'), g = x.createRadialGradient(q, q, 0, q, q, q); for (const t of stops) g.addColorStop(t[0], col(t)); x.fillStyle = g; x.beginPath(); x.arc(q, q, q, 0, 7); x.fill(); return [c, x]; };
+    const rim = [[0, 205, 1], [.12, 190, 1], [.15, 120, 1], [.28, 140, .97], [.34, 96, .93], [.6, 84, .92], [.85, 70, .93], [.9, 50, .9], [.94, 150, .5], [1, 210, 0]].map(([o, v, a]) => [o * k, Math.min(235, Math.round(v * 1.25)), a]);
+    const [c, x] = ring([...rim, [.79, 26, 0], [.835, 26, .9], [.865, 64, 1], [.935, 64, 1], [.965, 26, .95], [1, 26, 0]], ([, v, a]) => `rgba(${v},${v},${v + 3},${a})`);
+    const rnd = P.rngOf(7); for (let i = 0; i < 46; i++) { const r = q * k * (.18 + .72 * rnd()), a = rnd() * 6.283; x.strokeStyle = rnd() < .5 ? 'rgba(235,236,240,.10)' : 'rgba(0,0,0,.12)'; x.lineWidth = 1 + rnd() * 3; x.beginPath(); x.arc(q, q, r, a, a + 1 + rnd() * 2.4); x.stroke(); }
+    // green is roughness, blue is metal: chrome inside, rubber outside
+    return [c, ring([[0, 76, 225], [.71, 76, 225], [.76, 150, 0], [1, 150, 0]], ([, r, m]) => `rgb(0,${r},${m})`)[0]];
   }
   function wheelMats() {
     return once('wheelmats', () => {
-      const T = window.THREE, tex = (c) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-      return { wheel: P.stuffMaterial({ uGround: { value: new T.Color() }, uBox: { value: new T.Vector3(1, 1, 1) }, uSide: { value: 0 } }, { map: tex(sidewall()) }, true), blur: new T.MeshStandardMaterial({ map: tex(blurFace()), metalness: .85, roughness: .3, transparent: true, depthWrite: false }) };
+      const T = window.THREE, tex = (c) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }, [face, gloss] = blurFace(), rm = new T.CanvasTexture(gloss);
+      return { wheel: P.stuffMaterial({ uGround: { value: new T.Color() }, uBox: { value: new T.Vector3(1, 1, 1) }, uSide: { value: 0 } }, { map: tex(sidewall()) }, true), blur: new T.MeshStandardMaterial({ map: tex(face), roughnessMap: rm, metalnessMap: rm, metalness: 1, roughness: 1, transparent: true, depthWrite: false }) };
     });
   }
 

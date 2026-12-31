@@ -9,7 +9,7 @@
 // The paint shader stacks what a real one has: bare zinc, metallic lacquer with flake, ink, a
 // gloss coat with orange peel, then prints, scratches, dust, and chips on the handled edges.
 (function (HW) {
-  const K = HW.carMesh, { lerp, clamp } = K, PX = 208, RELIEF = 0.7, IMPERIAL = 0.055;   // atlas pixels per cm, relief scale, cm of depth from black to white
+  const K = HW.carMesh, { lerp, clamp } = K, PX = 208, RELIEF = 0.58, IMPERIAL = 0.055;   // atlas pixels per cm, relief scale, cm of depth from black to white
   const cache = {};
   const once = (k, make) => cache[k] || (cache[k] = make());
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
@@ -34,8 +34,10 @@
         if (v === 0) { a = s; c = clamp(W / 2 - x, 0.012, W - 0.012); }
         else if (v === 1) { a = s; c = top[1] + b; } else if (v === 2) { a = w / PX - s; c = top[2] + b; }
         else if (v === 3) { a = clamp(W / 2 - x, 0.012, W - 0.012); c = top[3] + b; } else { a = w / PX - clamp(W / 2 - x, 0.012, W - 0.012); c = top[4] + b; }
-        // the wear is laid on in centimetres too, a different piece of it for each view
-        return [a * PX / w, 1 - c * PX / h, a + v * 3.7, c + v * 1.9];
+        // flake and wear are laid on in centimetres too, a different piece of them for each view, and
+        // seen from above they lean with the height, or they would smear down a wall such as the bed's
+        const up = v === 0 ? y : 0;
+        return [a * PX / w, 1 - c * PX / h, a + v * 3.7 + up * 0.6, c + v * 1.9 + up * 0.8];
       },
     };
   }
@@ -63,13 +65,13 @@
       const ring = (f, y, a, b, fill, edge, lw) => { const q = F(f, y); x.beginPath(); x.ellipse(q[0], q[1], a * k, b * k, 0, 0, 7); x.fillStyle = fill; x.fill(); if (edge) { x.lineWidth = lw * k; x.strokeStyle = edge; x.stroke(); } };
       if (id === 'porsche959') {
         poly([[0, .42], [1, .5], [1, .62], [0, .5]], c1); poly([[0, .52], [1, .65], [1, .69], [0, .55]], c2);
-        T_('959', .47, .8, .46, c1, c3); T_('TWIN TURBO', .47, .5, .11, c2); T_('OCTANE 88', .34, .36, .085, c2); T_('DAKAR TEST TEAM', .6, .36, .085, c2);
+        T_('959', .47, .8, .46, c1, c3); T_('TWIN TURBO', .47, .5, .11, c2); T_('OCTANE 88', .345, .385, .08, c2); T_('DAKAR TEST TEAM', .6, .385, .08, c2);
       } else if (id === 'aeroflash') {
         poly([[0, .4], [.4, .5], [1, .74], [1, .84], [.4, .6], [0, .48]], c3); poly([[.1, .36], [.5, .44], [1, .6], [1, .7], [.4, .48], [.1, .4]], c2);
         ring(.5, .56, .27, .27, c3, c1, .035); T_('3', .5, .54, .46, c1); T_('AEROFLASH', .645, .4, .14, c3); T_('JET FUEL', .36, .36, .09, c3);
       } else if (id === 'fordgt90') {
         poly([[.28, .3], [.42, .3], [.6, 1.1], [.5, 1.1]], c3); poly([[.44, .3], [.48, .3], [.65, 1.1], [.62, 1.1]], c1); poly([[0, .34], [.3, .34], [.3, .4], [0, .4]], c1);
-        T_('15', .56, .6, .46, c2, c1); T_('QUAD TURBO V12', .67, .29, .09, c3); T_('GT-90', .36, .74, .16, c2, c3);
+        T_('15', .56, .6, .46, c2, c1); T_('QUAD TURBO V12', .675, .375, .085, c3); T_('GT-90', .36, .74, .16, c2, c3);
       } else if (id === 'chevystocker') {
         poly([[0, .3], [.3, .34], [1, .62], [1, 1.02], [.3, .52], [0, .48]], c1); poly([[0, .52], [.3, .57], [1, 1.07], [1, 1.13], [.3, .64], [0, .57]], c2); poly([[0, .24], [1, .24], [1, .29], [0, .29]], c3);
         T_('4777', .49, .82, .54, c2, c3); T_('STOCKER', .72, .38, .13, c2); ['GRIP', 'PISTON PETE', 'SPARKO', 'LUBE 40'].forEach((t, i) => T_(t, .305 + (i & 1) * .085, .37 + (i >> 1) * .1, .078, i & 1 ? '#ffe14a' : c2));
@@ -84,12 +86,11 @@
       if (id !== 'chevystocker') {                 // a handle with a scoop behind it
         const h = F(d1 - .036, top - .17); pad(r, [[h[0] - .12 * k, h[1] - .035 * k], [h[0] + .12 * k, h[1] - .035 * k], [h[0] + .1 * k, h[1] + .05 * k], [h[0] - .1 * k, h[1] + .05 * k]], '#4a4a4a'); rib([[h[0] - .1 * k, h[1] - .012 * k], [h[0] + .1 * k, h[1] - .012 * k]], false, .055);
       }
-      { const q = F(d1 + .055, top - .1); r.beginPath(); r.arc(q[0], q[1], .07 * k, 0, 7); for (const [t, w] of [[100, .045], [40, .022]]) { r.strokeStyle = `rgb(${t},${t},${t})`; r.lineWidth = w * k; r.stroke(); } }
+      if (id !== 'fordgt90') { const q = F(d1 + .055, top - .1); r.beginPath(); r.arc(q[0], q[1], .07 * k, 0, 7); for (const [t, w] of [[100, .045], [40, .022]]) { r.strokeStyle = `rgb(${t},${t},${t})`; r.lineWidth = w * k; r.stroke(); } }
       if (id === 'chevy1500') { groove([F(.585, top), F(.585, .3)]); rib([F(.1, H * .5), F(.56, H * .5)], false, .06); }
       else groove([F(.03, .3), F(.97, .3)], false, .035);
       if (id === 'porsche959') for (let i = 0; i < 4; i++) groove([F(.735 + i * .012, H * .5 + .12), F(.728 + i * .012, H * .5 - .1)], false, .045);
       if (id === 'aeroflash') for (let i = 0; i < 3; i++) rib([F(.33, .5 + i * .085), F(.42, .5 + i * .085)], false, .05);
-      if (id === 'fordgt90') groove([F(.6, .34), F(.69, H * .62)], false, .05);
       // road grime along the sill
       const g = x.createLinearGradient(0, row + (H - .55) * k, 0, row + (H - .16) * k); g.addColorStop(0, 'rgba(30,20,12,0)'); g.addColorStop(1, 'rgba(30,20,12,.34)'); x.fillStyle = g; x.fillRect(0, row, TW, H * k);
       for (const c of [x, r]) c.restore();
@@ -113,10 +114,10 @@
     // bonnet and boot lids, with the corners the mould cutter leaves
     const hw = W / 2 * S.hood - .02, lid = (f0, f1, w, w2 = w) => { const q = .1 / L; groove([Q(f0 + q, w), Q(f1 - q, w2), Q(f1, w2 - .1), Q(f1, .1 - w2), Q(f1 - q, -w2), Q(f0 + q, -w), Q(f0, .1 - w), Q(f0, w - .1)], true); };
     lid(id === 'fordgt90' ? .1 : .055, C.a - .012, id === 'aeroflash' ? hw * .8 : hw * .92, hw);
-    if (!S.bed) lid(C.d + .012, .965, hw, hw * .95);
+    if (!S.bed && id !== 'porsche959') lid(C.d + .012, .965, hw, hw * .95);
     // louvres: each slat dips in and snaps back out
     const slats = (f0, f1, n, w, w2 = w) => { for (let i = 0; i < n; i++) { const f = lerp(f0, f1, i / (n - 1)), v = lerp(w, w2, i / (n - 1)), a = Q(f, v), d = .1 * k, g = r.createLinearGradient(a[0], 0, a[0] + d, 0); g.addColorStop(0, '#0c0c0c'); g.addColorStop(.25, '#141414'); g.addColorStop(1, '#808080'); r.fillStyle = g; r.fillRect(a[0], a[1], d, v * 2 * k); } };
-    if (id === 'porsche959') slats(.905, .957, 5, .42);
+    if (id === 'porsche959') slats(.908, .956, 4, .42);
     if (id === 'fordgt90') slats(C.d - .055, .955, 7, .6, .7);
     if (id === 'aeroflash') { slats(.875, .945, 4, .22); rib([Q(.1, .03), Q(C.a - .03, .03)], false, .05); }
     if (id === 'chevystocker') { for (const s of [1, -1]) { groove([Q(.34, s * .56), Q(.37, s * .3)], false, .05); const q = Q(.075, s * .6); r.fillStyle = '#d8d8d8'; r.beginPath(); r.arc(q[0], q[1], .05 * k, 0, 7); r.fill(); } slats(C.d + .03, C.d + .06, 2, .4); }
@@ -138,13 +139,17 @@
     return { ink, rel, atlas: A, paint: bg, body: null };
   }
 
-  // relief picture -> normal in rg, openness in b
+  // relief picture -> normal in rg, openness in b. Most of it is flat, so whole words are compared
+  // first and only the drawn parts are worked out
   function relief(c, scale) {
     const T = window.THREE, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, out = new Uint8Array(w * h * 4), k = scale / 255 / 2;
+    const S = new Uint32Array(d.buffer, d.byteOffset, w * h), FLAT = new Uint32Array(new Uint8Array([128, 128, 128, 255]).buffer)[0];
+    new Uint32Array(out.buffer).fill(new Uint32Array(new Uint8Array([128, 128, 255, 255]).buffer)[0]);
     for (let y = 0, i = 0; y < h; y++) {
       let o = (h - 1 - y) * w * 4;            // bottom row first, as canvas textures are
       const ya = y > 0 ? -w * 4 : 0, yb = y < h - 1 ? w * 4 : 0;
       for (let x = 0; x < w; x++, i += 4, o += 4) {
+        const j = i >> 2; if (S[j] === FLAT && S[j - 1] === FLAT && S[j + 1] === FLAT && S[j + (yb >> 2)] === FLAT && S[j + (ya >> 2)] === FLAT) continue;
         const v = d[i];
         const gx = (d[i + (x < w - 1 ? 4 : 0)] - d[i - (x > 0 ? 4 : 0)]) * k, gy = (d[i + yb] - d[i + ya]) * k;
         if (gx || gy) { const l = 127 / Math.sqrt(1 + gx * gx + gy * gy); out[o] = 128 - gx * l; out[o + 1] = 128 + gy * l; } else { out[o] = out[o + 1] = 128; }
@@ -275,9 +280,9 @@
         .replace('#include <roughnessmap_fragment>', `
           vec2 sCm = vObj.xz + vObj.y * vec2(0.63, 0.41);
           sWear = texture2D(uWear, sCm * 0.14 + 0.37);
-          float roughnessFactor = clamp(vMat.x + (0.18 * sWear.b * sWear.b + 0.16 * sWear.g + 0.2 * sWear.a) * (1.0 - vMat.x) * 0.8, 0.04, 1.0);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.27, 0.22) * dot(vColor.rgb, vec3(0.5)) + diffuseColor.rgb * 0.4, sWear.a * 0.16);`)
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y * (1.0 - 0.25 * sWear.a);')
+          float roughnessFactor = clamp(vMat.x + (0.18 * sWear.b * sWear.b + 0.16 * sWear.g + 0.2 * sWear.a) * (1.0 - vMat.x) * (0.8 - 0.5 * vMat.y), 0.04, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.27, 0.22) * dot(vColor.rgb, vec3(0.5)) + diffuseColor.rgb * 0.4, sWear.a * 0.16 * (1.0 - 0.8 * vMat.y * (1.0 - vMat.x)));`)
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y * (1.0 - 0.25 * sWear.a * vMat.x);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           if (vMat.w > 0.0) { vec4 g1 = texture2D(uMicro, sCm * 0.9), g2 = texture2D(uMicro, sCm.yx * 0.33); normal = normalize(normal + normalMatrix * vec3(g1.b - 0.5 + (g1.r - 0.5) * 0.35, g2.a - 0.5, g1.a - 0.5 + (g1.g - 0.5) * 0.35) * vMat.w); }`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb * vMat.z;')
