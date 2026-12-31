@@ -511,7 +511,10 @@
         const go = car.v < 0 ? -1 : 1;
         C.onTrack(tr, car.s - go * (10.6 + fast * 1.6), 3.9, D.pos, D.up);
         let n = 0; while (n++ < 5 && boxRoom(D.pos.x, D.pos.y, D.pos.z) < 0.4) D.pos.addScaledVector(D.up, 0.8);
-        C.onTrack(tr, car.s + go * 2.6, 2.3, D.look, null);      // the car low in the frame, the road ahead above it
+        // the car low in the frame and the road ahead above it; a loop curls up ahead by itself
+        const F = car.frame, curl = F && F.kx != null ? M.clamp((F.kx * F.ux + F.ky * F.uy + F.kz * F.uz) / 0.06, 0, 1) : 0;
+        H.curl = (H.curl || 0) + (curl - (H.curl || 0)) * damp(5, dt);
+        C.onTrack(tr, car.s + go * 2.6, 2.3 - 1.35 * H.curl, D.look, null);
         // on the flat, lean only part of the way with the banking; in a loop, go all the way round
         const flat = M.clamp((D.up.y - 0.35) / 0.4, 0, 1) * 0.45; D.up.y += flat; D.up.normalize(); H.up.copy(D.up);
         D.turn = 90;
