@@ -54,6 +54,8 @@
     return m.runs.findIndex((r, i) => (i ? !T.parent[i] : m.start === 'P') && !r.some((k) => k !== 'F' && k !== 'M'));
   };
 
+  const maps = (g) => { const s = new Set(); g.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.map) s.add(m.map); }); return s; };
+
   const B = (HW.builderUI = {
     // the set in a share code, or null if there is nothing there to build
     safeSet(code) { const m = C.decode(code); return m && bare(m) < 0 ? C.toSet(m) : null; },
@@ -64,7 +66,7 @@
       if (HW.replay.active) HW.replay.stop();
       if (HW.photo && HW.photo.on) HW.photo.toggle(false);
       if (HW.run) HW.run.stop();
-      HW.main.paused = true;
+      HW.main.hold('builder', true);
       // the preview is looked at from a free camera: a chase or a director would take it back
       HW.cam.setMode('orbit'); HW.cam.blend = HW.cam.crash = HW.cam.jump = null; HW.cam.controls.autoRotate = false;
       HW.cam.update(0, sim);                      // takes the lens back to normal too
@@ -188,6 +190,7 @@
 
     preview() {
       const T = window.THREE, scene = HW.render.scene;
+      const was = B.group ? maps(B.group) : new Set();
       if (B.group) { scene.remove(B.group); B.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); B.group = null; }
       clearTimeout(B.testT);
       B.ok = false;
@@ -223,6 +226,9 @@
       for (const w of L.warnings) lines.push({ warn: true, text: 'Run ' + (1 + +w.track.slice(1)) + ': ' + w.text + '.' });
       scene.add(g);
       B.group = g;
+      // the start plate is painted anew for every edit: let the old one go
+      const now = maps(g);
+      for (const t of was) if (!now.has(t)) t.dispose();
       // frame the preview: keep the whole track in view as it grows, from wherever the camera
       // has been turned to, and (on a wide screen) clear of the builder panel on the left
       const b = L.bounds, c = b.centre, r = Math.max(30, b.radius), cam = HW.render.camera, ctl = HW.cam.controls;

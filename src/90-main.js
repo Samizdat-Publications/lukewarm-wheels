@@ -81,6 +81,11 @@
     try { return make(); } catch (e) { console.warn('[link]', e && e.message); HW.config.set = null; main.badLink = true; return make(); }
   }
 
+  // The world stands still while anyone holds it: the replay, a frozen photo, the showroom, the
+  // builder. Each lets go of its own hold only, so closing one never sets another one's cars off.
+  const holds = new Set();
+  main.hold = (who, on) => { if (on) holds.add(who); else holds.delete(who); main.paused = holds.size > 0; };
+
   main.setSlow = (on) => { main.slow = on; HW.config.timeScale = main.slowBefore = on ? 0.25 : 1; };
   // temporary slow motion (crash cam); restores whatever was set before. Not in a timed heat:
   // its ninety seconds are real ones, and a cinematic must not eat them

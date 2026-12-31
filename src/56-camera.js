@@ -254,8 +254,9 @@
       C.controls.minDistance = 7; C.controls.maxDistance = 320;
       C.controls.maxPolarAngle = Math.PI * 0.492;
       C.controls.zoomSpeed = 0.8; C.controls.rotateSpeed = 0.75;
+      C.calm = calm();
       // a slow turntable until the viewer takes the camera
-      C.controls.autoRotate = true; C.controls.autoRotateSpeed = 0.35;
+      C.controls.autoRotate = !C.calm; C.controls.autoRotateSpeed = 0.35;
       C.controls.addEventListener('start', () => { C.controls.autoRotate = false; });
       C.blend = null;
       C.tmp = { p: v3(), q: new T.Quaternion(), m: new T.Matrix4(), look: v3(), up: new T.Vector3(0, 1, 0), f: v3(), u: v3(), a: v3(), e: new T.Euler() };
@@ -266,7 +267,6 @@
       C.base = { p: v3(), q: new T.Quaternion() }; C.shown = { p: v3(), q: new T.Quaternion() }; C.shaken = false;
       C.orb = { p: v3(), q: new T.Quaternion() };
       C.crash = null; C.jump = null; C.lastJumpCam = -1e9; C.clock = 0;
-      C.calm = calm();
       C.frameSet();
       HW.bus.on('crash', (e) => C.onCrash(e));
       HW.bus.on('derail', (e) => { if (e.cause === 'jump') C.onJump(e); });
@@ -332,6 +332,8 @@
       if (blend) { C.startBlend(); C.orb.p.copy(C.home.pos); C.camera.lookAt(C.controls.target); }
     },
 
+    reopen() { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = !C.calm; if (!C.calm) C.startIntro(); },
+
     // shake: strength 0..1, weaker with distance from pos (an {x,y,z} or an array)
     kick(strength, pos) {
       if (C.calm || !C.camera) return;
@@ -382,7 +384,7 @@
       C.controls.enabled = mode === 'orbit';
       C.controls.autoRotate = false;
       if (mode === 'orbit') {
-        if (C.pending) { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = true; C.startIntro(); HW.bus.emit('camera', { mode, car: C.car }); return; }
+        if (C.pending) { C.reopen(); HW.bus.emit('camera', { mode, car: C.car }); return; }
         // orbit around wherever we were looking
         const fwd = new window.THREE.Vector3(0, 0, -1).applyQuaternion(C.camera.quaternion);
         C.controls.target.copy(C.camera.position).addScaledVector(fwd, M.clamp(C.focusDist, 20, 90));
@@ -412,8 +414,14 @@
 
     // desired camera pose for the current mode -> {pos, look, up, fov, near} (null: orbit)
     desired(dt, sim) {
-      const D = C.D, car = C.car && C.car.mode !== 'parked' ? C.car : null;
       if (HW.replay && HW.replay.active) return HW.replay.camera(dt);
+      let car = C.car && C.car.mode !== 'parked' ? C.car : null;
+      // the car it followed was picked up, or none was out yet: take the next one that runs
+      if (!car && (C.mode === 'chase' || C.mode === 'onboard')) {
+        car = sim.cars.find((c) => c.mode === 'track') || null;
+        if (car) { C.startBlend(); C.chase.pos = null; HW.ui.follow(car, true); }
+      }
+      const D = C.D;
       D.up.set(0, 1, 0); D.near = 0.3; D.rigid = false; D.soft = 0; D.hand = 0; D.ap = 0.5; D.pull = 5; D.turn = 0;
       if (C.crash) {
         const K = C.crash; K.real += dt;
@@ -584,6 +592,11 @@
 
     update(dt, sim) {
       const cam = C.camera, X = C.tmp; C.clock += dt;
+      // The title opened over the opening flight: put the flight away, and play it from the start
+      // when the title closes (the title would hand back the pose it found, down on the rug).
+      const titled = !!(HW.title && HW.title.isOpen);
+      if (titled && C.intro) { C.pending = true; C.endIntro(false); C.orb.p.copy(cam.position); }
+      if (!titled && C.pending && C.mode === 'orbit') C.reopen();
       // take last frame's shake off again, unless someone else has moved the camera since
       const mine = C.last && cam.position.distanceToSquared(C.shown.p) < 1e-8;
       if (mine && C.shaken) { cam.position.copy(C.base.p); cam.quaternion.copy(C.base.q); }
@@ -600,6 +613,7 @@
         if (I.t >= I.dur) { C.intro = null; C.orb.p.copy(cam.position); }
       } else {
         const des = C.desired(dt, sim);
+        if (C.mode !== 'orbit') C.controls.enabled = !des;      // nobody to ride with: the view is the viewer's
         if (!des) {
           // orbit mode: OrbitControls owns the camera; a blend plays over its pose, not into it
           if (C.blend) cam.position.copy(C.orb.p);

@@ -13,6 +13,7 @@
   }
 
   HW.renderRace = {
+    shift: { on: false, u: 1, x: 0, y: 0 },      // the lens shift, see frameView
     build(scene, sim) {
       const T = window.THREE, X = window.THREEX, L = sim.layout, race = sim.race;
       this.race = race;
@@ -93,7 +94,7 @@
       this.buildFlag(scene);
       // the showroom borrows this camera and wants it centred
       const S = HW.showroom, open = S && S.open;
-      if (open) S.open = (...a) => { HW.render.camera.clearViewOffset(); this.viewKey = null; return open.apply(S, a); };
+      if (open) S.open = (...a) => { HW.render.camera.clearViewOffset(); this.shift.on = false; return open.apply(S, a); };
     },
 
     // The paper flag on the car the player called: HW.renderRace.pick, set by 71-ui-race.js.
@@ -168,18 +169,23 @@
       // the number on the picked lane turns sticker yellow
       this.nums.forEach((m, lane) => m.color.setHex(cur.some((r) => r.lane === lane && r.car === this.pick) ? 0xffc93c : 0xffffff));
       this.updateFlag(dt);
-      this.frameView();
+      this.frameView(dt);
     },
     // The slip covers part of the picture, so the picture moves over: the strip is framed in the
     // part of the screen that is free. Only the projection shifts; the camera itself is not touched.
-    frameView() {
-      const cam = HW.render.camera, W = innerWidth, H = innerHeight;
-      const off = (HW.photo && HW.photo.on) || (HW.title && HW.title.isOpen), key = off ? '' : W + 'x' + H;
-      if (key === this.viewKey) return;
-      this.viewKey = key;
-      if (off) { cam.clearViewOffset(); return; }
-      const phone = W <= 720, k = phone ? 1.12 : 1.1;
-      cam.setViewOffset(W, H, -W * (k - 1) / 2 - (phone ? 0 : 122 * k), -H * (k - 1) / 2 + (phone ? H * 0.225 * k : 0), W * k, H * k);
+    // The title and the showroom set or clear the same lens shift, and the title goes on easing its
+    // own out for a while after it has closed: so look at what the lens has, not at what we last asked.
+    frameView(dt) {
+      const cam = HW.render.camera, W = innerWidth, H = innerHeight, v = cam.view, o = this.shift;
+      if (HW.title && HW.title.isOpen) { o.on = false; return; }
+      if (HW.photo && HW.photo.on) { o.on = false; if (v && v.enabled) cam.clearViewOffset(); return; }
+      const phone = W <= 720, k = phone ? 1.12 : 1.1, x = -W * (k - 1) / 2 - (phone ? 0 : 122 * k), y = -H * (k - 1) / 2 + (phone ? H * 0.225 * k : 0);
+      // glide over from the title's shift, together with the camera's own move
+      if (!o.on) { o.on = true; o.u = v && v.enabled && !HW.cam.calm ? 0 : 1; o.x = v && v.enabled ? v.offsetX : 0; o.y = v && v.enabled ? v.offsetY : 0; }
+      o.u = Math.min(1, o.u + dt / 0.7);
+      const e = o.u * o.u * (3 - 2 * o.u), X = o.x + (x - o.x) * e, Y = o.y + (y - o.y) * e, w = W * (1 + (k - 1) * e), h = H * (1 + (k - 1) * e);
+      if (v && v.enabled && v.offsetX === X && v.offsetY === Y && v.width === w && v.fullWidth === W && v.fullHeight === H) return;
+      cam.setViewOffset(W, H, X, Y, w, h);
     },
   };
 
