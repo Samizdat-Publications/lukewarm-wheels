@@ -15,7 +15,7 @@
   const SAY = ['AS ADVERTISED', 'Like a car seat in May.', 'Butter would soften. Eventually.', 'A grown-up has looked up.', 'That smell is the carpet.', 'The grown-up is now standing.'];
   const SAFE = ['Banked at room temperature.', 'Safe. Sensible, even.', 'Safe. Back to lukewarm.', 'Safe. That took nerve.', 'Safe. The curtains survived.', 'Safe. Nobody will believe you.'];
   const LOST = ['Nobody saw.', 'Nobody saw.', 'It was only toasty.', 'You had a button for that.', 'The button was right there.', 'We will not speak of this one.'];
-  const NPOP = 12;
+  const NPOP = 12, SIDE = [0, 104, -104, 208, -208, 128, -128];
 
   const css = `
   #heat { --hc: #33698a; position: absolute; left: 0; top: 0; width: 340px; height: 82px; box-sizing: border-box; padding: 0 9px 0 6px; z-index: 4;
@@ -115,6 +115,8 @@
     #heat-stamp.bust { width: 208px; height: 76px; } #heat-stamp { top: calc(var(--heat-b, 96px) + 112px); }
   }
   @media (max-width: 480px) and (max-height: 700px) { #heat { width: min(312px, calc(100vw - 16px)); height: 62px; grid-template-columns: 74px 1fr auto; } #heat svg:not(.cloud):not(.drip) { width: 74px; height: 56px; } #heat .pot { font-size: 23px; } #heat button { width: 80px; height: 48px; } #heat svg .mult { font-size: 16.5px !important; } }
+  /* on a phone the trophy card has the place under the gauge: the stamp waits below it */
+  @media (max-width: 720px) and (min-height: 481px) { #heat-stamp { transition: top .3s; } #ui:has(#trophy-toast.show) #heat-stamp { top: calc(var(--heat-b, 96px) + 192px); } }
   @media (max-height: 480px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 84px); } #heat-stamp:not(.bust) { width: 124px; height: 124px; } }
   @media (max-height: 380px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 68px); } #heat-stamp:not(.bust) { width: 104px; height: 104px; } }
   /* no keys on a touch screen: the word gets the whole button */
@@ -174,7 +176,7 @@
       U.say = h('div'); U.say.id = 'heat-say'; U.say.setAttribute('aria-live', 'polite');
       U.layer = h('div'); U.layer.id = 'heat-pops'; U.layer.setAttribute('aria-hidden', 'true');
       U.pops = [];
-      for (let i = 0; i < NPOP; i++) { const b = h('b'), i2 = h('i'), p = h('div', 'hpop'); p.innerHTML = BANG; p.append(b, i2); U.layer.append(p); U.pops.push({ el: p, b, i: i2, t: -1, tilt: i % 2 ? 3.5 : -4, pos: { x: 0, y: 0, z: 0 } }); }
+      for (let i = 0; i < NPOP; i++) { const b = h('b'), i2 = h('i'), p = h('div', 'hpop'); p.innerHTML = BANG; p.append(b, i2); U.layer.append(p); U.pops.push({ el: p, b, i: i2, t: -1, tilt: i % 2 ? 3.5 : -4, x: 0, y: 0, dx: null, pos: { x: 0, y: 0, z: 0 } }); }
       U.layer.append(U.stampEl);
       root.append(U.layer, U.say, el);
       Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false, flash: '', deck: 0, box: { x: 0, w: 340, b: 96, d: 600 }, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
@@ -333,9 +335,24 @@
       U.rise(dt);
     },
 
+    // put pop p at x, y, kept inside the window, clear of the gauge above it and the dock below
+    at(p, x, y) {
+      const m = U.box, top = Math.abs((p.x = Math.max(74, Math.min(innerWidth - 74, x))) - m.x) < m.w / 2 + 70 ? m.b + (p.lap ? 16 : p.big ? 80 : 60) : 96;
+      p.y = Math.max(top, Math.min(m.d - 34, y));
+    },
+    // the pop that p lies on, if any: bursts are bigger, and one already peeling does not count
+    hits(p, k) {
+      for (const q of U.pops) {
+        if (q === p || q.t < 0 || q.dx == null || q.t >= q.life * 0.86) continue;
+        const big = p.big || q.big, small = p.lap && q.lap;
+        if (Math.abs(q.x - p.x) < (big ? 124 : small ? 60 : 102) * k && Math.abs(q.y - p.y) < (big ? 84 : small ? 30 : 62) * k) return q;
+      }
+      return null;
+    },
+
     // the pops: pinned beside where they happened and rising a little; slapped on, then peeled off
     rise(dt) {
-      const cam = HW.render.camera, W = innerWidth, Ht = innerHeight, still = U.still, mid = U.box;
+      const cam = HW.render.camera, W = innerWidth, Ht = innerHeight, still = U.still;
       for (const p of U.pops) {
         if (p.t < 0) continue;
         p.t += dt;
@@ -345,13 +362,16 @@
         // above the spot by the tail's length, so the car stays in view under it
         const lap = p.lap, up = lap ? 26 : 58, lift = still ? 0 : (lap ? 16 : 30) * (1 - (1 - u) * (1 - u));
         const sx = (U.v.x + 1) / 2 * W, sy = (1 - U.v.y) / 2 * Ht;
-        // two at one spot: the newer goes to the side, once
-        if (p.dx == null) { p.dx = 0; for (const q of U.pops) if (q !== p && q.t >= 0 && q.dx != null && Math.abs(q.sx + q.dx - sx - p.dx) < 96 && Math.abs(q.sy - sy) < 60) p.dx = q.sx + q.dx - sx + (q.sx > W / 2 ? -100 : 100); }
-        p.sx = sx; p.sy = sy;
-        const x = Math.max(74, Math.min(W - 74, sx + p.dx));
-        // clear of the gauge above it and the dock below
-        const top = Math.abs(x - mid.x) < mid.w / 2 + 70 ? mid.b + (lap ? 16 : p.big ? 80 : 60) : 96;
-        const y = Math.max(top, Math.min(mid.d - 34, sy - up - lift));
+        // a new one takes the first free place beside its spot; with none free, or if the camera
+        // slides two together later, the older one is peeled off early
+        if (p.dx == null) {
+          p.dx = 0;
+          for (const d of SIDE) { U.at(p, sx + d, sy - up - lift); if (!U.hits(p, 1)) { p.dx = d; break; } }
+        }
+        U.at(p, sx + p.dx, sy - up - lift);
+        const q = p.t < p.life * 0.86 && U.hits(p, 0.92);
+        if (q) { const o = q.t > p.t ? q : p; o.t = o.life * 0.86; }
+        const x = p.x, y = p.y;
         let k = 1, a = p.tilt;
         if (!still) {
           if (p.t < 0.1) { k = 1.5 - 5.6 * p.t; a *= 3 - 26 * p.t; } else if (p.t < 0.2) { k = 0.94 + 0.6 * (p.t - 0.1); a *= 0.4 + 6 * (p.t - 0.1); }
