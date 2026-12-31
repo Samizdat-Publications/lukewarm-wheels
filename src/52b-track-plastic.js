@@ -131,7 +131,8 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
     lwOpen = mix(wal, flo, lwFloor);
   }
   // a clip hugs the outside of the joint: its shadow lies on the plastic either side of it
-  float cs = mod(vPiece.w, 2.0) > 0.5 ? vPiece.x : 9.0, ce = vPiece.w > 1.5 ? vPiece.y : 9.0;
+  // (which ends have one is a flag, but it arrives interpolated: 2 can be 1.99999 on some pixels, so round it)
+  float ends = floor(vPiece.w + 0.5), cs = mod(ends, 2.0) > 0.5 ? vPiece.x : 9.0, ce = ends > 1.5 ? vPiece.y : 9.0;
   float clip = lwOut * (1.0 - lwS(0.80, 1.45, min(cs, ce)));
   lwOpen *= 1.0 - 0.72 * clip * clip;
   lwRough = 0.215 + 0.16 * (mo.b - 0.5) * lwFloor + 0.16 * fineS + 0.30 * scuff + 0.22 * w1.b * w1.b + 0.12 * w2.b + 0.28 * w1.a * lwIn

@@ -46,8 +46,14 @@ float hwWindow(vec3 vp){
     const C = T.ShaderChunk;
     if (C.shadowmap_pars_fragment.includes('hwGobo')) return;
     C.shadowmap_pars_fragment = C.shadowmap_pars_fragment + '\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0' + GOBO_GLSL + '#endif\n';
-    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;',
-      'float phi = shadowRadius < 3.0 ? 0.6 : interleavedGradientNoise( gl_FragCoord.xy ) * PI2;');
+    // three's five turning taps leave a weave in our wide penumbra: nine do not. Low keeps five, held still.
+    const five = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \(([\s\S]*?)\) \* 0\.2;/;
+    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(five, (all, taps) => `if ( shadowRadius < 3.0 ) { float phi = 0.6; shadow = (${taps}) * 0.2; }
+				else {
+					float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2; shadow = 0.0;
+					for ( int i = 0; i < 9; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) );
+					shadow /= 9.0;
+				}`);
     C.lights_fragment_begin = C.lights_fragment_begin.replace(
       /(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/,
       '$1\n\t\tif ( directionalLightShadow.shadowRadius < 4.0 ) directLight.color *= hwWindow( geometryPosition );');
