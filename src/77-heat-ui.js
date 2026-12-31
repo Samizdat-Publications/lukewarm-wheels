@@ -12,7 +12,7 @@
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   // the same six, dark enough to read on cream card
   const INK = ['#33698a', '#8a5c00', '#a84a00', '#c23a00', '#c4141c', '#a3001e'];
-  const SAY = ['AS ADVERTISED', 'Like a car seat in May.', 'Butter would soften. Eventually.', 'A grown-up has looked up.', 'That smell is the carpet.', 'The grown-up is now standing.'];
+  const SAY = ['', 'Like a car seat in May.', 'Butter would soften. Eventually.', 'A grown-up has looked up.', 'That smell is the carpet.', 'The grown-up is now standing.'];
   const SAFE = ['Banked at room temperature.', 'Safe. Sensible, even.', 'Safe. Back to lukewarm.', 'Safe. That took nerve.', 'Safe. The curtains survived.', 'Safe. Nobody will believe you.'];
   const LOST = ['Nobody saw.', 'Nobody saw.', 'It was only toasty.', 'You had a button for that.', 'The button was right there.', 'We will not speak of this one.'];
   const NPOP = 12, SIDE = [0, 104, -104, 208, -208, 128, -128];
@@ -48,52 +48,58 @@
   #heat button .w { font: 400 21px/1 var(--display); letter-spacing: .03em; }
   #heat button .k { font: 700 12px/1 var(--label); letter-spacing: .08em; padding: 3px 8px; border-radius: 4px; background: var(--ink); color: #fff6e2; }
   #heat button:active, #heat button.hit { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--ink); }
-  #heat button:disabled { background: var(--card-2); color: #6d6350; border-color: #a89b7e; box-shadow: none; opacity: 1; cursor: default; } #heat button:disabled .k { background: #7d7260; }
+  #heat button:disabled { background: var(--card-2); color: #6d6350; border-color: #a89b7e; box-shadow: none; opacity: 1; cursor: default; } #heat button .f { display: none; font: 700 13px/1 var(--label); letter-spacing: .03em; padding: 2px 0 1px; } #heat button:disabled .f { display: block; } #heat button:disabled .k { display: none; }
   #heat.l3 button:not(:disabled), #heat.l4 button:not(:disabled) { background: linear-gradient(180deg, #ff9a3f, #ff6a13); } #heat.l5 button:not(:disabled) { background: linear-gradient(180deg, #ec3a2c, #c4141c); color: #fff6e2; }
   #heat button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   #heat.l3 button:not(:disabled), #heat.l4 button:not(:disabled), #heat.l5 button:not(:disabled) { animation: heatThrob 1s ease-in-out infinite; }
   #heat.l5 button:not(:disabled) { animation-duration: .5s; }
   #heat.up { animation: heatUp .55s cubic-bezier(.2,1.5,.4,1); } #heat.up .name { animation: heatName .6s cubic-bezier(.2,1.6,.4,1); }
-  /* a bust chars the whole card for a second before a clean one is dealt */
-  #heat.bust { animation: heatShake .45s linear; color: #d9c9ac; filter: none; background: radial-gradient(60% 90% at 30% 40%, #57483c, #2a211c 70%, #17110e); box-shadow: inset 0 0 0 3px #17110e, inset 0 0 12px 3px rgba(255,96,20,.75), 0 5px 14px rgba(0,0,0,.5); }
-  #heat.bust .name { color: #ff8a4a; } #heat.bust .safe { color: #a8967a; } #heat.bust .pot { color: #ff5a3c !important; }
-  #heat.bank { animation: heatGlow .9s ease-out; } #heat.bank .name { color: #1c6b35; } #heat.lose .pot { animation: heatLose .4s linear; color: #c4141c; } #heat.bust .pot { animation: heatBurn 1.1s ease-in forwards; color: #c4141c; }
-  #heat.bank .safe { animation: heatSafe .7s .25s ease-out; } #heat.bank .pot { animation: heatDrop .45s ease-in; }
+  #heat.bank { animation: heatGlow .9s ease-out; } #heat.bank :is(.name, .safe) { color: #1c6b35; } #heat.lose .pot { animation: heatLose .4s linear; color: #c4141c; }
+  #heat.bank .strip b { animation: heatSafe .7s .25s ease-out; } #heat.bank .pot { animation: heatDrop .45s ease-in; }
+  /* burnt: the whole card is charred, at once and for as long as it says so (U.hold). What was
+     banked is on the stub or the strip below, and that stays clean */
+  #heat.burnt { color: #f0dcb4; filter: none; background: radial-gradient(60% 90% at 30% 40%, #57483c, #2a211c 70%, #17110e); box-shadow: inset 0 0 0 3px #17110e, inset 0 0 14px 3px rgba(255,96,20,.8), 0 5px 14px rgba(0,0,0,.5); animation: none; }
+  #heat.burnt.bust { animation: heatShake .45s linear; }
+  #heat.burnt .name { color: #ff9a5c; font-size: 20px; transform: none; text-shadow: none; } #heat.burnt .pot { color: #ff6a4a; animation: none; text-shadow: none; } #heat.burnt .safe { color: #e2cda2; }
+  #heat.burnt .dial { filter: grayscale(.75) sepia(.6) brightness(.5); } #heat.burnt .zone { opacity: .25; } #heat.burnt :is(.over, .puff, .badge, .mult) { display: none; }
+  #heat.burnt button:is(:disabled, :not(:disabled)) { background: #3a2f27; color: #a8967a; border-color: #17110e; box-shadow: none; animation: none; } #heat.burnt button :is(.k, .f) { visibility: hidden; }
   #heat.add .pot { animation: heatAdd .18s ease-out; }
+  /* what is banked, for good: a strip torn from the same card, there from the first bank on. In a
+     heat the clock's stub says it instead */
+  #heat .strip { position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 25px; box-sizing: border-box; display: none; align-items: center; justify-content: space-between; padding: 2px 12px 0; border-radius: 0 0 7px 7px; color: #5a5242; background: var(--card); box-shadow: 0 1px 0 #a8946b, 0 5px 10px rgba(35,16,4,.28);
+    font: 700 13px/1 var(--label); letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #heat .strip::before { content: ''; position: absolute; left: 7px; right: 7px; top: -1px; height: 4px; background: radial-gradient(circle, rgba(20,32,63,.62) 1.5px, transparent 2px) 0 0/8px 4px; }
+  #heat .strip b { display: inline-block; margin-left: 6px; font: 800 19px/1 var(--label); letter-spacing: 0; color: #1c6b35; transform-origin: left center; }
+  #heat.has { border-radius: 7px 7px 0 0; } #heat.has .strip { display: flex; } #heat.has .over { top: calc(100% + 21px); } #ui.live #heat .strip { display: none; }
   @keyframes heatLid { 0%, 100% { transform: rotate(-.5deg); } 25% { transform: translate(1px,-2px) rotate(.7deg); } 50% { transform: translate(-1px,0) rotate(-.8deg); } 75% { transform: translate(1px,-1px) rotate(.4deg); } }
   @keyframes heatDrip { from { transform: scaleY(.45); } to { transform: scaleY(1); } }
   @keyframes heatPuff { 0% { opacity: 0; transform: scale(.35); } 22% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(1.5); } }
   @keyframes heatGlow { 25% { box-shadow: 0 0 0 4px #2fa354, 0 0 44px #7dffb0; } }
   @keyframes heatLose { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
   @keyframes heatSlap { 0% { opacity: 0; transform: translate(-50%,-50%) scale(2.1) rotate(-22deg); } 14% { opacity: 1; transform: translate(-50%,-50%) scale(.94) rotate(-8deg); } 22%, 78% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-50%,-90%) scale(.7) rotate(-4deg); } }
-  @keyframes heatAsh { 0% { opacity: 0; transform: translate(-50%,-50%) scale(1.7) rotate(9deg); } 12% { opacity: 1; transform: translate(-50%,-50%) scale(.96) rotate(5deg); } 20%, 60% { opacity: 1; transform: translate(-50%,-50%) rotate(5deg); filter: none; } 100% { opacity: 0; transform: translate(-50%,60%) rotate(14deg); filter: blur(3px) grayscale(1); } }
-  /* the sticker (banked) and the stamp (burnt): only for a pot worth the paper */
+  /* the sticker for a bank worth the paper. A burn has none: the card and the crash call say it */
   #heat-stamp { position: absolute; left: 50%; top: calc(var(--heat-b, 96px) + 140px); width: 210px; height: 210px; display: none; transform: translate(-50%,-50%) rotate(-8deg); text-align: center; }
   #heat-stamp.on { display: grid; place-content: center; } #heat-stamp.sm { width: 158px; height: 158px; }
   #heat-stamp svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 8px rgba(35,16,4,.45)); }
   #heat-stamp b, #heat-stamp i { position: relative; display: block; } #heat-stamp i { font: 800 17px/1 var(--label); letter-spacing: .1em; color: var(--red); }
   #heat-stamp b { font: 400 50px/1 var(--display); color: var(--ink); transform: skewX(-6deg); } #heat-stamp.sm b { font-size: 36px; } #heat-stamp.sm i { font-size: 14px; }
   #heat-stamp.bank { animation: heatSlap 1.5s ease-out both; }
-  #heat-stamp.bust { width: 270px; height: 96px; transform: translate(-50%,-50%) rotate(5deg); border: 5px double #ff5a3c; border-radius: 8px; background: rgba(28,18,14,.93); animation: heatAsh 1.6s ease-in both; }
-  #heat-stamp.bust svg { display: none; } #heat-stamp.bust b { color: #ff5a3c; } #heat-stamp.bust i { color: #d9c9ac; }
   @keyframes heatThrob { 50% { filter: brightness(1.18) saturate(1.1); } }
   @keyframes heatUp { 40% { box-shadow: 0 0 0 3px var(--hc), 0 0 46px var(--hc); } }
   @keyframes heatName { 0% { transform: scale(1); } 35% { transform: scale(1.5) rotate(-3deg); } 100% { transform: none; } }
   @keyframes heatAdd { 40% { transform: scale(1.09); } }
   @keyframes heatShake { 20% { margin-left: -9px; } 40% { margin-left: 8px; } 60% { margin-left: -5px; } 80% { margin-left: 3px; } }
-  @keyframes heatBurn { 0% { transform: scale(1.12); } 25% { transform: none; filter: none; opacity: 1; } 100% { transform: translateY(24px) skewX(-10deg) scaleY(.55); filter: blur(3px) grayscale(1); opacity: 0; } }
   @keyframes heatDrop { 100% { transform: translateY(17px) scale(.36); color: #1c6b35; opacity: .5; } }
-  @keyframes heatSafe { 25% { color: #1c6b35; transform: scale(1.12); } }
-  #heat .safe { transform-origin: left center; }
+  @keyframes heatSafe { 25% { transform: scale(1.3); } }
   #heat-say { position: absolute; left: var(--heat-x, 0); top: var(--heat-b, 96px); width: var(--heat-w, 340px); text-align: center; pointer-events: none !important; opacity: 0; transform: translateY(-7px); transition: opacity .16s, transform .2s ease-out; z-index: 2; }
   #heat-say span { display: inline-block; padding: 5px 12px 6px; border-radius: 0 0 6px 6px; background: var(--card); color: var(--ink); font: 600 14px/1.15 var(--label); letter-spacing: .02em; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px rgba(20,32,63,.2), 0 4px 9px rgba(35,16,4,.26); }
   #heat-say span b { font: 400 16px/1 var(--display); margin-right: 7px; color: var(--hc, #a84a00); }
   #heat-say span b:empty { display: none; }
-  #heat-say.show { opacity: 1; transform: none; }
+  #heat-say.show { opacity: 1; transform: none; } #heat-say.burnt span { color: #f0dcb4; background: #2a211c; box-shadow: 0 4px 9px rgba(35,16,4,.3); }
   #heat-pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none !important; z-index: 1; contain: strict; }
   #heat-say.boil:not(.live) span { margin-top: 14px; border-radius: 6px; }
   /* a pop is a die-cut sticker: cream margin, ink line, the number in print and a ribbon for the
-     reason. The tail points at the spot. It stays opaque until it is peeled off. */
+     reason. The tail points at the spot. It is never drawn smaller than it can be read. */
   .hpop { position: absolute; left: 0; top: 0; display: none; will-change: transform; text-align: center; white-space: nowrap; --f: #ffc93c; --n: #14203f; --g: #c4141c; }
   .hpop.on { display: block; } #heat-pops:has(#heat-stamp.on) .hpop, #ui:has(#toast.show) .hpop { display: none; }
   .hpop b { position: relative; display: block; width: max-content; margin: 0 auto; padding: 4px 13px 9px 11px; border-radius: 7px; font: 400 25px/1 var(--display); letter-spacing: .01em; color: var(--n);
@@ -112,13 +118,13 @@
     #heat { width: min(344px, calc(100vw - 16px)); height: 68px; grid-template-columns: 80px 1fr auto; } #heat svg:not(.cloud):not(.drip) { width: 80px; height: 61px; }
     #heat .name { font-size: 15px; } #heat .pot { font-size: 25px; line-height: .95; } #heat .safe { font-size: 12px; } #heat svg .mult { font-size: 15.5px !important; } #heat button { width: 84px; height: 52px; } #heat button .w { font-size: 22px; }
     .hpop b { font-size: 21px; padding: 3px 11px 8px 9px; } .hpop.tight b { font-size: 25px; } .hpop svg { width: 108px; height: 76px; margin: -38px 0 0 -54px; } #heat-stamp, #heat-stamp.sm { width: 140px; height: 140px; } #heat-stamp b, #heat-stamp.sm b { font-size: 32px; } #heat-stamp i, #heat-stamp.sm i { font-size: 14px; }
-    #heat-stamp.bust { width: 208px; height: 76px; } #heat-stamp { top: calc(var(--heat-b, 96px) + 112px); }
+    #heat-stamp { top: calc(var(--heat-b, 96px) + 112px); }
   }
   @media (max-width: 480px) and (max-height: 700px) { #heat { width: min(312px, calc(100vw - 16px)); height: 62px; grid-template-columns: 74px 1fr auto; } #heat svg:not(.cloud):not(.drip) { width: 74px; height: 56px; } #heat .pot { font-size: 23px; } #heat button { width: 80px; height: 48px; } #heat svg .mult { font-size: 16.5px !important; } }
   /* on a phone the trophy card has the place under the gauge: the stamp waits below it */
   @media (max-width: 720px) and (min-height: 481px) { #heat-stamp { transition: top .3s; } #ui:has(#trophy-toast.show) #heat-stamp { top: calc(var(--heat-b, 96px) + 192px); } }
-  @media (max-height: 480px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 84px); } #heat-stamp:not(.bust) { width: 124px; height: 124px; } }
-  @media (max-height: 380px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 68px); } #heat-stamp:not(.bust) { width: 104px; height: 104px; } }
+  @media (max-height: 480px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 84px); } #heat-stamp { width: 124px; height: 124px; } }
+  @media (max-height: 380px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 68px); } #heat-stamp { width: 104px; height: 104px; } }
   /* no keys on a touch screen: the word gets the whole button */
   @media (hover: none) { #heat button .k { display: none; } }
   @media (prefers-reduced-motion: reduce) { #heat, #heat *, #heat-stamp, #heat-say { animation: none !important; transition: none !important; } #heat.l5 .puff, #heat.l4 .puff.s { opacity: .9; } }`;
@@ -169,25 +175,35 @@
         const p = h('div', 'puff ' + c); p.style.cssText = st2 + ';animation-delay:-' + d + 's'; p.innerHTML = CLOUD; el.append(p); });
       U.stampEl = h('div'); U.stampEl.id = 'heat-stamp'; U.stampEl.innerHTML = STAR; U.stampN = h('b'); U.stampT = h('i'); U.stampEl.append(U.stampT, U.stampN);
       U.name = h('div', 'name', 'LUKEWARM'); U.potEl = h('div', 'pot', '0'); U.safe = h('div', 'safe');
-      U.btn = h('button', '', h('span', 'w', 'BANK'), h('span', 'k', 'B'));
-      U.btn.type = 'button'; U.btn.title = 'Bank the pot (B or Enter). A crash burns whatever is not banked.'; U.btn.disabled = true;
+      U.stripN = h('b', '', '0'); U.stripB = h('span'); U.strip = h('div', 'strip', h('span', '', 'BANKED', U.stripN), U.stripB);
+      U.btn = h('button', '', h('span', 'w', 'BANK'), h('span', 'k', 'B'), h('span', 'f', 'FROM ' + HW.heat.T.minBank));
+      U.btn.type = 'button'; U.btn.title = 'Bank the pot (B or Enter), from ' + HW.heat.T.minBank + ' points up. A crash burns whatever is not banked.'; U.btn.disabled = true;
       U.btn.addEventListener('click', () => U.bank());
-      el.append(dial, h('div', 'mid', U.name, U.potEl, U.safe), U.btn);
+      el.append(dial, h('div', 'mid', U.name, U.potEl, U.safe), U.btn, U.strip);
       U.say = h('div'); U.say.id = 'heat-say'; U.say.setAttribute('aria-live', 'polite');
       U.layer = h('div'); U.layer.id = 'heat-pops'; U.layer.setAttribute('aria-hidden', 'true');
       U.pops = [];
       for (let i = 0; i < NPOP; i++) { const b = h('b'), i2 = h('i'), p = h('div', 'hpop'); p.innerHTML = BANG; p.append(b, i2); U.layer.append(p); U.pops.push({ el: p, b, i: i2, t: -1, tilt: i % 2 ? 3.5 : -4, x: 0, y: 0, dx: null, pos: { x: 0, y: 0, z: 0 } }); }
       U.layer.append(U.stampEl);
       root.append(U.layer, U.say, el);
-      Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false, flash: '', deck: 0, box: { x: 0, w: 340, b: 96, d: 600 }, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
+      Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false, flash: '', hush: 0, z: 1, deck: 0, box: { x: 0, w: 340, b: 96, d: 600 }, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
       U.v = new window.THREE.Vector3();
 
       const on = (t, f) => HW.bus.on(t, f);
       on('heatAdd', (e) => U.pop(e));
       // the gauge says the level itself, so the caption only adds the aside
-      on('heat', (e) => { if (e.level > e.prev && e.level > 0) { U.kick('up'); U.tell('', SAY[e.level], 2.4); } });
-      on('heatBust', (e) => { U.kick('bust', 1250); U.hold = 1.2; U.flash = 'BURNT'; U.set('pot', U.potEl, '-' + fmt(e.lost)); U.tell(e.level > 1 ? '' : 'BURNT -' + fmt(e.lost), LOST[e.level], 2.8, '#a90f17'); if (e.level > 1) U.stamp('bust', 'BURNT', '-' + fmt(e.lost), 1600); });
-      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.set('pot', U.potEl, fmt(e.points)); U.tell(e.level > 0 ? '' : 'BANKED ' + fmt(e.points), e.best ? 'Best on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#1c6b35'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
+      on('heat', (e) => { if (e.level > e.prev && e.level > 0) { U.kick('up'); if (!U.el.classList.contains('burnt')) U.tell('', SAY[e.level], 2.4); } });
+      // rewards come off the picture the moment anything is hit, and wait until the noise is over
+      on('crash', (e) => U.clear(e.speed >= 150 ? 1.6 : 0.4));
+      // a burn: the card chars on the spot and says what went, once. A crash call is already up, or
+      // for a big pot that went some other way (a hammer, a car on the floor) there is one now
+      on('heatBust', (e) => {
+        U.clear(1.7); U.dress(0); U.kick('bust', 460); U.el.classList.add('burnt'); U.hold = 1.9; U.flash = 'BURNT';
+        U.set('name', U.name, 'BURNT'); U.set('pot', U.potEl, '-' + fmt(e.lost)); U.set('safe', U.safe, 'IT WAS NOT BANKED');
+        if (e.level > 1 && !HW.ui.calling()) { HW.ui.flash('UP IN SMOKE!', LOST[e.level]); U.say.classList.remove('show'); U.sayT = 0; }
+        else U.tell('', LOST[e.level], 2.2, '', true);
+      });
+      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.el.classList.remove('burnt'); U.set('pot', U.potEl, fmt(e.points)); U.tell(e.level > 0 ? '' : 'BANKED ' + fmt(e.points), e.best ? 'Best bank on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#1c6b35'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
       addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase(), a = document.activeElement;
         if ((k !== 'b' && k !== 'enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !U.open() || (HW.run && HW.run.state === 'done')) return;
@@ -235,17 +251,33 @@
       return !!((c && c.offsetWidth) || (k && k.i >= 0 && k.i < 3));
     },
 
-    tell(head, text, secs, col) {
+    tell(head, text, secs, col, burnt) {
       if (!HW.heat.active) U.place();
       U.say.replaceChildren(h('span', '', h('b', '', head), text));
       U.say.style.setProperty('--hc', col || '#a84a00');
-      U.say.classList.add('show'); U.sayT = secs;
+      U.say.classList.toggle('burnt', !!burnt); U.say.classList.add('show'); U.sayT = secs;
+    },
+
+    // take the reward stickers off, and keep new ones off for a while (the pot still gets the points)
+    clear(secs) {
+      for (const p of U.pops) if (p.t >= 0 && p.good) { p.t = -1; p.el.className = 'hpop'; }
+      U.hush = Math.max(U.hush, secs);
+    },
+
+    // the card in the clothes of one level
+    dress(l) {
+      const L = U.last;
+      if (L.level === l) return;
+      if (L.level != null) U.el.classList.remove('l' + L.level);
+      L.level = l; U.el.classList.add('l' + l);
+      U.el.style.setProperty('--hc', l === 5 ? '#ffe27a' : INK[l]); U.el.dataset.level = l; U.say.classList.toggle('boil', l === 5 && !U.deck);
+      U.zones.forEach((z, i) => z.classList.toggle('on', i <= l));
     },
 
     pop(e) {
       if (e.kind === 'race') { U.tell(e.label + ' +' + fmt(e.points), e.best ? 'Best yet. Paid straight in.' : 'Paid straight in. ' + fmt(e.total) + ' so far.', 3.2); return; }
       if (e.kind !== 'lap') U.kick(e.points < 0 ? 'lose' : 'add', e.points < 0 ? 420 : 190);
-      if (!e.pos) return;
+      if (!e.pos || (U.hush > 0 && e.points > 0)) return;
       const now = performance.now();
       // lap money arrives several times a second: show a trickle of it, small
       if (e.kind === 'lap') { if (now - U.lapT < 450) return; U.lapT = now; }
@@ -256,10 +288,10 @@
         if (e.kind === 'lap' && U.pops.some((q) => q.t >= 0)) return;
         for (const q of U.pops) if (q !== p && q.t >= 0) q.t = q.life;
       }
-      p.t = 0; p.dx = null; p.pos.x = e.pos.x; p.pos.y = e.pos.y; p.pos.z = e.pos.z;
+      p.t = 0; p.dx = null; p.el.style.opacity = p.o = 1; p.pos.x = e.pos.x; p.pos.y = e.pos.y; p.pos.z = e.pos.z;
       p.life = e.kind === 'lap' ? 0.8 : 1.35;
       p.b.textContent = (e.points < 0 ? '-' : '+') + fmt(Math.abs(e.points)); p.i.textContent = e.label || '';
-      p.lap = e.kind === 'lap'; p.big = e.points > 0 && /PAINT|BIG|NEARLY/.test(e.label || '');
+      p.lap = e.kind === 'lap'; p.good = e.points > 0; p.big = e.points > 0 && /PAINT|BIG|NEARLY/.test(e.label || '');
       p.el.className = 'hpop on ' + (e.kind || '') + (p.big ? ' tight' : '');
     },
 
@@ -274,7 +306,8 @@
       let x = (W - w) / 2, y = top;
       if (hi - lo >= w) x = Math.max(lo, Math.min(hi - w, x));
       else y = Math.max(br ? br.bottom : 0, cb ? cb.top + 44 : 0) + 8;
-      const dk = document.getElementById('dock'), deck = on ? U.deck : 0;
+      const dk = document.getElementById('dock'), deck = on ? U.deck || (U.last.has ? 24 : 0) : 0;
+      U.z = Math.max(1, Math.min(1.3, W / 1280));
       Object.assign(U.box, { x: x + w / 2, w, b: y + hgt + deck, d: innerHeight - (dk ? dk.offsetHeight : 70) - 16 });
       const key = [Math.round(x), Math.round(y), w, hgt, deck].join();
       if (key === U.last.place) return;
@@ -301,12 +334,7 @@
         U.ang = Math.max(A0 - 4, Math.min(A0 + SPAN + 4, U.ang));
         const a = U.ang.toFixed(1);
         if (a !== L.ang) { L.ang = a; U.needle.setAttribute('transform', `rotate(${a} ${CX} ${CY})`); }
-        if (L.level !== H.level) {
-          if (L.level != null) U.el.classList.remove('l' + L.level);
-          L.level = H.level; U.el.classList.add('l' + H.level);
-          U.el.style.setProperty('--hc', H.level === 5 ? '#ffe27a' : INK[H.level]); U.el.dataset.level = H.level; U.say.classList.toggle('boil', H.level === 5 && !U.deck);
-          U.zones.forEach((z, i) => z.classList.toggle('on', i <= H.level));
-        }
+        U.dress(H.level);
         const push = H.push > 1;
         U.set('mult', U.multEl, 'x' + (H.mult % 1 ? H.mult.toFixed(1) : H.mult) + (push ? ' PUSH' : ''));
         if (L.push !== push) {
@@ -315,7 +343,8 @@
           U.multEl.setAttribute('fill', push ? '#fff6e2' : '#ffd873');
         }
         U.set('name', U.name, U.hold > 0 && U.flash ? U.flash : H.LEVELS[H.level]);
-        if (U.hold > 0) { U.hold -= dt; if (U.hold <= 0) U.shown = 0; }
+        const said = U.hold > 0 && U.flash;
+        if (U.hold > 0) { U.hold -= dt; if (U.hold <= 0) { U.shown = 0; U.el.classList.remove('burnt'); } }
         else {
           U.shown += (H.pot - U.shown) * Math.min(1, dt * 11);
           if (Math.abs(H.pot - U.shown) < 1) U.shown = H.pot;
@@ -323,25 +352,30 @@
         }
         U.total += (H.banked - U.total) * Math.min(1, dt * 6);
         if (Math.abs(H.banked - U.total) < 1) U.total = H.banked;
-        const s = U.deck ? (H.canBank ? 'NOT BANKED YET' : 'NOTHING TO BANK') : H.banked ? 'SAFE ' + fmt(U.total) : H.best ? 'BEST ' + fmt(H.best) : H.level ? 'NOT BANKED YET' : SAY[0];
-        U.set('safe', U.safe, s);
+        U.set('safe', U.safe, said === 'BURNT' ? 'IT WAS NOT BANKED' : said ? 'SAFE. ALL YOURS' : H.pot >= 1 ? 'NOT BANKED YET' : 'NOTHING TO BANK');
+        // the strip: from the first bank on
+        const has = H.banked > 0;
+        if (L.has !== has) { L.has = has; U.el.classList.toggle('has', has); U.placeT = 0; }
+        if (has) { U.set('banked', U.stripN, fmt(U.total)); U.set('best', U.stripB, H.best ? 'BEST BANK ' + fmt(H.best) : ''); }
         if (L.can !== H.canBank) {
           L.can = H.canBank; U.btn.disabled = !H.canBank;
         }
         if (!U.told && U.coached()) U.told = true;
-        if (!U.told && H.pot > 250 && U.open()) { U.told = true; U.tell('BANK IT', 'or let it ride. A crash burns the lot.', 4.5); }
+        if (!U.told && H.pot > 250 && !(U.hold > 0) && U.open()) { U.told = true; U.tell('BANK IT', 'or let it ride. A crash burns the lot.', 4.5); }
       }
+      if (U.hush > 0) U.hush -= dt;
       if (U.sayT > 0) { U.sayT -= dt; if (U.sayT <= 0) U.say.classList.remove('show'); }
       U.rise(dt);
     },
 
     // put pop p at x, y, kept inside the window, clear of the gauge above it and the dock below
     at(p, x, y) {
-      const m = U.box, top = Math.abs((p.x = Math.max(74, Math.min(innerWidth - 74, x))) - m.x) < m.w / 2 + 70 ? m.b + (p.lap ? 16 : p.big ? 80 : 60) : 96;
-      p.y = Math.max(top, Math.min(m.d - 34, y));
+      const m = U.box, z = U.z, top = Math.abs((p.x = Math.max(74 * z, Math.min(innerWidth - 74 * z, x))) - m.x) < m.w / 2 + 70 * z ? m.b + (p.lap ? 16 : p.big ? 80 : 60) * z : 96 * z;
+      p.y = Math.max(top, Math.min(m.d - 34 * z, y));
     },
     // the pop that p lies on, if any: bursts are bigger, and one already peeling does not count
     hits(p, k) {
+      k *= U.z;
       for (const q of U.pops) {
         if (q === p || q.t < 0 || q.dx == null || q.t >= q.life * 0.86) continue;
         const big = p.big || q.big, small = p.lap && q.lap;
@@ -360,24 +394,26 @@
         U.v.set(p.pos.x, p.pos.y, p.pos.z).project(cam);
         if (u >= 1 || U.v.z > 1) { p.t = -1; p.el.className = 'hpop'; continue; }
         // above the spot by the tail's length, so the car stays in view under it
-        const lap = p.lap, up = lap ? 26 : 58, lift = still ? 0 : (lap ? 16 : 30) * (1 - (1 - u) * (1 - u));
+        const lap = p.lap, up = (lap ? 26 : 58) * U.z, lift = still ? 0 : (lap ? 16 : 30) * (1 - (1 - u) * (1 - u));
         const sx = (U.v.x + 1) / 2 * W, sy = (1 - U.v.y) / 2 * Ht;
         // a new one takes the first free place beside its spot; with none free, or if the camera
         // slides two together later, the older one is peeled off early
         if (p.dx == null) {
           p.dx = 0;
-          for (const d of SIDE) { U.at(p, sx + d, sy - up - lift); if (!U.hits(p, 1)) { p.dx = d; break; } }
+          for (const d of SIDE) { U.at(p, sx + d * U.z, sy - up - lift); if (!U.hits(p, 1)) { p.dx = d * U.z; break; } }
         }
         U.at(p, sx + p.dx, sy - up - lift);
         const q = p.t < p.life * 0.86 && U.hits(p, 0.92);
         if (q) { const o = q.t > p.t ? q : p; o.t = o.life * 0.86; }
-        const x = p.x, y = p.y;
-        let k = 1, a = p.tilt;
+        const x = p.x;
+        let k = 1, a = p.tilt, y = p.y, o = 1;
         if (!still) {
           if (p.t < 0.1) { k = 1.5 - 5.6 * p.t; a *= 3 - 26 * p.t; } else if (p.t < 0.2) { k = 0.94 + 0.6 * (p.t - 0.1); a *= 0.4 + 6 * (p.t - 0.1); }
-          if (u > 0.86) { const o = (u - 0.86) / 0.14; k = 1 - o * o; a += 26 * o * (a < 0 ? -1 : 1); }
+          // peeled: up, over and out, at a size that can still be read
+          if (u > 0.86) { const g = (u - 0.86) / 0.14; k = 1 - 0.12 * g; a += 14 * g * (a < 0 ? -1 : 1); y -= 16 * g; o = 1 - g * g; }
         }
-        p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${a.toFixed(1)}deg) scale(${Math.max(0, k).toFixed(3)})`;
+        if (p.o !== o) p.el.style.opacity = p.o = o;
+        p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${a.toFixed(1)}deg) scale(${(k * U.z).toFixed(3)})`;
       }
     },
   });

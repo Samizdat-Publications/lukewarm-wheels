@@ -15,6 +15,9 @@
   const STATE = { idle: 'Ready to stage', staging: 'Staging the cars', staged: 'On the gate', countdown: 'Get set', running: 'GO', done: 'Results' };
   const LOSS = [['roll', 'axles', '#e23a2a'], ['air', 'air', '#4aa3ff'], ['wall', 'wall', '#ff8a1a'], ['side', 'scrub', '#b36bff'], ['impact', 'joints', '#8d949c']];
 
+  // the number keys that work in this heat: '1 to 4', or '1, 2, 4 or 5' when the rotation skips one
+  const keys = (n) => { n = n.sort(); const l = n[n.length - 1]; return l - n[0] === n.length - 1 && n.length > 2 ? n[0] + ' to ' + l : n.slice(0, -1).join(', ') + (n.length > 1 ? ' or ' : '') + l; };
+
   // ------------------------------------------------------------ the call slip: look and copy
   const CSS = `
   #ui #race { width: 348px; gap: 8px; padding: 0 13px; }
@@ -172,7 +175,7 @@
       if (HW.renderRace) HW.renderRace.pick = null;
       R.tiles = cur.map((r) => {
         let pic = null;
-        try { pic = HW.carModels.thumbnail(r.car.entry); } catch (e) { /* the name will do */ }
+        try { pic = HW.ui.pic(r.car.entry, 50); } catch (e) { /* the name will do */ }
         const pay = h('span', { class: 'pay' }, h('span', { class: 'ln', text: `L${r.lane + 1} · ` }), `pays ${R.pays(r.car)}`);
         return { car: r.car, pay, el: h('button', { class: 'lane', type: 'button', 'aria-pressed': 'false', title: 'Call it for the ' + r.name, onclick: () => R.pick(r.car) },
           pic, h('span', { class: 'nm', text: r.name }), pay, h('span', { class: 'k', 'aria-hidden': 'true', text: String(R.sim.cars.indexOf(r.car) + 1) })) };
@@ -180,7 +183,7 @@
       R.lanes.replaceChildren(...R.tiles.map((t) => t.el));
       R.ask.className = 'ask'; R.ask.textContent = 'Which one is yours?';
       const last = race.last && race.last.why.lines;
-      R.line.textContent = last ? '' : 'Tap a lane, a car, or press 1 to 5.';
+      R.line.textContent = last ? '' : 'Tap a lane, a car, or press ' + keys(cur.map((r) => R.sim.cars.indexOf(r.car) + 1)) + '.';
       R.why.replaceChildren(...(last ? [h('p', { class: 'lead', text: 'From the last heat' }), h('p', { text: last[1] || last[0] })] : []));
       if (keep) R.pick(keep);
     },
