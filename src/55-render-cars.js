@@ -135,7 +135,9 @@
           vec3 sd = cross(t, mv.xyz); float l = length(sd); sd = l > 1e-4 ? sd / l : vec3(0.0);
           mv.xyz += sd * aTan.w; vS = sign(aTan.w); vC = aCol;
           // seen from behind, along its own length, a trail would pile up into two solid bars
-          vC.a *= smoothstep(0.12, 0.55, l / max(1e-4, length(t) * length(mv.xyz))); gl_Position = projectionMatrix * mv; }`,
+          vC.a *= smoothstep(0.12, 0.55, l / max(1e-4, length(t) * length(mv.xyz)));
+          vC.a *= smoothstep(16.0, 44.0, -mv.z);      // and close to the lens it would veil the tyres of the car it follows
+          gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `varying vec4 vC; varying float vS;
         void main() { float e = 1.0 - vS * vS; gl_FragColor = vec4(vC.rgb, vC.a * e * e);
           #include <tonemapping_fragment>
@@ -394,10 +396,10 @@
         _c.col.set((c.tuned && c.tuned.paint) || c.entry.color);
         if (k0 > 0) any = true;
         for (let r = 0; r < RIB; r++) {
-          const side = r === 0 ? -1 : r === 1 ? 1 : 0, wide = r === 2 ? c.wid * 0.42 : 0.24;
+          const side = r === 0 ? -1 : r === 1 ? 1 : 0, wide = r === 2 ? c.wid * 0.46 : 0.34;
           for (let s = 0; s < SEG; s++) {
             const i = Math.min(s, last) * 7, j = Math.min(s + 1, last) * 7, b = Math.max(0, Math.min(s, last) - (j === i ? 1 : 0)) * 7;
-            const f = Math.max(0, 1 - D[i + 6] / LIFE), al = k0 * f * f * (r === 2 ? 0.16 : 0.9), off = side * c.wid * 0.34;
+            const f = Math.max(0, 1 - D[i + 6] / LIFE), al = k0 * f * f * (r === 2 ? 0.2 : 0.34), off = side * c.wid * 0.34;
             for (let e = 0; e < 2; e++) {
               const v = ((k * RIB + r) * SEG + s) * 2 + e, v3 = v * 3, v4 = v * 4;
               P[v3] = D[i] + D[i + 3] * off; P[v3 + 1] = D[i + 1] + D[i + 4] * off; P[v3 + 2] = D[i + 2] + D[i + 5] * off;

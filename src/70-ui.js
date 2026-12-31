@@ -121,7 +121,9 @@
       U.dock = h('div', { id: 'dock' }, U.dl, U.dr);
       root.append(U.dock);
       // its height, for whatever hangs above it
-      if (window.ResizeObserver) new ResizeObserver(() => { if (U.dock.offsetHeight) root.style.setProperty('--dock', U.dock.offsetHeight + 'px'); }).observe(U.dock);
+      const fit = () => { if (U.dock.offsetHeight) root.style.setProperty('--dock', U.dock.offsetHeight + 'px'); U.fitDock(); };
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(U.dock);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => U.fitDock());
 
       // power panel
       U.switchEl = h('button', { id: 'switch', class: 'switch', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Booster on/off (Space)', onclick: () => U.toggleSwitch() }, h('i'));
@@ -285,7 +287,13 @@
     },
     toggleReplay() { U.firstGesture(); if (HW.replay.active) HW.replay.stop(); else HW.replay.start(U.sim); },
     toggleSlow() { U.firstGesture(); HW.main.setSlow(!HW.main.slow); for (const b of [U.slowBtn, U.slowBtn2]) { b.setAttribute('aria-pressed', HW.main.slow ? 'true' : 'false'); b.classList.toggle('hot', HW.main.slow); } },
-    reset() { U.sim.reset(); for (const [, r] of U.rows) r.row.classList.remove('followed'); U.followed = null; if (HW.cam.mode !== 'orbit' && HW.cam.mode !== 'top' && HW.cam.mode !== 'director') U.setCam('orbit'); },
+    // our lettering is narrow: if it did not load, the stand-in can push the last button off a phone
+    fitDock() {
+      const a = U.actions; if (!a) return;
+      a.classList.remove('tight');
+      if (U.moreBtn.getBoundingClientRect().right > innerWidth - 4) a.classList.add('tight');
+    },
+    reset() { U.sim.reset(); if (HW.run && HW.run.restock) HW.run.restock(U.sim); for (const [, r] of U.rows) r.row.classList.remove('followed'); U.followed = null; if (HW.cam.mode !== 'orbit' && HW.cam.mode !== 'top' && HW.cam.mode !== 'director') U.setCam('orbit'); },
     toggleSound() {
       if (!HW.audio) return;
       if (!U._audioStarted) { U.firstGesture(); return; }

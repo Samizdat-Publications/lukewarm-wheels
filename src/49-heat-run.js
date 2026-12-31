@@ -113,6 +113,9 @@
     if (prev) HW.bus.emit('heat', { level: 0, prev });
   }
 
+  // the track was cleared by hand with the clock running: send the cars out again
+  HW.run.restock = (sim) => { if (HW.run.state === 'running') fairStart(sim); };
+
   // booster on; with fewer than two cars out, top up to the three the boot starts with
   function fairStart(sim) {
     if (!sim.power.state.on) sim.setSwitch(true);

@@ -212,17 +212,18 @@ vec3 neutral(vec3 c){
   return mix(c, vec3(q), 1.0 - 1.0 / (0.03 * (p - q) + 1.0));   // Neutral's own 0.15 turns sunlit orange coral
 }
 // Multisampling resolves in linear light, so a sunlit rail against shade still steps. Smooth along
-// the edge on compressed values (FXAA's search, early out on flat areas), then expand again.
+// the edge on compressed values (FXAA's search, early out on flat areas), then expand again. The
+// corners are read half a pixel out: a whole pixel out sees only diagonals and prints a glint as an X.
 vec3 tm(vec2 uv){ vec3 c = max(texture2D(tDiffuse, uv).rgb, 0.0); return c / (1.0 + max(c.r, max(c.g, c.b))); }
 float lu(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 smoothed(){
-  vec2 p = 1.0 / vec2(textureSize(tDiffuse, 0));
+  vec2 q = 1.0 / vec2(textureSize(tDiffuse, 0)), p = q * 0.5;
   vec3 m = tm(vUv);
   float lm = lu(m), a = lu(tm(vUv + vec2(-p.x, p.y))), b = lu(tm(vUv + p)), c = lu(tm(vUv - p)), e = lu(tm(vUv + vec2(p.x, -p.y)));
   float lo = min(lm, min(min(a, b), min(c, e))), hi = max(lm, max(max(a, b), max(c, e)));
   if (hi - lo < max(0.03, hi * 0.14)) return m;
   vec2 d = vec2((c + e) - (a + b), (a + c) - (b + e));
-  d = clamp(d / (min(abs(d.x), abs(d.y)) + max((a + b + c + e) * 0.03125, 0.0078)), -6.0, 6.0) * p;
+  d = clamp(d / (min(abs(d.x), abs(d.y)) + max((a + b + c + e) * 0.03125, 0.0078)), -6.0, 6.0) * q;
   vec3 x = 0.5 * (tm(vUv - d * 0.1667) + tm(vUv + d * 0.1667)), y = 0.5 * x + 0.25 * (tm(vUv - d * 0.5) + tm(vUv + d * 0.5));
   float ly = lu(y);
   return ly < lo || ly > hi ? x : y;
