@@ -169,10 +169,11 @@
       scene.add(root);
       const blob = HW.tex.canvas(128, 128), bx = blob.getContext('2d'), im = bx.createImageData(128, 128);
       for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
-        // a rounded box with a wide soft edge, darkest right under the chassis
-        const qx = Math.max(0, Math.abs(x - 63.5) / 63.5 - 0.42) / 0.58, qy = Math.max(0, Math.abs(y - 63.5) / 63.5 - 0.6) / 0.4;
-        const d = Math.min(1, Math.hypot(qx, qy)), a = (1 - d) * (1 - d) * (1 + 2 * d);
-        im.data[(y * 128 + x) * 4 + 3] = 205 * a;
+        // a rounded box with a wide soft edge, darkest right under the chassis, and a tight dark
+        // pool where each tyre touches (the plane is 1.75 widths by 1.3 lengths of the car)
+        const ux = Math.abs(x - 63.5) / 63.5, uy = Math.abs(y - 63.5) / 63.5, qx = Math.max(0, ux - 0.42) / 0.58, qy = Math.max(0, uy - 0.6) / 0.4;
+        const d = Math.min(1, Math.hypot(qx, qy)), a = (1 - d) * (1 - d) * (1 + 2 * d), t = Math.hypot((ux - 0.465) / 0.17, (uy - 0.54) / 0.12), k = t < 1 ? (1 - t * t) * (1 - t * t) : 0;
+        im.data[(y * 128 + x) * 4 + 3] = 205 * a + (250 - 205 * a) * k * 0.9;
       }
       bx.putImageData(im, 0, 0);
       const plane = new T.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
@@ -225,6 +226,9 @@
         m.visible = replay ? !!c._replayVisible : c.mode !== 'parked';
         this.blob(k++, c, m.visible);
         if (!m.visible) continue;
+        // what its paint mirrors from below: the orange channel it runs in, or the floor
+        const near = m.userData.around;
+        if (near) { if (c.mode === 'track') { near.ground.setRGB(0.5, 0.115, 0.016); near.side = 0.95; } else { near.ground.setRGB(0.05, 0.05, 0.065); near.side = 0; } }
         m.quaternion.set(c.quat.x, c.quat.y, c.quat.z, c.quat.w);
         _c.a.set(0, 1, 0).applyQuaternion(m.quaternion);
         m.position.set(c.pos.x, c.pos.y, c.pos.z).addScaledVector(_c.a, replay ? c._replaySeat || 0 : HW.trackDynamics.seat(c));
