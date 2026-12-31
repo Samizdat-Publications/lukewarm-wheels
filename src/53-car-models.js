@@ -26,7 +26,7 @@
       bot: [[0, .17], [.06, .13], [.94, .13], [1, .22]],
       wid: [[0, .95], [.03, .99], [.07, 1], [.2, .99], [.36, .9], [.62, .9], [.78, 1], [.92, 1], [.98, .98], [1, .96]],
       cap: [.14, .13], nose: [.5, .16], tail: [.24, .14],
-      cab: { a: .3, b: .45, c: .6, d: .93, belt: .6, wb: .8, wr: .56, tail: .97, bow: [.4, .3] }, hood: .5, crown: .05, seats: '#5b5d63',
+      cab: { a: .3, b: .45, c: .6, d: .895, belt: .6, wb: .8, wr: .56, tail: .97, bow: [.4, .3] }, hood: .5, crown: .05, seats: '#5b5d63',
       win: [[.3, .56], [.575, .72]],
     },
     aeroflash: {       // jet-age streamliner: needle nose, bubble canopy, dorsal fin
@@ -119,7 +119,7 @@
     const { S, L, H } = sh, R = [], caps = hi ? [90, 68, 46, 24] : [90, 45], [r0, r1] = S.cap;
     for (const s of hi ? [0, .4, .76] : [0, .6]) R.push([0, 90, s]);
     for (const a of caps) R.push([r0 * (1 - Math.sin(a * Math.PI / 180)) / L, a, 1]);
-    const a = R.length - Math.ceil(caps.length / 2), n = hi ? (S.sharp ? 38 : 44) : 26, x0 = r0 / L, x1 = 1 - r1 / L;
+    const a = R.length - Math.ceil(caps.length / 2), n = hi ? (S.sharp ? 36 : 40) : 26, x0 = r0 / L, x1 = 1 - r1 / L;
     for (let i = 0; i <= n; i++) { const t = i / n; R.push([lerp(x0, x1, t - Math.sin(t * Math.PI * 2) * .045), 0, 1]); }
     const b = R.length + Math.floor(caps.length / 2);
     for (const q of caps.slice().reverse()) R.push([1 - r1 * (1 - Math.sin(q * Math.PI / 180)) / L, q, 1]);
@@ -130,16 +130,16 @@
     });
     const m = secs[0].length, nv = 2 * m - 1, skin = K.grid(R.length, nv, (i, j) => { const p = secs[i][j < m ? j : nv - 1 - j]; return [j < m ? -p[0] : p[0], p[1], p[2]]; });
     // the shoulder column, where the side pictures meet the plan view
-    let k = 0; const mid = secs[Math.floor(R.length * .5)]; for (let j = 1; j < m; j++) { const dy = mid[j][1] - mid[j - 1][1], dx = mid[j - 1][0] - mid[j][0]; if (mid[j][1] > H * .45 && dx > dy) { k = j - .5; break; } }
+    let k = 0; const mid = secs[Math.floor(R.length * .5)]; for (let j = 1; j < m; j++) { const dy = mid[j][1] - mid[j - 1][1], dx = mid[j - 1][0] - mid[j][0]; if (mid[j][1] > H * .45 && dx > dy) { k = j; break; } }
     skin.view = (i, j) => (i < a ? 3 : i > b ? 4 : j < k ? 1 : j > nv - 1 - k ? 2 : 0);
     return skin;
   }
 
   function cabSkin(sh, hi) {
-    const { cab: C } = sh, n = hi ? 30 : 18, per = hi ? 2 : 1, lo = C.a - .012, up = C.d + .012, secs = [];
+    const { cab: C } = sh, n = hi ? 27 : 18, per = hi ? 2 : 1, lo = C.a - .012, up = C.d + .012, secs = [];
     for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(lo, up, t - Math.sin(t * Math.PI * 2) * .03); secs.push(K.spline(sh.cabHalf(x), per).map((p) => [p[0], p[1], sh.bent(x, p[0])])); }
     const m = secs[0].length, nv = 2 * m - 1, skin = K.grid(n + 1, nv, (i, j) => { const p = secs[i][j < m ? j : nv - 1 - j]; return [j < m ? -p[0] : p[0], p[1], p[2]]; });
-    const k = per * 5 - .5; skin.view = (i, j) => (j < k ? 1 : j > nv - 1 - k ? 2 : 0);
+    const k = per * 5; skin.view = (i, j) => (j < k ? 1 : j > nv - 1 - k ? 2 : 0);
     return skin;
   }
 
@@ -160,9 +160,11 @@
       for (let i = 0; i <= 24; i++) { const x = lerp(a, b, i / 24), h = Math.min(sh.roofY(x) - .105, H - .034 - .115), l = low(x); if (h < l + .02) continue; const s = (y) => sh.bent(x, sh.cabW(y)); lo.push([s(l) + (x < C.b ? .07 : 0) - (x > C.c ? .05 : 0), l]); up.push([s(h) + (x < C.b ? .07 : 0) - (x > C.c ? .05 : 0), h]); }
       return K.poly2(lo.concat(up.reverse()), .055);
     });
-    return (x, y, z, nx) => {
-      if (Math.abs(nx) > .62) { let d = 1; for (const f of sides) d = Math.min(d, f(z, y)); return d; }
-      return (z < zm ? front : rear)(x, sOf(sh.station(z, x)));
+    // the side glass only counts out on the wall itself, so the screens and it can share one distance
+    return (x, y, z) => {
+      const out = sh.cabW(y) - .07 - Math.abs(x); let d = (z < zm ? front : rear)(x, sOf(sh.station(z, x)));
+      if (out < .3) for (const f of sides) d = Math.min(d, Math.max(out, f(z, y)));
+      return d;
     };
   }
 
@@ -196,7 +198,7 @@
     K.cut(skin, (x, y, z) => Math.max(sh.arch(y, z), W / 2 - .42 - Math.abs(x)), { R: .03, h: .06, passes: hi ? 1 : 0, D: .15, dir: (x) => [-Math.sign(x), 0, 0] });
     if (pits.length) {
       let b = null; const f = (x, y, z) => { let d = 9; for (const p of pits) { const q = p.f(x, y, z); if (q < d) { d = q; b = p; } } return d; };
-      K.cut(skin, f, { R: .018, h: hi ? .035 : .09, passes: hi ? 3 : 1, tol: .006, D: (x, y, z) => (f(x, y, z), b.depth), dir: (x, y, z) => (f(x, y, z), b.dir) });
+      K.cut(skin, f, { R: .018, h: hi ? .045 : .09, passes: hi ? 3 : 1, tol: .008, D: (x, y, z) => (f(x, y, z), b.depth), dir: (x, y, z) => (f(x, y, z), b.dir) });
     }
     // the skin under the glasshouse is open, or the cabin could not be seen
     let xe = C.d; while (xe > C.c && sh.roofY(xe) < H * Math.max(sh.top(xe), sh.shd(xe)) + .05) xe -= .004;
@@ -206,7 +208,7 @@
     // ---- glasshouse, and the clear insert that fills it from inside
     const cabin = cabSkin(sh, hi), glassy = K.inset(K.copy(cabin), .04), win = windowsOf(sh);
     K.cut(cabin, win, { R: .02, D: .045, h: .05, passes: hi ? 2 : 0, open: [.85, .45] }); painted.push(cabin);
-    K.cut(glassy, (x, y, z, nx, ny, nz) => .06 - win(x, y, z, nx, ny, nz), { R: 0, passes: 0 });
+    K.cut(glassy, (x, y, z) => .06 - win(x, y, z), { R: 0, passes: 0 });
     { const used = new Map(), q = { p: [], n: [], i: [] }; for (const v of glassy.I) { let n = used.get(v); if (n === undefined) { n = q.p.length / 3; used.set(v, n); for (let k = 0; k < 3; k++) { q.p.push(glassy.P[v * 3 + k]); q.n.push(glassy.N[v * 3 + k]); } } q.i.push(n); } G.add(TINT[e.tint] || TINT.clear, q); }
 
     // ---- what sits under and inside

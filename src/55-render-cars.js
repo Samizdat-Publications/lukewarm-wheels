@@ -148,7 +148,14 @@
 
   const FEET = 64;                   // room for the shadows under trestle feet, in the same draw call
   const _c = { m: null }, rnd = HW.rng(811);
+  // what a car's paint mirrors from below: the orange channel it runs in, or the floor
+  function surround(m, c) {
+    const a = m.userData.around; if (!a) return;
+    if (c.mode === 'track') { a.ground.setRGB(0.38, 0.088, 0.013); a.side = 0.95; } else { a.ground.setRGB(0.05, 0.05, 0.065); a.side = 0; }
+  }
+
   HW.renderCars = {
+    surround,
     items: [],
     build(scene, sim) {
       const T = window.THREE;
@@ -226,9 +233,7 @@
         m.visible = replay ? !!c._replayVisible : c.mode !== 'parked';
         this.blob(k++, c, m.visible);
         if (!m.visible) continue;
-        // what its paint mirrors from below: the orange channel it runs in, or the floor
-        const near = m.userData.around;
-        if (near) { if (c.mode === 'track') { near.ground.setRGB(0.5, 0.115, 0.016); near.side = 0.95; } else { near.ground.setRGB(0.05, 0.05, 0.065); near.side = 0; } }
+        surround(m, c);
         m.quaternion.set(c.quat.x, c.quat.y, c.quat.z, c.quat.w);
         _c.a.set(0, 1, 0).applyQuaternion(m.quaternion);
         m.position.set(c.pos.x, c.pos.y, c.pos.z).addScaledVector(_c.a, replay ? c._replaySeat || 0 : HW.trackDynamics.seat(c));
