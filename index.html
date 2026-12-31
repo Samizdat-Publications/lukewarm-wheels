@@ -102,9 +102,9 @@
   /* top left: menu, the set's name plate (which is the set picker), Build. One row. */
   #ui > #brand { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); top: calc(var(--top) + var(--st)); display: flex; align-items: center; gap: 7px; pointer-events: none; }
   #brand > * { pointer-events: auto; }
-  #brand .logo { font: 400 21px/1 var(--display); color: #fff6e2; padding: 8px 32px 8px 12px; transform: skewX(-8deg); border-radius: 4px; white-space: nowrap;
-    background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 0 0/7px 7px, var(--red); box-shadow: 0 0 0 2.5px var(--card), 0 4px 10px rgba(35,16,4,.30); }
-  #brand .logo span { color: #ffe07d; }
+  #brand .logo { font: 400 21px/1 var(--display); color: #fff6e2; padding: 8px 32px 8px 13px; border-radius: 9px; white-space: nowrap;
+    background: linear-gradient(180deg, #22325f, var(--ink) 62%); border: 2px solid #fff6e2; box-shadow: 0 0 0 2px var(--ink), 0 5px 12px rgba(20,14,8,.34); }
+  #brand .logo span { color: #7fd6cf; }
   #brand .tag { display: none; }
   #ui #btn-menu, #ui #btn-build { height: 38px; border: 0; }
   #btn-menu { width: 38px; padding: 0; display: grid; place-items: center; }
