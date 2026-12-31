@@ -20,6 +20,8 @@
   const still = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const phone = () => innerWidth <= 720 && innerHeight >= innerWidth;     // held upright; on its side it gets the wide layout
 
+  const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.500 4 8 8-8 8"/></svg>';
+
   // one dry line and a card colour for each pack
   const PACK = {
     crissCross: ['Four lanes. One middle. No give way.', '#e8430f', '#ffb21c'],
@@ -60,9 +62,11 @@
   #title .shelf { position: absolute; left: 0; right: 0; bottom: 0; }
   #title .shelfbar { display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 3.6vw, 60px); margin-bottom: 2px; }
   #title .shelfbar h2 { margin: 0; font: 700 17px/1 var(--label); letter-spacing: .02em; color: #fff3d8; text-shadow: 0 1px 6px rgba(20,6,0,.9); }
-  @media (min-width: 721px), (orientation: landscape) { #title .shelfbar { justify-content: flex-end; } #title .shelfbar h2 { display: none; } /* a paper tag on a string over the rail */
-    #title .shelfbar .txt { position: relative; z-index: 1; margin-bottom: 0; min-height: 38px; padding: 8px 16px 8px 32px; border-radius: 6px 6px 6px 18px; transform: rotate(-1.5deg); }
-    #title .shelfbar .txt::before { content: ''; position: absolute; left: 12px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #241009; box-shadow: 0 0 0 2px #e8b04a; } }
+  /* the rack's own button: the arrow says that the rack moves on */
+  #title .shelfbar .txt { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -2px 0; padding: 5px 6px 5px 14px; font-size: 16px; } #title .shelfbar .txt.back { padding: 5px 14px 5px 6px; } #title .shelfbar .back svg { transform: scaleX(-1); }
+  #title .shelfbar svg { width: 30px; height: 30px; padding: 6px; box-sizing: border-box; border-radius: 4px; color: #fff6e2; background: #17306f; }
+  @media (min-width: 721px), (orientation: landscape) { #title .shelfbar { justify-content: flex-end; } #title .shelfbar h2 { display: none; }
+    #title .shelfbar .txt { position: relative; z-index: 1; margin: -12px 0 6px; } }
   /* the rail: a steel bar the packs hang from, drawn behind the scroller */
   #title .shelf .bar { position: absolute; left: 0; right: 0; top: 52px; height: 10px; background: linear-gradient(180deg, #fbf3e2, #b9a992 38%, #6b5a49 72%, #3c2f26); box-shadow: 0 6px 10px rgba(0,0,0,.45); }
   #title .rack { position: relative; display: flex; gap: clamp(12px, 1.5vw, 24px); align-items: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 4px clamp(16px, 3.6vw, 60px) 28px; scroll-snap-type: x proximity; touch-action: pan-x; }
@@ -232,7 +236,7 @@
       T.items = T.racks[which];
       T.shelfName.textContent = which === 'sets' ? 'Pick a set' : 'Built from stock pieces';
       T.rack.setAttribute('aria-label', T.shelfName.textContent);
-      T.swap.textContent = which === 'sets' ? 'Featured tracks' : 'Back to the sets';
+      T.swap.innerHTML = which === 'sets' ? 'Featured tracks' + ARROW : ARROW + 'Back to the sets'; T.swap.classList.toggle('back', which !== 'sets');
       T.packs = T.items.map((it, i) => {
         const src = HW.thumbs && HW.thumbs[it.thumb], best = Math.round(T.bestFor(it.id));
         const el = h('button', { class: 'pack', 'aria-label': 'Play ' + it.name + '. ' + it.line,
