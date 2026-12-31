@@ -135,7 +135,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   float clip = lwOut * (1.0 - lwS(0.80, 1.45, min(cs, ce)));
   lwOpen *= 1.0 - 0.72 * clip * clip;
   lwRough = 0.215 + 0.16 * (mo.b - 0.5) * lwFloor + 0.16 * fineS + 0.30 * scuff + 0.22 * w1.b * w1.b + 0.12 * w2.b + 0.28 * w1.a * lwIn
-    + 0.25 * corner + 0.03 * lwOut + 0.10 * mo.a * lwFloor;`;
+    + 0.25 * corner + 0.07 * lwOut + 0.10 * mo.a * lwFloor;`;
 
   // relief: the moulding on the running surface, and the slow waver of a skin that cooled unevenly
   const RELIEF = `
@@ -194,7 +194,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         vec4 sc = vDirectionalShadowCoord[0];
         sc.z -= (min(thick / max(into, 0.2), 0.8) + 0.10) * uChan.w * sc.w;
         DirectionalLightShadow ds = directionalLightShadows[0];
-        sun *= receiveShadow ? getShadow(directionalShadowMap[0], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius * 1.6, sc) : 1.0;
+        sun *= receiveShadow ? getShadow(directionalShadowMap[0], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius * 1.15, sc) : 1.0;
         if (ds.shadowRadius < 4.0) sun *= hwWindow(geometryPosition);
       #endif
       float thin = mix(1.0, 0.45, max(lwFloor, step(up, -uChan.z + 0.01)));
@@ -222,7 +222,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + MIRROR)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
     };
-    m.customProgramCacheKey = () => 'lw-track-6';
+    m.customProgramCacheKey = () => 'lw-track-7';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing
     m.userData.sync = () => { const c = HW.render.key.shadow.camera; u.uChan.value.w = 1 / (c.far - c.near); };
     return m;
