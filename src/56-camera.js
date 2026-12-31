@@ -332,6 +332,8 @@
       if (blend) { C.startBlend(); C.orb.p.copy(C.home.pos); C.camera.lookAt(C.controls.target); }
     },
 
+    reopen() { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = !C.calm; if (!C.calm) C.startIntro(); },
+
     // shake: strength 0..1, weaker with distance from pos (an {x,y,z} or an array)
     kick(strength, pos) {
       if (C.calm || !C.camera) return;
@@ -382,7 +384,7 @@
       C.controls.enabled = mode === 'orbit';
       C.controls.autoRotate = false;
       if (mode === 'orbit') {
-        if (C.pending) { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = !C.calm; if (!C.calm) C.startIntro(); HW.bus.emit('camera', { mode, car: C.car }); return; }
+        if (C.pending) { C.reopen(); HW.bus.emit('camera', { mode, car: C.car }); return; }
         // orbit around wherever we were looking
         const fwd = new window.THREE.Vector3(0, 0, -1).applyQuaternion(C.camera.quaternion);
         C.controls.target.copy(C.camera.position).addScaledVector(fwd, M.clamp(C.focusDist, 20, 90));
@@ -590,6 +592,11 @@
 
     update(dt, sim) {
       const cam = C.camera, X = C.tmp; C.clock += dt;
+      // The title opened over the opening flight: put the flight away, and play it from the start
+      // when the title closes (the title would hand back the pose it found, down on the rug).
+      const titled = !!(HW.title && HW.title.isOpen);
+      if (titled && C.intro) { C.pending = true; C.endIntro(false); C.orb.p.copy(cam.position); }
+      if (!titled && C.pending && C.mode === 'orbit') C.reopen();
       // take last frame's shake off again, unless someone else has moved the camera since
       const mine = C.last && cam.position.distanceToSquared(C.shown.p) < 1e-8;
       if (mine && C.shaken) { cam.position.copy(C.base.p); cam.quaternion.copy(C.base.q); }
