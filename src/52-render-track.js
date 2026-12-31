@@ -5,7 +5,7 @@
 // 52b-track-plastic.js (orange, lets light through) and 52c-solid-plastic.js (everything else).
 (function (HW) {
   const TRACK_ORANGE = 0xe25a12, FRAME_BLUE = 0x173a94;
-  const END = 0.045;               // cm: how far the end of a moulded piece rolls over into the joint
+  const END = 0.065, SINK = 0.034;               // cm: how far the end of a moulded piece rolls over into the joint
 
   // Cross-section in the frame's (R, U) plane: running surface at U = 0. One closed, smooth line
   // from the middle of the underside round to where it began: rounded lips, a small radius where
@@ -59,7 +59,7 @@
         const s = p0 + d, e = Math.min(d, L - d), at = d < L / 2 ? -1 : 1;
         path.frame(s, f); path.frame(s - 0.25, g0); path.frame(s + 0.25, g1);
         const bend = ((g1.tx - g0.tx) * f.ux + (g1.ty - g0.ty) * f.uy + (g1.tz - g0.tz) * f.uz) / 0.5;
-        return { d, s, sink: e < END / 2 ? END : 0, tilt: at * (e < END / 2 ? 0.85 : e < END * 1.5 ? 0.4 : 0), bend, W: o.profAt ? path.widthAt(s) : o.W,
+        return { d, s, sink: e < END / 2 ? SINK : 0, tilt: at * (e < END / 2 ? 0.85 : e < END * 1.5 ? 0.4 : 0), bend, W: o.profAt ? path.widthAt(s) : o.W,
           prof: o.profAt ? o.profAt(s) : prof, f: Object.assign({}, f) };
       });
       const put = (r, p, nx, ny, nz) => {
@@ -119,6 +119,7 @@
   function bake(group) {
     const T = window.THREE, bins = new Map();
     group.updateMatrixWorld(true);
+    HW.plastic.markAll(group);
     group.traverse((o) => {
       if (!o.isMesh) return;
       let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
@@ -129,7 +130,7 @@
     });
     const out = new T.Group();
     for (const [mat, list] of bins) {
-      const m = new T.Mesh(window.THREEX.mergeGeometries(list), mat);
+      const m = new T.Mesh(HW.plastic.merge(list), mat);
       m.castShadow = true; m.receiveShadow = true;
       out.add(m);
       for (const gg of list) gg.dispose();
@@ -179,7 +180,7 @@
             add(0.2, d.wallH * 0.62 + d.floorT + 0.3, 1.7, sg * (out + 0.13), (d.wallH * 0.62 - d.floorT - 0.3) / 2, 0);
             for (const z of [-0.5, 0, 0.5]) add(0.12, 0.42, 0.16, sg * (out + 0.24), 0.12, z, 0.05);
           }
-          cuffs.set(key, window.THREEX.mergeGeometries(parts));
+          cuffs.set(key, PL.merge(parts));
         }
         return cuffs.get(key);
       };

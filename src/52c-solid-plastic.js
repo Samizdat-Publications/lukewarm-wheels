@@ -36,8 +36,8 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
   vec2 sink = vec2(sin(pp.x * 0.83 + 1.3 * sin(pp.y * 0.41 + uSkin.w * 9.0)), sin(pp.y * 1.07 + 1.2 * sin(pp.x * 0.37 + uSkin.w * 5.0)));
   pBump = eU * (gr.x * grainK * grainFar + sink.x * 0.010) + eV * (gr.y * grainK * grainFar + sink.y * 0.010);
   vec3 col = diffuseColor.rgb * (0.94 + 0.12 * pW.b);
-  float hair = pW.g * pFine;
-  col = mix(col, uPale, clamp(hair * uK.x, 0.0, 0.5));
+  float hair = pW.g * pFine, deep = smoothstep(0.45, 0.95, pW.g) * pFine;
+  col = mix(col, uPale, clamp(deep * uK.x, 0.0, 0.5));
   col = mix(col, uPale, vPe * smoothstep(0.35, 0.85, pW.g + 1.3 * pW.a + 0.45 * pW.b) * uK.y);
   col *= 1.0 + 0.10 * vPe;
   // dust settles on top and gathers where a wall stands on a deck
@@ -48,7 +48,7 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
   col = mix(col, vec3(0.30, 0.255, 0.21), clamp(top * uK.z * (0.18 + 1.1 * pW.a + 0.3 * pW.b), 0.0, 0.6));
   col = mix(col, vec3(0.10, 0.075, 0.06), clamp(ledge * (0.28 + 0.5 * pW.a), 0.0, 0.7));
   diffuseColor.rgb = col;
-  pRough = uSkin.z + 0.16 * grainK * 1.6 + 0.24 * pW.b * pW.b + 0.12 * hair + 0.35 * pW.a * (0.4 + top) + 0.3 * ledge - 0.07 * vPe;`;
+  pRough = uSkin.z + 0.16 * grainK * 1.6 + 0.24 * pW.b * pW.b + 0.15 * hair + 0.35 * pW.a * (0.4 + top) + 0.3 * ledge - 0.07 * vPe;`;
   // what the lower half of the room really is: the rug
   const GROUND = `
   {
@@ -80,7 +80,7 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
         .replace('#include <normal_fragment_maps>', local ? '' : 'normal = normalize(normal + (viewMatrix * vec4(pBump, 0.0)).xyz);')
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + GROUND);
     };
-    m.customProgramCacheKey = () => 'lw-solid-1' + (local ? 'L' : '');
+    m.customProgramCacheKey = () => 'lw-solid-2' + (local ? 'L' : '');
     return m;
   }
 
@@ -94,6 +94,12 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
     }
     geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.userData.marked = true;
     return geo;
+  }
+  // several marked parts as one geometry, their marks kept
+  function merge(list) {
+    const g = window.THREEX.mergeGeometries(list.map((p) => (p.index ? p.toNonIndexed() : p)));
+    g.userData.marked = true;
+    return g;
   }
   // mark every solid part of a group that has not been marked where it was made
   function markAll(group) {
@@ -211,5 +217,5 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
     return m;
   }
 
-  HW.plastic = { solid, mark, markAll, box, drum, strutter, outline, shell, lid, painted };
+  HW.plastic = { solid, mark, markAll, merge, box, drum, strutter, outline, shell, lid, painted };
 })(window.HW);

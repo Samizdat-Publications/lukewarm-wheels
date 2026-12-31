@@ -4,7 +4,7 @@
 // ON/OFF slide switch and its running light. The foam wheel is shared with the add-on boosters
 // (boosterWheel). Geometry comes from layout.hub, which the Rapier colliders use too.
 (function (HW) {
-  const RED = 0xb3141b;
+  const RED = 0xa81219;
   // plus outline: outer corners rounded ro, inner corners filleted ri, anticlockwise in (x, z)
   const plus = (a, L, ro, ri) => HW.plastic.outline([[L, -a, ro], [L, a, ro], [a, a, ri], [a, L, ro], [-a, L, ro], [-a, a, ri], [-L, a, ro], [-L, -a, ro], [-a, -a, ri], [-a, -L, ro], [a, -L, ro], [a, -a, ri]]);
 
@@ -84,7 +84,7 @@
     }
     const boss = lathe([V(R * 0.35, 1.05), V(R * 0.33, 1.38), V(R * 0.315, 1.43), V(R * 0.28, 1.46), V(R * 0.17, 1.46), V(R * 0.15, 1.43), V(R * 0.15, 1.36), V(0.001, 1.36)], 32);
     parts.push(boss);
-    const spokes = new T.Mesh(X.mergeGeometries(parts), M.cap);
+    const spokes = new T.Mesh(PL.merge(parts), M.cap);
     const smear = new T.Group();
     const disc = new T.Mesh(new T.CircleGeometry(R * 0.9, 40), M.smear); disc.rotation.x = -Math.PI / 2; disc.position.y = 1.31;
     const rim = new T.Mesh(ring, M.cap), hub = new T.Mesh(boss, M.cap);
@@ -178,7 +178,7 @@
         [-0.1, 0.1, 0.6, -1], [0, 0.13, 1, -1], [0.05, 0.22, 1, 0], [0.05, 1.42, 1, 0], [0.035, 1.47, 1, 0.8], [0.0, 1.495, 0.5, 1],
         [-0.05, 1.51, 1, 0.3], [-0.05, 1.55, 1, -0.3], [-0.01, 1.565, 0.6, -1], [0.0, 1.6, 1, -0.3], [0.0, 1.66, 1, 0.02], [-lean, h0 - bev, 1, 0.03]];
       for (let k = 1; k <= 5; k++) { const a = (k / 5) * Math.PI / 2; rings.push([-lean - bev + bev * Math.cos(a), h0 - bev + bev * Math.sin(a), Math.cos(a), Math.sin(a)]); }
-      g.add(new T.Mesh(X.mergeGeometries([PL.shell(line, rings), PL.lid(line, h0, -lean - bev)]), red));
+      g.add(new T.Mesh(PL.merge([PL.shell(line, rings), PL.lid(line, h0, -lean - bev)]), red));
 
       // lane floors: the # in track orange (C/D and A/B at a hair's different height)
       ['C', 'D', 'A', 'B'].forEach((k, i) => {
@@ -191,7 +191,7 @@
         geo.translate(b.c[0], b.c[1] - 0.15, b.c[2]);
         return geo;
       });
-      const walls = new T.Mesh(X.mergeGeometries(wallGeos), red);
+      const walls = new T.Mesh(PL.merge(wallGeos), red);
       g.add(walls);
 
       // centre island with the idler gear under a clear dome
@@ -258,7 +258,7 @@
       track.position.set(0, sy, south + 0.13); track.userData.pick = 'switch';
       const kg = [PL.box(1.75, 1.0, 0.44, 0.1)];
       for (let k = -2; k <= 2; k++) { const rg = PL.box(0.13, 0.8, 0.2, 0.05); rg.translate(k * 0.28, 0, 0.26); kg.push(rg); }
-      const knob = new T.Mesh(X.mergeGeometries(kg), foam().cap);
+      const knob = new T.Mesh(PL.merge(kg), foam().cap);
       knob.name = 'switchKnob';
       knob.position.set(-0.9, sy, south + 0.36);
       knob.userData.pick = 'switch';

@@ -114,12 +114,12 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   float corner = lwIn * exp(-length(vec2(half_ - across, up)) / 0.13);
   col = mix(col, vec3(0.085, 0.055, 0.045), clamp(mo.a * lwFloor * 0.75, 0.0, 0.5));
   col = mix(col, vec3(0.20, 0.125, 0.08), corner * (0.16 + 0.5 * w1.a + 0.25 * w2.b));
-  col = mix(col, vec3(0.42, 0.33, 0.25), lwIn * w1.a * w1.a * 0.4 * lwFine);
+  col = mix(col, vec3(0.46, 0.28, 0.17), lwIn * w1.a * w1.a * 0.16 * lwFine);
   // light gathers in a thin edge, and edges are where the knocks land
   col = mix(col, col * vec3(1.10, 1.35, 1.7) + vec3(0.02, 0.012, 0.004), lwLip * (1.0 - lwFar * 0.5));
   col = mix(col, vec3(0.95, 0.46, 0.25), lwLip * lwS(0.35, 0.8, w1.g + w1.a) * 0.45 * lwFine);
   // the rolled ends of two pieces meet in a groove
-  float d = min(vPiece.x, vPiece.y), gap = 1.0 - lwS(0.012, 0.05, d);
+  float d = min(vPiece.x, vPiece.y), gap = 1.0 - lwS(0.015, 0.07, d);
   col *= 1.0 - (0.82 * gap + 0.10 * (1.0 - lwS(0.05, 0.4, d))) * (1.0 - lwS(0.04, 0.16, lwPx));
   diffuseColor.rgb = col;
   // how much of the sky a point in the channel can see over its walls
@@ -134,8 +134,8 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   float cs = mod(vPiece.w, 2.0) > 0.5 ? vPiece.x : 9.0, ce = vPiece.w > 1.5 ? vPiece.y : 9.0;
   float clip = lwOut * (1.0 - lwS(0.80, 1.45, min(cs, ce)));
   lwOpen *= 1.0 - 0.72 * clip * clip;
-  lwRough = 0.27 + 0.16 * (mo.b - 0.5) * lwFloor + 0.16 * fineS + 0.30 * scuff + 0.20 * w1.b * w1.b + 0.12 * w2.b + 0.35 * w1.a * lwIn
-    + 0.25 * corner + 0.10 * lwOut + 0.10 * mo.a * lwFloor;`;
+  lwRough = 0.215 + 0.16 * (mo.b - 0.5) * lwFloor + 0.16 * fineS + 0.30 * scuff + 0.22 * w1.b * w1.b + 0.12 * w2.b + 0.28 * w1.a * lwIn
+    + 0.25 * corner + 0.03 * lwOut + 0.10 * mo.a * lwFloor;`;
 
   // relief: the moulding on the running surface, and the slow waver of a skin that cooled unevenly
   const RELIEF = `
@@ -221,7 +221,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + MIRROR)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
     };
-    m.customProgramCacheKey = () => 'lw-track-4';
+    m.customProgramCacheKey = () => 'lw-track-5';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing
     m.userData.sync = () => { const c = HW.render.key.shadow.camera; u.uChan.value.w = 1 / (c.far - c.near); };
     return m;
