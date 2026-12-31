@@ -20,9 +20,11 @@
     "src/45-sim.js",
     "src/46-race.js",
     "src/47-challenge.js",
+    "src/48-heat.js",
     "src/50-render-core.js",
     "src/51-render-world.js",
     "src/51b-render-room.js",
+    "src/51c-render-dressing.js",
     "src/52-render-track.js",
     "src/53-car-models.js",
     "src/54-render-hub.js",
@@ -34,6 +36,8 @@
     "src/60-audio.js",
     "src/61-audio-assets.js",
     "src/62-thumbs.js",
+    "src/63-music.js",
+    "src/63b-music-assets.js",
     "src/70-ui.js",
     "src/71-ui-race.js",
     "src/72-builder.js",
@@ -41,6 +45,7 @@
     "src/74-showroom.js",
     "src/75-trophies.js",
     "src/76-photo.js",
+    "src/77-heat-ui.js",
     "src/90-main.js"
   ]
 }

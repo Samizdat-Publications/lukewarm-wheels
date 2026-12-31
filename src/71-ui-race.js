@@ -60,7 +60,7 @@
           h('span', { class: 'nm', text: r.name }),
           h('span', { class: 'ln', text: 'L' + (r.lane + 1) }),
           h('span', { class: 't', text: r.time != null ? r.time.toFixed(3) + ' s' : 'DNF' }),
-          h('span', { class: 'v', text: r.time != null ? Math.round(r.v) + ' cm/s · ' + fmtMph(r.v) + ' mph' : '' }),
+          h('span', { class: 'v', title: r.time != null ? fmtMph(r.v) + ' mph at 1:64' : '', text: r.time != null ? Math.round(r.v) + ' cm/s' : '' }),
           r.pb ? h('span', { class: 'pb', text: 'PB' }) : '',
           h('span', { class: 'loss', html: lost, title: 'Energy lost from the drop: axles, air, wall, scrub, joints' })));
       }
@@ -73,19 +73,21 @@
     update(dt, sim) {
       const race = sim.race;
       if (race) {
-        R.state.textContent = race.tourney && race.state === 'staging' ? `Knockout round ${race.tourney.round}` : STATE[race.state] || race.state;
-        R.state.className = 'chip ' + (race.state === 'running' ? 'running' : race.state === 'done' ? 'incoming' : 'parked');
+        const st = race.tourney && race.state === 'staging' ? `Knockout round ${race.tourney.round}` : STATE[race.state] || race.state;
+        if (R.state.textContent !== st) R.state.textContent = st;
+        const cls = 'chip ' + (race.state === 'running' ? 'running' : race.state === 'done' ? 'incoming' : 'parked');
+        if (R.state.className !== cls) R.state.className = cls;
         R.tree.forEach((el, k) => el.classList.toggle('on', k < 3 ? race.lights > k && race.lights < 4 : race.lights === 4 && race.state === 'running'));
       }
       R.updateOverlay(sim);
       const ch = sim.challenge;
-      if (ch && ch.state === 'running') R.chSt.textContent = ch.t0 == null ? 'Drop the cars in with Add car (A).' : `${ch.done.size} of ${ch.need} done · laps ${ch.cars.map((c) => ch.lapsOf(c)).join(' ')} · none lost · ${ch.elapsed.toFixed(1)} s`;
+      if (ch && ch.state === 'running') { const t = ch.t0 == null ? 'Drop the cars in with Add car (A).' : `${ch.done.size} of ${ch.need} done · laps ${ch.cars.map((c) => ch.lapsOf(c)).join(' ')} · none lost · ${ch.elapsed.toFixed(1)} s`; if (R._cht !== t) { R._cht = t; R.chSt.textContent = t; } }
     },
 
     // ---------------------------------------------------------------- the set's challenge
     buildChallenge(root, ch) {
       const words = (id) => String(id).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();
-      R.chSt = h('p', { class: 'st', text: `Get all ${ch.need} cars round ${ch.laps} times without losing one. Press Start, then drop them in with Add car (A): too close together and they meet on the table.` });
+      R.chSt = h('p', { class: 'st', text: `${ch.need} cars, ${ch.laps} laps each, none lost. Press Start, then Add car (A). Too close together and they meet on the table.` });
       R.chRec = h('p', { class: 'rec' });
       const showRec = () => { R.chRec.textContent = (ch.record ? `Lap record ${ch.record.time.toFixed(2)} s · ${ch.record.car}` : 'No lap record yet') + (ch.best ? ` · best challenge ${ch.best.time.toFixed(1)} s` : ''); };
       showRec();

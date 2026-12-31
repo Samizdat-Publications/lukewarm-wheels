@@ -31,6 +31,7 @@
     HW.render.fitShadows(sim.layout.bounds, sim.layout.solids);
     HW.world.build(HW.render.scene);
     HW.room.build(HW.render.scene, sim.layout);
+    if (HW.dressing) HW.dressing.build(HW.render.scene, sim.layout);
     HW.renderTrack.build(HW.render.scene, sim.layout);
     HW.renderHub.build(HW.render.scene, sim.layout);
     HW.renderProps.build(HW.render.scene, sim);
@@ -46,6 +47,9 @@
     if (HW.trophies) HW.trophies.init(sim);
     if (HW.photo) HW.photo.init(sim);
     HW.title.init(sim);
+    if (HW.heat) HW.heat.init(sim);
+    if (HW.heatUI) HW.heatUI.init(sim, document.getElementById('ui'));
+    if (HW.music && HW.music.init) HW.music.init(sim);
     setupPicking(canvas, sim);
 
     // open running: booster on, a few cars dropped in one after another (a race strip stages its own)
@@ -88,7 +92,10 @@
     if (main.slowmoT > 0) { main.slowmoT -= dt; if (main.slowmoT <= 0) HW.config.timeScale = main.slow ? 0.25 : main.slowBefore || 1; }
     if (!main.paused) sim.update(dt);
     HW.replay.update(dt, sim);
+    if (HW.heat && !main.paused) HW.heat.update(dt * HW.config.timeScale, sim);
     HW.fx.update(dt);
+    if (HW.world.update) HW.world.update(dt, sim);
+    if (HW.dressing && HW.dressing.update) HW.dressing.update(dt, sim);
     HW.renderHub.update(dt, sim);
     HW.renderProps.update(dt, sim);
     HW.renderRace.update(dt, sim);
@@ -98,6 +105,8 @@
     HW.render.render(dt);
     HW.ui.update(dt, sim);
     HW.uiRace.update(dt, sim);
+    if (HW.heatUI) HW.heatUI.update(dt, sim);
+    if (HW.music && HW.music.update) { try { HW.music.update(dt, sim); } catch (e) { /* music must never stop the game */ } }
     if (HW.audio && HW.audio.update) {
       try {
         const c = HW.render.camera;
