@@ -11,7 +11,7 @@
     // materials for the floor. (The room's own versions of gloss, matte and metal know about the
     // bookcase and lamp; these do not.)
     mats: {
-      vinyl: () => HW.surf.dress(phys({ roughness: 0.48, clearcoat: 0.32, clearcoatRoughness: 0.34, specularIntensity: 0.85 }), 'vinyl', {
+      vinyl: () => HW.surf.dress(phys({ roughness: 0.48, clearcoat: 0.32, clearcoatRoughness: 0.34, specularIntensity: 0.85 }), 'vinyl', { probe: true,
         wear: 9, pars: 'float seam;',
         color: `seam = exp(-pow(vSt.x / 0.055, 2.0)) * step(abs(vN0.x), 0.75);
           diffuseColor.rgb *= (0.90 + 0.18 * sN(vSt * 0.35)) * mix(vec3(0.55, 0.42, 0.34), vec3(1.0), smoothstep(0.05, 0.8, bake));
@@ -23,7 +23,7 @@
         // soft plastic lets a little light round into the shaded side
         glow: 'totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.10 * bake;',
       }),
-      tin: () => HW.surf.dress(phys({ roughness: 0.35, metalness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.16 }), 'tin', {
+      tin: () => HW.surf.dress(phys({ roughness: 0.35, metalness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.16 }), 'tin', { probe: true,
         wear: 6.5, pars: 'float bare;',
         color: `bare = clamp(edge * smoothstep(0.30, 0.62, sN(vSt * 2.3) * 0.7 + 0.5 * wr.b) + smoothstep(0.55, 0.85, wr.g) + 0.8 * smoothstep(0.72, 0.80, sN(vSt * 1.4 + 3.0) * 0.8 + 0.35 * wr.b), 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.2 * sN(vSt * 0.7)), mix(vec3(0.42, 0.40, 0.37), vec3(0.20, 0.10, 0.05), smoothstep(0.4, 0.8, sN(vSt * 3.1))), bare);
@@ -31,10 +31,10 @@
         rough: 'roughnessFactor = clamp(0.30 + 0.25 * wr.b + 0.1 * bare, 0.15, 0.9);', metal: 'metalnessFactor = mix(metalnessFactor, 0.95, bare);',
         normal: 'normal = hump(normal, -0.012 * bare + 0.02 * sN(vSt * 0.8));', coat: 'material.clearcoat *= 1.0 - bare; material.clearcoatRoughness = clamp(0.10 + 0.4 * wr.b * wr.b + 0.25 * wr.g, 0.05, 0.8);',
       }),
-      steel: () => HW.surf.dress(std({ roughness: 0.32, metalness: 1 }), 'toy-steel', { wear: 5, color: 'diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.1, 0.9, bake)) * (0.82 + 0.25 * sN(vSt * 1.7)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.07, 0.035), 0.5 * smoothstep(0.5, 0.9, wr.b));', rough: 'roughnessFactor = clamp(0.24 + 0.35 * wr.b + 0.2 * wr.g, 0.12, 0.9);' }),
-      plastic: () => HW.surf.dress(phys({ roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.2 }), 'toy-plastic', { wear: 14, color: 'diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.05, 0.8, bake)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + 0.03, 0.6 * wr.r + 0.5 * wr.g + 0.3 * edge);', rough: 'roughnessFactor = clamp(0.36 + 0.25 * wr.b + 0.35 * wr.r, 0.15, 0.9);', coat: 'material.clearcoatRoughness = clamp(0.16 + 0.35 * wr.b + 0.4 * wr.r, 0.05, 0.8);' }),
+      steel: () => HW.surf.dress(std({ roughness: 0.32, metalness: 1 }), 'toy-steel', { probe: true, wear: 5, color: 'diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.1, 0.9, bake)) * (0.82 + 0.25 * sN(vSt * 1.7)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.07, 0.035), 0.5 * smoothstep(0.5, 0.9, wr.b));', rough: 'roughnessFactor = clamp(0.24 + 0.35 * wr.b + 0.2 * wr.g, 0.12, 0.9);' }),
+      plastic: () => HW.surf.dress(phys({ roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.2 }), 'toy-plastic', { probe: true, wear: 14, color: 'diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.05, 0.8, bake)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + 0.03, 0.6 * wr.r + 0.5 * wr.g + 0.3 * edge);', rough: 'roughnessFactor = clamp(0.36 + 0.25 * wr.b + 0.35 * wr.r, 0.15, 0.9);', coat: 'material.clearcoatRoughness = clamp(0.16 + 0.35 * wr.b + 0.4 * wr.r, 0.05, 0.8);' }),
       beech: () => HW.surf.beech(),
-      wax: () => HW.surf.dress(phys({ roughness: 0.55, clearcoat: 0.18, clearcoatRoughness: 0.45 }), 'wax', { wear: 5, color: 'diffuseColor.rgb *= (0.85 + 0.3 * sN(vSt * vec2(3.0, 0.8))) * mix(0.55, 1.0, smoothstep(0.05, 0.8, bake)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.7 + 0.10, 0.45 * smoothstep(0.3, 0.8, wr.b));', normal: 'normal = hump(normal, 0.02 * sN(vSt * 3.0));', glow: 'totalEmissiveRadiance += diffuseColor.rgb * 0.05 * bake;' }),
+      wax: () => HW.surf.dress(phys({ roughness: 0.55, clearcoat: 0.18, clearcoatRoughness: 0.45 }), 'wax', { probe: true, wear: 5, color: 'diffuseColor.rgb *= (0.85 + 0.3 * sN(vSt * vec2(3.0, 0.8))) * mix(0.55, 1.0, smoothstep(0.05, 0.8, bake)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.7 + 0.10, 0.45 * smoothstep(0.3, 0.8, wr.b));', normal: 'normal = hump(normal, 0.02 * sN(vSt * 3.0));', glow: 'totalEmissiveRadiance += diffuseColor.rgb * 0.05 * bake;' }),
       // corrugated board: the flutes ghost through the liner, fibres, scuffed pale edges, damp marks
       card: () => HW.surf.dress(std({ roughness: 0.95, side: window.THREE.DoubleSide }), 'card', {
         wear: 25, color: `diffuseColor.rgb *= (0.86 + 0.14 * sN(vSt * 0.18) + 0.10 * sN(vSt * vec2(9.0, 1.6)) + 0.03 * sin(vSt.x * 9.4)) * mix(vec3(0.42, 0.34, 0.27), vec3(1.0), smoothstep(0.02, 0.85, bake));

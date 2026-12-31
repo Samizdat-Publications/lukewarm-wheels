@@ -104,7 +104,7 @@
   .hpop.on { display: block; } #heat-pops:has(#heat-stamp.on) .hpop, #ui:has(#toast.show) .hpop { display: none; }
   .hpop b { position: relative; display: block; width: max-content; margin: 0 auto; padding: 4px 13px 9px 11px; border-radius: 7px; font: 400 25px/1 var(--display); letter-spacing: .01em; color: var(--n);
     background: radial-gradient(circle, rgba(196,60,0,.30) 27%, transparent 31%) 0 0/6px 6px, var(--f); box-shadow: inset 0 0 0 1.5px #14203f, 0 0 0 3px #fff6e2, 0 0 0 4.5px #14203f, 0 7px 10px rgba(35,16,4,.38); }
-  .hpop b::after { content: ''; position: absolute; left: 50%; bottom: -19px; margin-left: -6px; border: 6px solid transparent; border-top: 9px solid #14203f; border-bottom: 0; }
+  .hpop b::after { content: ''; position: absolute; left: 50%; bottom: -19px; margin-left: calc(-6px + var(--tx, 0px)); transform: skewX(var(--ts, 0deg)); transform-origin: 50% 0; border: 6px solid transparent; border-top: 9px solid #14203f; border-bottom: 0; }
   .hpop i { position: relative; z-index: 1; display: block; width: max-content; margin: -8px auto 0; padding: 3px 8px 4px; border-radius: 3px; font: 700 13px/1 var(--label); letter-spacing: .04em; color: #fff6e2; background: var(--g); box-shadow: 0 0 0 1.5px #14203f; transform: rotate(2.5deg); }
   .hpop i:empty { display: none; }
   /* small change: a lap is a paper tab with no ribbon */
@@ -292,7 +292,7 @@
       p.life = e.kind === 'lap' ? 0.8 : 1.35;
       p.b.textContent = (e.points < 0 ? '-' : '+') + fmt(Math.abs(e.points)); p.i.textContent = e.label || '';
       p.lap = e.kind === 'lap'; p.good = e.points > 0; p.big = e.points > 0 && /PAINT|BIG|NEARLY/.test(e.label || '');
-      p.el.className = 'hpop on ' + (e.kind || '') + (p.big ? ' tight' : '');
+      p.el.className = 'hpop on ' + (e.kind || '') + (p.big ? ' tight' : ''); p.tip = null;
     },
 
     // top centre if the plate and the camera button leave room, else the first clear row below them
@@ -394,7 +394,7 @@
         U.v.set(p.pos.x, p.pos.y, p.pos.z).project(cam);
         if (u >= 1 || U.v.z > 1) { p.t = -1; p.el.className = 'hpop'; continue; }
         // above the spot by the tail's length, so the car stays in view under it
-        const lap = p.lap, up = (lap ? 26 : 58) * U.z, lift = still ? 0 : (lap ? 16 : 30) * (1 - (1 - u) * (1 - u));
+        const lap = p.lap, up = (lap ? 26 : p.big ? 60 : 47) * U.z, lift = still ? 0 : (lap ? 16 : 14) * (1 - (1 - u) * (1 - u));
         const sx = (U.v.x + 1) / 2 * W, sy = (1 - U.v.y) / 2 * Ht;
         // a new one takes the first free place beside its spot; with none free, or if the camera
         // slides two together later, the older one is peeled off early
@@ -406,6 +406,15 @@
         const q = p.t < p.life * 0.86 && U.hits(p, 0.92);
         if (q) { const o = q.t > p.t ? q : p; o.t = o.life * 0.86; }
         const x = p.x;
+        // a sticker moved aside still points at its spot: the tail slides along the edge and leans
+        if (!lap) {
+          const off = (sx - x) / U.z, tip = Math.round(off / 4) * 4;
+          if (tip !== p.tip) {
+            p.tip = tip;
+            const half = Math.max(0, p.b.offsetWidth / 2 - 13), tx = Math.max(-half, Math.min(half, off)), rest = Math.max(-26, Math.min(26, off - tx));
+            p.b.style.setProperty('--tx', tx.toFixed(0) + 'px'); p.b.style.setProperty('--ts', (-Math.atan2(rest, 14) * 57.3).toFixed(0) + 'deg');
+          }
+        }
         let k = 1, a = p.tilt, y = p.y, o = 1;
         if (!still) {
           if (p.t < 0.1) { k = 1.5 - 5.6 * p.t; a *= 3 - 26 * p.t; } else if (p.t < 0.2) { k = 0.94 + 0.6 * (p.t - 0.1); a *= 0.4 + 6 * (p.t - 0.1); }

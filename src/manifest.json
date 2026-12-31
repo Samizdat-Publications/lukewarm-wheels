@@ -71,6 +71,7 @@
     "src/77-heat-ui.js",
     "src/78-run-ui.js",
     "src/79-overdrive.js",
+    "src/79a-car-tags.js",
     "src/90-main.js"
   ]
 }

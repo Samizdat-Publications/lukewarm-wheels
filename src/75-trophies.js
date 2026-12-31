@@ -196,6 +196,9 @@
     },
     // one toast at a time; several earned together wait their turn
     next() {
+      // good news waits until the burnt card has been read
+      const H = HW.heatUI;
+      if (H && H.hold > 0 && H.el.classList.contains('burnt') && Y.queue && Y.queue.length) { Y.showing = true; setTimeout(() => Y.next(), 400); return; }
       const t = Y.queue && Y.queue.shift();
       if (!t || !Y.toastEl) { Y.showing = false; return; }
       Y.showing = true;

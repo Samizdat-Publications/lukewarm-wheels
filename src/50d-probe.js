@@ -36,13 +36,12 @@
       Object.assign(sh.uniforms, U);
       // the cool edge light behind the set draws outlines. No lamp stands there, so nothing that
       // faces up may mirror one: on boards and in the channel it was a pale smear
-      const begin = T.ShaderChunk.lights_fragment_begin.replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)/,
-        `$1
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin)     // a material may have put its own in already
+        .replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)/, `$1
 		#if ( UNROLLED_LOOP_INDEX >= NUM_DIR_LIGHT_SHADOWS )
 		if ( hwProbeAt.w > 0.0 ) directLight.color *= 1.0 - smoothstep( 0.45, 0.85, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).y );
-		#endif`);
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <lights_fragment_begin>', begin)
+		#endif`)
         .replace('#include <envmap_physical_pars_fragment>', '#include <envmap_physical_pars_fragment>\n' + PARS)
         .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace(/getIBLRadiance\(/g, 'hwRoomGloss('));
     },

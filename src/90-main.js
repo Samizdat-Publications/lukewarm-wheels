@@ -55,6 +55,7 @@
     if (HW.heat) HW.heat.init(sim);
     if (HW.heatUI) HW.heatUI.init(sim, document.getElementById('ui'));
     if (HW.overdrive) HW.overdrive.init(sim, document.getElementById('ui'));
+    if (HW.carTags) HW.carTags.init(sim);
     if (HW.run) HW.run.init(sim);
     if (HW.runUI) HW.runUI.init(sim, document.getElementById('ui'));
     if (HW.music && HW.music.init) HW.music.init(sim);
@@ -131,6 +132,7 @@
     HW.ui.update(dt, sim);
     HW.uiRace.update(dt, sim);
     if (HW.heatUI) HW.heatUI.update(dt, sim);
+    if (HW.carTags) HW.carTags.update();
     if (HW.runUI) HW.runUI.update(dt, sim);
     if (HW.music && HW.music.update) { try { HW.music.update(dt, sim); } catch (e) { /* music must never stop the game */ } }
     hear(dt, sim);

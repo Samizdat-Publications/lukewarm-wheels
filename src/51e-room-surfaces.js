@@ -68,7 +68,7 @@
   // Wrap a standard or physical material: p.color, p.rough, p.metal, p.normal, p.coat, p.glow are
   // GLSL run at the matching point; they see vP and vN0 (the part's own frame), vSt (uv, cm), bake
   // (baked shade), edge (0 flat, 1 on a bevel), wr (scratch along u, scratches, prints, dust), and
-  // may lower openK (sky light) or sunK (sun light). far: 1 where a bevel is thinner than a pixel.
+  // may lower openK (sky light) or sunK (sun light). probe: mirror the real room (50d). far: 1 where a bevel is thinner than a pixel.
   const shared = { uCase: { value: null }, uLamp: { value: null }, uRoom: { value: null }, uPane: { value: null }, uLo: { value: null }, uHi: { value: null }, uSun: { value: null } };
   function dress(m, key, p) {
     const T = window.THREE;
@@ -108,6 +108,7 @@
           #endif
           ${p.inRoom ? `vec3 lv = uLamp.xyz - vP; float l2 = dot(lv, lv); lv /= sqrt(l2);
           reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * vec3(1.0, 0.60, 0.27) * uLamp.w * openK * mix(0.4, 1.0, bake) * max(0.0, dot(lv, vN0) * 0.8 + 0.2) * (0.3 + 0.7 * smoothstep(0.35, 0.9, abs(lv.y))) * 900.0 / (l2 + 500.0);` : ''}`);
+      if (p.probe) HW.probe.use(s);      // gloss from the room that is there, not from the bright loft
     };
     return m;
   }
