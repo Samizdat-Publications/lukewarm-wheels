@@ -89,7 +89,8 @@
 
   // A stuffed cushion: a rounded box whose skin is pushed about by `push(p, n, e)` (cm along the
   // normal; e = distance in from the nearest seam). res = cm between vertices.
-  function cushion(w, h, d, r, res, push) {
+  // hide = faces nobody can see, left out: -1 -2 -3 for the -x -y -z sides, 1 2 3 for the others.
+  function cushion(w, h, d, r, res, push, hide) {
     const H = [w / 2, h / 2, d / 2], P = [], N = [], U = [], I = [], F = [], p = [0, 0, 0], n = [0, 0, 0];
     const surf = (f, e, a, b, out) => {                              // a, b: -1..1 across face f
       const f1 = (f + 1) % 3, f2 = (f + 2) % 3, q = [0, 0, 0]; q[f] = e * H[f]; q[f1] = a * H[f1]; q[f2] = b * H[f2];
@@ -100,6 +101,7 @@
     };
     const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0], warp = (t) => Math.sign(t) * (1 - Math.pow(1 - Math.abs(t), 1.45));
     for (let f = 0; f < 3; f++) for (const e of [-1, 1]) {
+      if (hide && hide.includes(e * (f + 1))) continue;
       const f1 = (f + 1) % 3, f2 = (f + 2) % 3, na = Math.max(4, Math.round(H[f1] * 2 / res)), nb = Math.max(4, Math.round(H[f2] * 2 / res)), base = P.length / 3;
       for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) { surf(f, e, warp(i / na * 2 - 1), warp(j / nb * 2 - 1), A); P.push(A[0], A[1], A[2]); U.push(A[f1] + f * 13.7 + e * 5, A[f2] + f * 9.1); F.push(e * (f + 1)); }
       const O = (i, j) => (base + i * (nb + 1) + j) * 3;
@@ -163,7 +165,7 @@
   const join = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
   function kit(rng) {
-    const T = window.THREE, bins = {}, V = new T.Vector3(), V1 = new T.Vector3(1, 1, 1), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), base = new T.Matrix4(), C = new T.Color();
+    const T = window.THREE, bins = {}, V = new T.Vector3(), V1 = new T.Vector3(1, 1, 1), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), base = new T.Matrix4(), NM = new T.Matrix3(), C = new T.Color();
     let mark = {};
     const K = {
       rng, base, len, bev, frame, mould, cushion, sheet, blob, cap, egg, join, noise, mix, clamp, step,
@@ -171,16 +173,20 @@
       // o: bin, rx ry rz (radians), sx sy sz, ao (0..1 or fn(x, y, z, nx, ny, nz) in the final frame),
       // tint: fn(x, y, z, nx, ny, nz) -> multiplier or colour array, in the part's own frame
       add(g, x, y, z, col, o = {}) {
-        const n = g.attributes.position.count, bin = o.bin || 'matte', c = new Uint16Array(n * 4), sh = g.userData.shade; C.set(col);
-        const pa = g.attributes.position, na = g.attributes.normal; let r = C.r, gg = C.g, b = C.b;
+        const P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length / 3, bin = o.bin || 'matte', c = new Uint16Array(n * 4), sh = g.userData.shade; C.set(col);
+        const r = C.r, gg = C.g, b = C.b, tint = o.tint, ao = typeof o.ao === 'function' ? o.ao : null, k = ao || o.ao == null ? 1 : o.ao;
         if (!g.index) { const I = new Uint32Array(n); for (let i = 0; i < n; i++) I[i] = i; g.setIndex(new T.BufferAttribute(I, 1)); }
-        if (o.tint) for (let i = 0; i < n; i++) { const t = o.tint(pa.getX(i), pa.getY(i), pa.getZ(i), na.getX(i), na.getY(i), na.getZ(i), r, gg, b), a = t.length ? t : [r * t, gg * t, b * t]; for (let k = 0; k < 3; k++) c[i * 4 + k] = clamp(a[k], 0, 1) * 65535; }
-        else { r = clamp(r, 0, 1) * 65535; gg = clamp(gg, 0, 1) * 65535; b = clamp(b, 0, 1) * 65535; for (let i = 0; i < n; i++) { c[i * 4] = r; c[i * 4 + 1] = gg; c[i * 4 + 2] = b; } }
         E.set(o.rx || 0, o.ry || 0, o.rz || 0, o.order || 'XYZ');
         M.compose(V.set(x, y, z), Q.setFromEuler(E), o.sx || o.sy || o.sz ? new T.Vector3(o.sx || 1, o.sy || 1, o.sz || 1) : V1).premultiply(base);
-        g.applyMatrix4(M);
-        const f = typeof o.ao === 'function' ? o.ao : null, k = f || o.ao == null ? 1 : o.ao;
-        for (let i = 0; i < n; i++) c[i * 4 + 3] = 65535 * clamp((f ? f(pa.getX(i), pa.getY(i), pa.getZ(i), na.getX(i), na.getY(i), na.getZ(i)) : k) * (sh ? sh[i] : 1), 0, 1);
+        const m = M.elements, q = NM.getNormalMatrix(M).elements;
+        let R = clamp(r, 0, 1) * 65535, G = clamp(gg, 0, 1) * 65535, B = clamp(b, 0, 1) * 65535;
+        for (let i = 0, j = 0, w = 0; i < n; i++, j += 3, w += 4) {        // colour in the part's own frame, then place it, then shade
+          const px = P[j], py = P[j + 1], pz = P[j + 2], nx = N[j], ny = N[j + 1], nz = N[j + 2];
+          if (tint) { const t = tint(px, py, pz, nx, ny, nz, r, gg, b); if (t.length) { R = clamp(t[0], 0, 1) * 65535; G = clamp(t[1], 0, 1) * 65535; B = clamp(t[2], 0, 1) * 65535; } else { R = clamp(r * t, 0, 1) * 65535; G = clamp(gg * t, 0, 1) * 65535; B = clamp(b * t, 0, 1) * 65535; } }
+          const X = P[j] = m[0] * px + m[4] * py + m[8] * pz + m[12], Y = P[j + 1] = m[1] * px + m[5] * py + m[9] * pz + m[13], Z = P[j + 2] = m[2] * px + m[6] * py + m[10] * pz + m[14];
+          let a = q[0] * nx + q[3] * ny + q[6] * nz, d = q[1] * nx + q[4] * ny + q[7] * nz, e = q[2] * nx + q[5] * ny + q[8] * nz; const l = Math.sqrt(a * a + d * d + e * e) || 1; a /= l; d /= l; e /= l; N[j] = a; N[j + 1] = d; N[j + 2] = e;
+          c[w] = R; c[w + 1] = G; c[w + 2] = B; c[w + 3] = 65535 * clamp((ao ? ao(X, Y, Z, a, d, e) : k) * (sh ? sh[i] : 1), 0, 1);
+        }
         g.setAttribute('color', new T.BufferAttribute(c, 4, true));
         (bins[bin] = bins[bin] || []).push(g);
         return K;
@@ -228,7 +234,7 @@
       // object above it, twice (a hard dark line where they touch, a wide soft one), into a tile
       // of a shared atlas. y = the height the decal lies at.
       contact(y, o = {}) {
-        const N = 64, H = new Float32Array(N * N).fill(99), tris = [], reach = o.reach || 5, m = o.margin || 3.4, b = [1e9, -1e9, 1e9, -1e9];
+        const N = 48, H = new Float32Array(N * N).fill(99), tris = [], reach = o.reach || 5, m = o.margin || 3.4, b = [1e9, -1e9, 1e9, -1e9];
         for (const k in bins) if (k !== 'shade' && k !== 'ground') for (const g of bins[k].slice(mark[k] || 0)) {
           const p = g.attributes.position.array, I = g.index.array;
           for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, c = I[i + 1] * 3, d = I[i + 2] * 3; if (Math.min(p[a + 1], p[c + 1], p[d + 1]) - y > reach) continue; tris.push(p, a, c, d); for (const q of [a, c, d]) { b[0] = Math.min(b[0], p[q]); b[1] = Math.max(b[1], p[q]); b[2] = Math.min(b[2], p[q + 2]); b[3] = Math.max(b[3], p[q + 2]); } }
@@ -251,7 +257,7 @@
         return K;
       },
       groundTexture() {
-        const N = 64, W = N * 4, out = new Uint8Array(W * W);
+        const N = 48, W = N * 4, out = new Uint8Array(W * W);
         (K.tiles || []).forEach((A, id) => { for (let z = 0; z < N; z++) out.set(A.subarray(z * N, z * N + N), ((id >> 2) * N + z) * W + (id % 4) * N); });
         const t = new T.DataTexture(out, W, W, T.RedFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
       },

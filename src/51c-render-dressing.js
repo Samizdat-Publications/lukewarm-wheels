@@ -61,12 +61,12 @@
       for (const tr of tracks) { const P = (tr.path || tr).P, N = (tr.path || tr).N; if (!P) continue; const st = Math.max(1, Math.round(N / 500)); for (let i = 0; i < N; i += st) { pts.push(P.x[i], P.z[i]); seen(P.x[i], P.z[i]); } }
       for (const b of L.solids || []) if (b.c && b.h && b.c[1] - b.h[1] < 40 && b.h[0] < 200) boxes.push([b.c[0], b.c[2], Math.hypot(b.h[0], b.h[2]) > 40 && !b.q ? b.h[0] : Math.hypot(b.h[0], b.h[2]), Math.hypot(b.h[0], b.h[2]) > 40 && !b.q ? b.h[2] : Math.hypot(b.h[0], b.h[2])]);
       if (HW.room && HW.room.keep) boxes.push(HW.room.keep);
-      const bLo = L.bounds.lo, bHi = L.bounds.hi, kitchen = L.set && L.set.room === 'kitchen', M = kitchen ? 26 : 74, step = 4, cells = [];
+      const bLo = L.bounds.lo, bHi = L.bounds.hi, kitchen = L.set && L.set.room === 'kitchen', M = kitchen ? 26 : 74, step = 4, cells = [], near = (CLEAR + 4) * (CLEAR + 4);
       for (let x = bLo[0] - M; x <= bHi[0] + M; x += step) for (let z = bLo[2] - M; z <= bHi[2] + M; z += step) {
         let d = 1e9;
-        for (let i = 0; i < pts.length; i += 2) { const q = (pts[i] - x) * (pts[i] - x) + (pts[i + 1] - z) * (pts[i + 1] - z); if (q < d) d = q; }
+        for (let i = 0; i < pts.length && d > near; i += 2) { const a = pts[i] - x, b = pts[i + 1] - z, q = a * a + b * b; if (q < d) d = q; }
+        for (let i = 0; i < boxes.length && d > near; i++) { const b = boxes[i], p = Math.max(0, Math.abs(x - b[0]) - b[2]), r = Math.max(0, Math.abs(z - b[1]) - b[3]), q = p * p + r * r; if (q < d) d = q; }
         d = Math.sqrt(d);
-        for (const b of boxes) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(x - b[0]) - b[2]), Math.max(0, Math.abs(z - b[1]) - b[3])));
         if (d > CLEAR + 4) cells.push([x, z, d, (x - cam[0]) * rx + (z - cam[2]) * rz, (x - cam[0]) * fx + (z - cam[2]) * fz]);
       }
       const ca = (ext[0] + ext[1]) / 2, cb = (ext[2] + ext[3]) / 2, ha = (ext[1] - ext[0]) / 2, hb = (ext[3] - ext[2]) / 2, placed = [], S0 = Math.min(1, 70 / Math.max(ha, hb));
@@ -78,7 +78,7 @@
           if (c[2] < r + CLEAR) continue;
           if (c[4] < ext[2] + hb * 0.5 && c[3] > ext[0] - r - 4 && c[3] < ext[1] + r + 4) continue;   // in front of the track
           if (c[4] < 62 + r) continue;                                                             // in the lens
-          const s = Math.hypot(c[3] - ta, c[4] - tb); if (s >= bs) continue;
+          const s = Math.sqrt((c[3] - ta) * (c[3] - ta) + (c[4] - tb) * (c[4] - tb)); if (s >= bs) continue;
           const ex = Math.abs(c[0]) - RUG[0], ez = Math.abs(c[1] - RUG[2]) - RUG[1], e = Math.max(ex, ez);
           if (Math.abs(e) < r && what !== 'box' && Math.abs(e) < 9) continue;                         // no straddling the rug edge
           if (placed.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < p[2] + r + 2)) continue;

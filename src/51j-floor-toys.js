@@ -134,7 +134,7 @@
         // moulded wrinkles at the joints, and the flat it stands on
         d += 0.05 * Math.sin(y * 4.2 + z * 1.3) * K.step(4.5, 3, y) * K.step(0.8, 2, y); d += 0.055 * Math.sin((y - z * 0.4) * 3.6) * K.step(9, 11, y) * K.step(17, 15.5, y);
         d = Math.max(d, 0.05 - y); return y > 16 && y < 18 ? Math.max(d, -egg(x, y, z, 0, 17.05, 10.6, 1.5, 0.12, 1.5)) : d;
-      }, [-5.2, -0.4, -18], [5.2, 20.6, 12.2], 0.56);
+      }, [-5.2, -0.4, -18], [5.2, 20.6, 12.2], 0.68);
       K.occ(g1, (x, y, z, nx, ny) => (0.45 + 0.55 * K.step(0, 4, y)) * (0.55 + 0.45 * K.step(-1, 0.1, ny))); const c = [0.10, 0.20, 0.045], b = [0.36, 0.33, 0.13];
       K.add(g1, 0, 0, 0, 0xffffff, { bin: 'vinyl', tint: (x, y, z, nx, ny) => { const t = K.step(0.0, -0.75, ny) * K.step(2.2, 4, y) * (y < 16.4 ? 1 : 0.6), s = 1 - 0.35 * K.step(0.35, 0.9, ny) * (0.6 + 0.4 * Math.sin(z * 1.9)); return [K.mix(c[0] * s, b[0], t), K.mix(c[1] * s, b[1], t), K.mix(c[2] * s, b[2], t)]; } });
       for (const s of [-1, 1]) K.ball(0.42, s * 1.36, 18.95, 8.9, 0xe9dfc2, { bin: 'vinyl', n: 14 }).ball(0.25, s * 1.60, 19.0, 9.06, 0x0b0a08, { bin: 'plastic', n: 12 }).ball(0.12, s * 0.42, 18.0, 11.22, 0x10140a, { bin: 'vinyl', n: 8 });
@@ -146,7 +146,7 @@
         const a = Math.abs(x); let d = K.egg(x, y, z, 0, 2.95, -0.3, 3.55, 2.85, 4.6); d = K.join(d, K.egg(x, y, z, 0, 3.6, 1.9, 2.7, 2.5, 2.7), 1.6); d = K.join(d, K.cap(x, y, z, [0, 4.0, -3.2, 1.6], [0, 6.0, -5.6, 0.35]), 1.9);
         d = K.join(d, K.len(x, y - 7.35, z - 1.9) - 2.45, 1.0); d = K.join(d, K.egg(a, y, z, 3.05, 3.75, -0.9, 0.75, 1.5, 2.5), 0.45); d = K.join(d, K.cap(a, y, z, [3.3, 4.1, -2.4, 0.5], [3.1, 4.9, -3.9, 0.22]), 0.6); d = K.join(d, K.cap(x, y, z, [0, 9.6, 1.4, 0.35], [0, 10.2, 0.7, 0.12]), 0.7);
         return Math.max(d + 0.04 * Math.sin(z * 4.5) * K.step(2.9, 3.3, a) * K.step(3.8, 2.6, y), 0.05 - y);
-      }, [-4.6, -0.4, -6.6], [4.6, 11, 5.6], 0.5);
+      }, [-4.6, -0.4, -6.6], [4.6, 11, 5.6], 0.58);
       K.occ(g, (x, y, z, nx, ny) => (0.45 + 0.55 * K.step(0, 2.6, y)) * (0.62 + 0.38 * K.step(-1, 0, ny))); K.add(g, 0, 0, 0, 0xe3a21c, { bin: 'vinyl', tint: (x, y, z) => 1 - 0.22 * K.step(3.4, 2.6, y) + 0.05 * K.noise(x, y, z) });
       const bill = K.blob((x, y, z) => K.join(K.egg(x, y, z, 0, 7.05, 4.5, 1.35, 0.5, 1.5), K.egg(x, y, z, 0, 6.45, 4.2, 1.05, 0.36, 1.15), 0.12), [-1.8, 5.6, 2.4], [1.8, 8, 6.4], 0.26); K.add(bill, 0, 0, 0, 0xc9481a, { bin: 'vinyl' });
       for (const k of [-1, 1]) K.ball(0.46, k * 1.32, 8.05, 3.78, 0xf2ead6, { bin: 'vinyl', n: 16, sz: 0.5, ry: k * 0.55 }).ball(0.27, k * 1.43, 8.05, 3.98, 0x0b0a08, { bin: 'plastic', n: 14, sz: 0.5, ry: k * 0.55 });
