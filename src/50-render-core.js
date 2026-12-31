@@ -46,13 +46,13 @@ float hwWindow(vec3 vp){
     const C = T.ShaderChunk;
     if (C.shadowmap_pars_fragment.includes('hwGobo')) return;
     C.shadowmap_pars_fragment = C.shadowmap_pars_fragment + '\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0' + GOBO_GLSL + '#endif\n';
-    // three's five turning taps leave a weave in our wide penumbra: nine do not. Low keeps five, held still.
+    // three's five turning taps leave a weave in our wide penumbra: thirteen held still do not. Low keeps five.
     const five = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \(([\s\S]*?)\) \* 0\.2;/;
     C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(five, (all, taps) => `if ( shadowRadius < 3.0 ) { float phi = 0.6; shadow = (${taps}) * 0.2; }
 				else {
-					float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2; shadow = 0.0;
-					for ( int i = 0; i < 9; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) );
-					shadow /= 9.0;
+					shadow = 0.0;
+					for ( int i = 0; i < 13; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 13, 0.6 ) * radius, shadowCoord.z ) );
+					shadow /= 13.0;
 				}`);
     C.lights_fragment_begin = C.lights_fragment_begin.replace(
       /(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/,
@@ -137,7 +137,8 @@ void main(){
   float keep = clamp(0.45 * smoothstep(0.25, 1.0, mx) + 0.25 * (mx - mn) / (mx + 0.02), 0.0, 0.6);
   vec3 m = pow(vec3(mix(1.0, open, aoAmount * (1.0 - keep))), vec3(0.92, 1.0, 1.06));
   // the shade is lit by the room at about 0.3: light handed on by neighbours is measured against it
-  m += lit * (bounce / float(TAPS)) * (1.0 - smoothstep(0.15, 0.8, mx));
+  // (black rubber stays black: a full share of orange turned the tyres to leather)
+  m += lit * (bounce / float(TAPS)) * (1.0 - smoothstep(0.15, 0.8, mx)) * mix(0.3, 1.0, smoothstep(0.01, 0.07, mx));
   gl_FragColor = vec4(m, z);
 }`;
 

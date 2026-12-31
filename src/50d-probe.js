@@ -43,7 +43,10 @@
 		if ( hwProbeAt.w > 0.0 ) directLight.color *= 1.0 - smoothstep( 0.45, 0.85, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).y );
 		#endif`)
         .replace('#include <envmap_physical_pars_fragment>', '#include <envmap_physical_pars_fragment>\n' + PARS)
-        .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace(/getIBLRadiance\(/g, 'hwRoomGloss('));
+        .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace(/getIBLRadiance\(/g, 'hwRoomGloss(')
+          // the soft light in the shade is the window's: it has a bright side and a dark one, or a
+          // tower in the shade is one flat blue
+          .replace(/iblIrradiance \+= getIBLIrradiance\( geometryNormal \);/, 'iblIrradiance += getIBLIrradiance( geometryNormal ) * ( hwProbeAt.w > 0.0 ? mix( 0.42, 1.24, 0.5 + 0.5 * dot( ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz, vec3( -0.79, 0.27, 0.55 ) ) ) : 1.0 );'));
     },
 
     take(room, centre) {
