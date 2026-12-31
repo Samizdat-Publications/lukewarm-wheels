@@ -48,7 +48,8 @@
     return c;
   };
   const CALL = 1.8;
-  const CRASH_WORDS = ['CRASH!', 'SMASH!', 'WHAM!', 'KA-BLAM!', 'CRUNCH!', 'T-BONE!'];
+  const CRASH_WORDS = ['AS EXPECTED', 'AFTER YOU', 'NO GIVE WAY', 'IT BUFFS OUT', 'MINOR SCRATCH', 'BOTH AT ONCE'];
+  const MISS_WORDS = ['NEARLY', 'NOT QUITE', 'GRAVITY WINS', 'SO CLOSE'];
 
   const U = (HW.ui = {
     followed: null,
@@ -421,12 +422,12 @@
       const quiet = U._toastAt && performance.now() - U._toastAt < 3500;
       if (record) { U.flash('RECORD JUMP!', e.car.name + '  ·  ' + fmtJ(e), 'air', e.car.pos); HW.bus.emit('record', { kind: 'jump', car: e.car }); }
       else if (quiet) return;
-      else if (!e.landed && e.air > 0.08) U.flash('WIPEOUT!', e.car.name + ' missed the catch', '', e.car.pos);
+      else if (!e.landed && e.air > 0.08) U.flash(MISS_WORDS[Math.floor(Math.random() * MISS_WORDS.length)], e.car.name + ' missed the catch', '', e.car.pos);
       else if (e.landed && e.air > 0.24) U.flash(e.dist > 65 ? 'HUGE AIR!' : 'BIG AIR!', e.car.name + '  ·  ' + fmtJ(e), 'air', e.car.pos);
     },
     showJumps() {
       const l = U.lastJump, b = U.bestJump;
-      U.jumpLine.textContent = (l ? `Jump ${l.air.toFixed(2)} s · ${Math.round(l.dist)} cm${l.landed ? '' : ' (missed)'}` : 'No jumps yet') +
+      U.jumpLine.textContent = (l ? `${l.car}: ${l.landed ? 'jumped' : 'missed at'} ${Math.round(l.dist)} cm` : 'No jumps yet') +
         (b ? `  ·  best ${Math.round(b.dist)} cm` : '');
     },
 
@@ -530,7 +531,7 @@
       put(g.foam.num, String(Math.round(tel.foamSpeed))); put(g.soc.num, String(Math.round(tel.soc * 100))); put(g.load.num, String(busy));
       put(U.crashNum, String(sim.crashCount));
       const low = tel.soc < 0.35; if (U._low !== low) { U._low = low; g.soc.el.classList.toggle('low', low); }
-      if (U.ln) { const st = U.ln.car ? 'loaded' : 'empty'; if (U.lnReady._v !== st) { put(U.lnReady, st); U.lnReady.className = 'chip ' + (U.ln.car ? 'running' : 'parked'); } }
+      if (U.ln) { const st = U.ln.car ? 'loaded' : 'empty'; if (U.lnReady._v !== st) { put(U.lnReady, st); U.lnReady.className = 'chip ' + (U.ln.car ? 'running' : 'parked'); U.lnEl.classList.toggle('loaded', !!U.ln.car); } }
       let out = 0;
       for (const [car, r] of U.rows) {
         if (car.mode !== 'parked' || sim.queue.some((q) => q.car === car)) out++;

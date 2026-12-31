@@ -300,7 +300,7 @@
       coach.stop();
       T.el.hidden = false;
       document.body.classList.add('titled');
-      if (HW.trophies) { const c = HW.trophies.count(); T.trophyLine.textContent = c.got + ' of ' + c.all + ' trophies'; }
+      if (HW.trophies) { const c = HW.trophies.count(); T.trophyLine.textContent = c.got + ' of ' + c.all + ' trophies'; T.trophyLine.hidden = !c.got; }      // nothing won, nothing to boast about
       const C = HW.cam;
       T.camBefore = C.mode;
       T.poseBefore = C.mode === 'orbit' ? { p: C.camera.position.clone(), t: C.controls.target.clone(), spin: C.controls.autoRotate } : null;

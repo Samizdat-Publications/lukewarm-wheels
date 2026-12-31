@@ -223,7 +223,8 @@
           // a standing tower has its foot on the floor; a hanging one clamps under the seat
           const y0 = sp.hang != null ? sp.hang : 0, dn = sp.hang != null ? -1 : 1;
           const put = (w, hh, y) => { const m = new T.Mesh(PL.box(w, hh, w, 0.13), mat); m.position.set(sp.x, y0 + dn * y, sp.z); g.add(m); };
-          put(6.2, 0.42, 0.27); put(4.4, 0.36, 0.62); put(3.1, 0.4, 0.95);        // a stepped foot
+          put(6.2, 0.66, 0.15); put(4.4, 0.36, 0.62); put(3.1, 0.4, 0.95);        // a stepped foot
+          if (sp.hang == null) HW.rugContact.foot(sp.x, sp.z, 6.2, 6.2);
           for (const ax of [-1, 1]) for (const az of [-1, 1]) {
             const pad = new T.Mesh(new T.CylinderGeometry(0.55, 0.6, 0.12, 14), dark);
             pad.position.set(sp.x + ax * 2.3, y0 + dn * 0.06, sp.z + az * 2.3);
@@ -270,6 +271,7 @@
           g.add(collar, arm);
         } else {
           const h = Math.max(0.3, sp.top);
+          HW.rugContact.foot(sp.x, sp.z, 4.4, 3.4);
           for (let k = 0; k < 3; k++) {
             const w = 4.4 - k * 1.1;
             const step = new T.Mesh(PL.box(w, h / 3 + 0.01, 3.4, 0.09), mat);

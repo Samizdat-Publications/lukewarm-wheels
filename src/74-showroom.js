@@ -82,7 +82,7 @@
       sc.add(key, rim, fill);
       // a product shot: an oak turntable with a brass rim, the photographed room out of focus behind
       const room = HW.scans && HW.scans.room();
-      if (room) { sc.background = room; sc.backgroundBlurriness = 0.09; sc.backgroundIntensity = 0.55; sc.backgroundRotation.y = 3.55; }
+      if (room) { sc.background = room; sc.backgroundBlurriness = 0.09; sc.backgroundIntensity = 0.55; sc.backgroundRotation.y = 3.3; }
       const plinth = new T.Group(), R = 8.4, pts = [[0, 0], [R - 0.3, 0]];
       for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; pts.push([R - 0.3 + Math.sin(t) * 0.3, -0.3 + Math.cos(t) * 0.3]); }
       const turn = (a) => new T.LatheGeometry(a.map((q) => new T.Vector2(q[0], q[1])).reverse(), 128), g = turn(pts), side = turn([[R, -0.3], [R, -1.5], [R - 0.2, -1.7], [0, -1.7]]);

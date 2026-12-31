@@ -41,6 +41,7 @@
     "src/52-render-track.js",
     "src/52b-track-plastic.js",
     "src/52c-solid-plastic.js",
+    "src/52d-rug-contact.js",
     "src/53b-car-mesh.js",
     "src/53c-car-paint.js",
     "src/53d-car-parts.js",

@@ -161,7 +161,7 @@ void main(){
   // one golden-angle gather at half size. A tap counts only if its own blur reaches this pixel, so
   // sharp things never smear outward; bright taps weigh more, which turns glints into discs
   const DOF_FS = `
-uniform sampler2D tPre; uniform float aspect, maxC; varying vec2 vUv;
+uniform sampler2D tPre; uniform float aspect, maxC, high; varying vec2 vUv;
 void main(){
   vec4 c0 = texture2D(tPre, vUv);
   // the disc turns and breathes per pixel; the noise is even over any 3x3 texels, which is just
@@ -177,7 +177,9 @@ void main(){
     float reach = t.a > c0.a ? (c0.a < 0.0 ? own : min(abs(t.a), own * 1.5)) : abs(t.a);
     float k = smoothstep(r - maxC * 0.12, r + maxC * 0.04, reach);
     // how much of this pixel the veil covers: each tap spreads its light over its own disc
-    near += t.a < 0.0 && t.a < c0.a - 0.001 ? k * (maxC * maxC) / (t.a * t.a) : 0.0;
+    // (and a veil a pixel or two wide is hardly one: it comes in with its own size, or the focus
+    // would end in a line drawn across the carpet)
+    near += t.a < 0.0 && t.a < c0.a - 0.001 ? k * (maxC * maxC) / (t.a * t.a) * smoothstep(1.0, 6.0, -t.a * high) : 0.0;
     float l = max(t.r, max(t.g, t.b));
     k *= 1.0 + 1.5 * smoothstep(1.0, 4.0, l);
     sum += t.rgb * k; w += k;
@@ -196,7 +198,7 @@ void main(){
 uniform sampler2D tPre, tBlur; uniform float high; varying vec2 vUv;
 void main(){
   vec4 a = texture2D(tPre, vUv), b = texture2D(tBlur, vUv);
-  float k = max(smoothstep(0.6, 2.6, abs(a.a) * high), b.a);
+  float k = max(smoothstep(0.7, 3.6, abs(a.a) * high), b.a);
   gl_FragColor = vec4(mix(a.rgb, b.rgb, k), 1.0);
 }`;
 
@@ -334,7 +336,7 @@ void main(){
         rtAO = target(2, near); rtPre = target(1); rtBlur = target(2); rtSoft = target(2); rtOut = target(1);
         ao = mat(AO_FS, { tDepth: U(depthTexture), tColor: U(rtScene.texture), zr, px: pxHalf, tanF: U(new T.Vector2()), aoAmount: U(0.85), bounce: U(9) }, { TAPS: q.ao });
         pre = mat(PRE_FS, { tColor: U(rtScene.texture), tDepth: U(depthTexture), tAO: U(rtAO.texture), zr, lens, px: pxHalf });
-        dof = mat(DOF_FS, { tPre: U(rtPre.texture), aspect: U(1), maxC: U(0.01) }, { TAPS: q.dof });
+        dof = mat(DOF_FS, { tPre: U(rtPre.texture), aspect: U(1), maxC: U(0.01), high: U(1) }, { TAPS: q.dof });
         soft = mat(SOFT_FS, { tBlur: U(rtBlur.texture) });
         mix = mat(MIX_FS, { tPre: U(rtPre.texture), tBlur: U(rtSoft.texture), high: U(1) });
       }
@@ -373,7 +375,7 @@ void main(){
             lens.value.set(focus, wide, Math.max(0.13, Math.min(0.32, 5.5 / focus)) * (1 - far) + 0.3 * far);
             dof.uniforms.aspect.value = W / H;
             dof.uniforms.maxC.value = Math.max(1e-4, wide);
-            mix.uniforms.high.value = H;
+            mix.uniforms.high.value = dof.uniforms.high.value = H;
             draw(ao, rtAO); draw(pre, rtPre); draw(dof, rtBlur); draw(soft, rtSoft); draw(mix, rtOut);
           }
           if (R.bloomPass) R.bloomPass.render(g, null, rtOut, dt || 0, false);

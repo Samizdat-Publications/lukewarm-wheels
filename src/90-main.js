@@ -39,6 +39,7 @@
     HW.probe.take(HW.room.group, sim.layout.bounds.centre);      // before the track stands in the way
     HW.renderTrack.build(HW.render.scene, sim.layout);
     HW.renderHub.build(HW.render.scene, sim.layout);
+    HW.rugContact.build(HW.render.scene);
     HW.renderProps.build(HW.render.scene, sim);
     HW.renderRace.build(HW.render.scene, sim);
     HW.renderCars.build(HW.render.scene, sim);

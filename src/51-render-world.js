@@ -397,7 +397,15 @@
       const dust = dustMotes(group, rng);
 
       scene.add(group);
-      Object.assign(HW.world, { group, floor, rug: base, shells, dust });
+      let ink = null;                      // the dye at (x, z), 0..1 sRGB, or null off the rug
+      const rugPixels = (x, z) => {
+        const u = (x - RX) / (RW - 0.6) + 0.5, v = (z - RZ) / (RH - 0.6) + 0.5, w = rc.col.width, h = rc.col.height;
+        if (u <= 0 || u >= 1 || v <= 0 || v >= 1) return null;
+        ink = ink || rc.col.getContext('2d').getImageData(0, 0, w, h).data;
+        const i = (Math.floor(v * h) * w + Math.floor(u * w)) * 4;
+        return [ink[i] / 255, ink[i + 1] / 255, ink[i + 2] / 255];
+      };
+      Object.assign(HW.world, { group, floor, rug: base, shells, dust, rugPixels });
       return group;
     },
 

@@ -169,6 +169,8 @@
       for (let k = 1; k <= 5; k++) { const a = (k / 5) * Math.PI / 2; rings.push([-lean - bev + bev * Math.cos(a), h0 - bev + bev * Math.sin(a), Math.cos(a), Math.sin(a)]); }
       g.add(new T.Mesh(PL.merge([PL.shell(line, rings), PL.lid(line, h0, -lean - bev)]), red));
 
+      HW.rugContact.ring(line);
+
       // lane floors: the # in track orange (C/D and A/B at a hair's different height)
       ['C', 'D', 'A', 'B'].forEach((k, i) => {
         const ln = L.lanes[k], y = h0 + (i < 2 ? 0.004 : 0.008);

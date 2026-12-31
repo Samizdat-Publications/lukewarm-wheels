@@ -83,7 +83,8 @@
     ],
     start: { track: 'drop', s: 2 },
     autoStart: { cars: 3, every: 2.2 },
-    view: { camera: [-125, 80, 135], orbit: [40, 12, 0], look: [40, 12, 0] },
+    // opens from beside the landing: the tower, the gap and the finish read left to right, the gap nearest
+    view: { camera: [-125, 80, 135], orbit: [40, 12, 0], look: [40, 12, 0], open: { from: [116, 42, 90], at: [38, 15, 0] } },
   };
 
   // ---------------------------------------------------------------- #3 Loop & Leap

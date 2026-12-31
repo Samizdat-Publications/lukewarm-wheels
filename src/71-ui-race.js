@@ -41,7 +41,7 @@
   #race .board li.mine .nm::after { content: 'yours'; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: var(--red); color: #fff6e2; font: 700 12px/1.2 var(--label); }
   #race .why .lead { font: 700 12px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--hi); }
   #race .score { display: flex; justify-content: space-between; font: 600 13px/1 var(--label); color: var(--muted); } #race .score b { font: italic 800 17px/1 var(--label); color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 3px; }
-  #race .foot { position: sticky; bottom: 0; margin: 0 -13px; padding: 7px 13px 11px; display: grid; gap: 9px; background: var(--card); border-radius: 0 0 var(--r) var(--r); }
+  #race .foot { position: sticky; bottom: 0; margin: 0 -13px; padding: 7px 13px 11px; display: grid; gap: 9px; background: var(--card); border-radius: 0 0 var(--r) var(--r); box-shadow: inset 3px 0 var(--card), inset -3px 0 var(--card), inset 0 -3px var(--card), inset 4px 0 var(--line), inset -4px 0 var(--line), inset 0 -4px var(--line); }
   #ui #race #btn-race { width: 100%; height: 50px; border: 2px solid var(--ink); border-radius: 8px; font: 400 26px/1 var(--display); letter-spacing: .04em; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
   #ui #race #btn-race:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   #ui #race #btn-race:disabled { background: var(--card-2); color: #6d6350; border-color: #a89b7e; box-shadow: none; cursor: default; }

@@ -282,8 +282,8 @@
       if (!L || !L.bounds) return;
       geometry(L);
       const own = C.view.open;
-      if (own) {                                             // the set knows its own best view
-        const [p, q] = aspect() < 0.9 && own.tall ? own.tall : [own.from, own.at];
+      if (own && (aspect() >= 0.9 || own.tall)) {            // the set knows its own best view
+        const [p, q] = aspect() < 0.9 ? own.tall : [own.from, own.at];
         C.home = { pos: new T.Vector3(...p), target: new T.Vector3(...q) };
         C.camera.position.copy(C.home.pos); C.controls.target.copy(C.home.target); C.camera.lookAt(C.home.target);
         return;
@@ -482,14 +482,14 @@
         const e = car.entry, t = C.clock * 9, k = C.calm ? 0 : fast * 0.035;
         D.pos.copy(X.a).addScaledVector(X.u, e.heightCm * 1.16 + 0.55 + wob(t, 1) * k).addScaledVector(X.f, -e.lengthCm * 0.12);
         D.look.copy(D.pos).addScaledVector(X.f, 20).addScaledVector(X.u, -2 + wob(t, 7) * k * 5);
-        // a lens this small has nearly everything sharp; what blur there is leaves the car ahead alone
-        let ahead = 20;
+        // close enough to the bonnet that the room melts, open little enough that the road does not
+        let ahead = 11;
         for (const o of HW.sim.cars) {
           if (o === car || o.mode === 'parked') continue;
           D.tmp.set(o.pos.x, o.pos.y, o.pos.z).sub(D.pos); const d = D.tmp.length();
           if (d < 45 && D.tmp.dot(X.f) > d * 0.8) ahead = Math.min(ahead, Math.max(6, d));
         }
-        D.up.copy(X.u); D.focus.copy(D.pos).addScaledVector(X.f, ahead); D.fov = 66 + fast * 12; D.near = 0.05; D.rigid = true; D.ap = 0.07; D.pull = 8;
+        D.up.copy(X.u); D.focus.copy(D.pos).addScaledVector(X.f, ahead); D.fov = 66 + fast * 12; D.near = 0.05; D.rigid = true; D.ap = 0.15; D.pull = 8;
         return D;
       }
       // chase: the car is carried rigidly, only the DIRECTION behind it is lazy. (Lagging the
