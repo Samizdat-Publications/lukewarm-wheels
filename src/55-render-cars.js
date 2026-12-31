@@ -354,6 +354,9 @@
         h.ship.rotation.set(-Math.min(0.32, sp * 0.0028) + Math.sin(h.t * 3.1) * 0.03, h.yaw, Math.sin(h.t * 2.7) * 0.05, 'YXZ');
         h.rotor.rotation.y = h.t * 31; h.dsc.rotation.y = h.t * 9; h.tail.rotation.x = h.t * 43; h.key.rotation.z = h.t * 2.4;
         h.grab.position.set(h.hx, h.hy, h.hz); h.grab.rotation.y = h.yaw;
+        // riding on the roof, the lens is where the claw closes: a red cone would fill the picture
+        h.grab.visible = h.cable.visible = HW.render.camera.position.distanceTo(_c.a.set(h.hx, h.hy + 0.4, h.hz)) > 3.2;
+        h.ship.visible = HW.render.camera.position.distanceTo(_c.a.set(sx, sy + 3, sz)) > 8.5;      // nor its rotor
         const open = 0.62 * (1 - h.grip);
         for (const f of h.fingers) f.rotation.z = open;
         _c.a.set(sx - h.hx, sy - h.hy - 1, sz - h.hz);
