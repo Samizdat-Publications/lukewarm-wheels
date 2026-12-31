@@ -399,18 +399,20 @@ void main(){
       key.shadow.normalBias = 0.03 * half / 58;
     },
 
-    setQuality(name) {
+    // auto: chosen by the governor (50c), so not remembered for next time
+    setQuality(name, auto) {
       if (!QUALITY[name] || name === R.quality) return;
       R.quality = name;
+      if (!auto && HW.govern) HW.govern.reset();
       R.buildComposer();
       R.resize();
-      try { localStorage.setItem('hw.quality', name); } catch (e) { /* storage may be blocked */ }
+      if (!auto) try { localStorage.setItem('hw.quality', name); } catch (e) { /* storage may be blocked */ }
       HW.bus.emit('quality', name);
     },
 
     resize() {
       const c = R.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
-      const q = QUALITY[R.quality], pr = Math.min(devicePixelRatio || 1, q.pr);
+      const q = QUALITY[R.quality], pr = Math.min(devicePixelRatio || 1, q.pr) * (R.scale || 1);
       R.renderer.setPixelRatio(pr);
       R.renderer.setSize(w, h, false);
       R.camera.aspect = w / h;

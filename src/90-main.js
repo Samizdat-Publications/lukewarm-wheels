@@ -66,7 +66,6 @@
     }
     document.getElementById('boot').classList.add('gone');
     main.last = performance.now();
-    main.fpsT = 0; main.frames = 0; main.lowFrames = 0;
     requestAnimationFrame(frame);
   }
 
@@ -84,8 +83,8 @@
     let dt = (now - main.last) / 1000;
     main.last = now;
     if (!(dt > 0)) return;
+    HW.govern.frame(dt);      // first: a change of resolution clears the canvas, and this frame refills it
     main.step(Math.min(dt, 0.1));
-    autoQuality(dt);
   }
 
   // one frame of everything (also driven by hand from tests, where rAF may be throttled)
@@ -133,24 +132,6 @@
       return r.status;
     };
     window.__look = (pos, target) => { HW.cam.setMode('orbit'); HW.cam.blend = null; HW.cam.controls.autoRotate = false; HW.cam.controls.target.set(...target); HW.cam.camera.position.set(...pos); HW.cam.controls.update(); };
-  }
-
-  // drop a quality level if the frame rate stays low for a few seconds
-  function autoQuality(dt) {
-    main.age = (main.age || 0) + dt;
-    // skip start-up (texture painting, shader compiles) and throttled or hidden frames
-    if (main.age < 6 || dt > 0.09 || document.visibilityState !== 'visible') { main.fpsT = 0; main.frames = 0; return; }
-    main.fpsT += dt; main.frames++;
-    if (main.fpsT < 2) return;
-    const fps = main.frames / main.fpsT;
-    main.fpsT = 0; main.frames = 0;
-    main.fps = fps;
-    if (fps < 40 && document.visibilityState === 'visible') main.lowFrames++; else main.lowFrames = 0;
-    if (main.lowFrames >= 3) {
-      main.lowFrames = 0;
-      const next = HW.render.quality === 'high' ? 'medium' : HW.render.quality === 'medium' ? 'low' : null;
-      if (next) HW.render.setQuality(next);
-    }
   }
 
   function setupPicking(canvas, sim) {
