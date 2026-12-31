@@ -48,6 +48,7 @@
     "src/54-render-hub.js",
     "src/55-render-cars.js",
     "src/56-camera.js",
+    "src/57a-fx-look.js",
     "src/57-fx.js",
     "src/58-render-props.js",
     "src/59-render-race.js",
