@@ -174,13 +174,15 @@
     });
   }
 
-  if (window.__hwLibsReady) boot();
-  else addEventListener('hw:libs-ready', () => {
-    try { boot(); }
-    catch (e) {
+  // the photographed materials decode first (a few tens of milliseconds), then the scene is built
+  function start() {
+    const scans = HW.scans ? HW.scans.load() : Promise.resolve();
+    scans.then(boot).catch((e) => {
       console.error(e);
       const el = document.getElementById('boot-err');
       if (el) { el.hidden = false; el.textContent = 'Something broke while building the scene:\n' + (e && e.stack || e); }
-    }
-  }, { once: true });
+    });
+  }
+  if (window.__hwLibsReady) start();
+  else addEventListener('hw:libs-ready', start, { once: true });
 })(window.HW);

@@ -247,11 +247,16 @@ void main(){
       camera.position.set(-18, 78, 112);
       R.camera = camera;
 
-      const pmrem = new T.PMREMGenerator(renderer);
-      const es = envScene(T);
-      scene.environment = pmrem.fromScene(es, 0.012).texture;
-      scene.environmentIntensity = 0.62;
-      es.children[0].geometry.dispose(); es.children[0].material.dispose();
+      // gloss reflects a photograph of a sunlit loft, its windows on our sun's side; the painted room
+      // stands in if the picture is missing
+      const pmrem = new T.PMREMGenerator(renderer), photo = HW.scans && HW.scans.room();
+      if (photo) scene.environment = pmrem.fromEquirectangular(photo).texture;
+      else {
+        const es = envScene(T);
+        scene.environment = pmrem.fromScene(es, 0.012).texture;
+        es.children[0].geometry.dispose(); es.children[0].material.dispose();
+      }
+      scene.environmentIntensity = photo ? 0.72 : 0.62;
       pmrem.dispose();
 
       // key: the low sun

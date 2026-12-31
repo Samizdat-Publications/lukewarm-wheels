@@ -1,7 +1,8 @@
-// 51-render-world.js - the ground everything stands on: a satin oak floor laid board by board
-// in the shader (nothing tiles), a hand-tufted indigo race-circuit rug with real pile (shell
-// layers near the camera), its stitched binding and fringe, and dust in the window light. Also
-// HW.tex, the canvas-texture helpers the other render files use. No image files anywhere.
+// 51-render-world.js - the ground everything stands on: an oak floor laid board by board in the
+// shader from one photographed veneer (nothing tiles), a hand-tufted indigo race-circuit rug whose
+// pile is a photographed carpet turned back into relief (shell layers near the camera), its
+// stitched binding and fringe, and dust in the window light. Also HW.tex, the canvas-texture
+// helpers the other render files use. The scans come from 50a-scans.js.
 (function (HW) {
   const tex = (HW.tex = {
     canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
@@ -32,41 +33,9 @@
   });
 
   // ---------------------------------------------------------------- oak floor
-  // One long strip of oak grain, 100 x 16 cm, that wraps both ways. The boards themselves are
-  // laid by the shader: each board takes its own random window of this strip, so no two match
-  // and nothing tiles when the room is seen from above. RGB = colour, A is unused.
-  function grainStrip(rng) {
-    const w = 2048, h = 512, c = tex.canvas(w, h), x = c.getContext('2d');
-    x.fillStyle = '#a87b4c'; x.fillRect(0, 0, w, h);
-    const TAU = Math.PI * 2;
-    const line = (gy, amp, f, ph, style, lw) => {
-      // whole numbers of waves per strip, so the ends meet
-      for (const oy of [0, gy < 30 ? h : gy > h - 30 ? -h : null]) {
-        if (oy === null) continue;
-        x.strokeStyle = style; x.lineWidth = lw; x.beginPath();
-        for (let t = 0; t <= w; t += 32) {
-          const y = gy + oy + Math.sin(t / w * TAU * f + ph) * amp + Math.sin(t / w * TAU * (f * 2 + 1) + ph * 2.3) * amp * 0.35;
-          if (t) x.lineTo(t, y); else x.moveTo(t, y);
-        }
-        x.stroke();
-      }
-    };
-    // broad soft figure, then growth rings, then hair-fine pores
-    for (let k = 0; k < 46; k++) line(rng() * h, 5 + rng() * 9, 1 + (rng() * 2 | 0), rng() * TAU, rng() < 0.55 ? 'rgba(96,56,26,0.10)' : 'rgba(208,160,104,0.10)', 8 + rng() * 26);
-    for (let k = 0; k < 170; k++) line(rng() * h, 2 + rng() * 7, 1 + (rng() * 3 | 0), rng() * TAU, `rgba(${70 + rng() * 26 | 0},${38 + rng() * 14 | 0},${16 + rng() * 8 | 0},${0.06 + rng() * 0.17})`, 0.8 + rng() * 3.4);
-    for (let k = 0; k < 4200; k++) {
-      const px = rng() * w, py = rng() * h, l = 8 + rng() * 54;
-      x.fillStyle = rng() < 0.7 ? `rgba(58,30,12,${0.14 + rng() * 0.3})` : `rgba(222,178,124,${0.08 + rng() * 0.16})`;
-      x.fillRect(px, py, l, 0.8 + rng() * 0.9);
-    }
-    // medullary flecks: the pale dashes that say oak
-    for (let k = 0; k < 240; k++) {
-      x.fillStyle = `rgba(226,184,130,${0.07 + rng() * 0.12})`;
-      x.beginPath(); x.ellipse(rng() * w, rng() * h, 5 + rng() * 14, 1 + rng() * 1.6, (rng() - 0.5) * 0.5, 0, TAU); x.fill();
-    }
-    return c;
-  }
-
+  // One photographed strip of oak veneer, 91 x 23 cm, that wraps both ways. The boards themselves
+  // are laid by the shader: each board takes its own random window of this strip, so no two match
+  // and nothing tiles when the room is seen from above.
   const WORLD_VARYING = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvRoomPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -76,18 +45,19 @@
     float rNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(rHash(i), rHash(i + vec2(1,0)), f.x), mix(rHash(i + vec2(0,1)), rHash(i + vec2(1,1)), f.x), f.y); }`;
 
-  function oakMaterial(rng) {
+  function oakMaterial() {
     const T = window.THREE;
-    const grain = tex.three(grainStrip(rng), { repeat: 1, aniso: 12 });
-    const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.38, specularIntensity: 0.5 });
+    const grain = HW.scans.tex('oak', { srgb: true, aniso: 12 });
+    // oil gone amber with age, under a varnish that hands and socks have dulled in places
+    const m = new T.MeshPhysicalMaterial({ color: 0xc99a68, roughness: 0.52, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.2, specularIntensity: 0.5 });
     m.onBeforeCompile = (s) => {
-      s.uniforms.uGrain = { value: grain };
+      s.uniforms.uGrain = { value: grain }; s.uniforms.uWear = { value: HW.scans.wear() };
       WORLD_VARYING(s);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec3 vRoomPos; uniform sampler2D uGrain; ${NOISE}
+          varying vec3 vRoomPos; uniform sampler2D uGrain, uWear; ${NOISE}
           const float BW = 11.0;   // board width, cm
-          vec2 oakSeam; float oakId, oakLum, oakFade, oakPore, oakScuff;`)
+          vec2 oakSeam; float oakId, oakLum, oakFade, oakPore; vec4 oakWear;`)
         .replace('#include <map_fragment>', `
           vec2 op = vRoomPos.xz;
           float row = floor(op.y / BW), rr = rHash(vec2(row, 7.0));
@@ -97,7 +67,7 @@
           oakId = rHash(vec2(row * 3.1 + 11.0, brd * 5.7 + 3.0));
           float id2 = rHash(vec2(brd + 91.0, row + 17.0));
           // explicit gradients: the jump in uv between boards must not pick a tiny mip
-          vec2 gs = vec2(1.0 / 100.0, 1.0 / 16.0);
+          vec2 gs = vec2(1.0 / 91.5, 1.0 / 22.9);
           vec2 guv = op * gs + vec2(oakId * 7.31, id2 * 5.17);
           vec2 gdx = dFdx(op) * gs, gdy = dFdy(op) * gs;
           vec3 oak = textureGrad(uGrain, guv, gdx, gdy).rgb;
@@ -118,18 +88,25 @@
           // open pores and pale scuffs, only where a pixel is fine enough to hold them
           float fine = 1.0 - smoothstep(0.012, 0.03, px.y);   // a pore is 0.3 mm: gone before it can sparkle
           oakPore = smoothstep(0.66, 0.86, rNoise(vec2(op.x * 2.6 + oakId * 91.0, op.y * 34.0))) * fine;
-          oakScuff = smoothstep(0.74, 0.92, rNoise(vec2(dot(op, vec2(0.8, 0.6)) * 0.35, dot(op, vec2(-0.6, 0.8)) * 7.0))) * smoothstep(0.45, 0.75, rNoise(op * 0.09 + 13.0)) * oakFade;
-          oak *= 1.0 - 0.42 * oakPore; oak = mix(oak, oak * 1.25 + 0.012, oakScuff * 0.5);
+          oakWear = texture2D(uWear, op / 31.0 + vec2(oakId, id2) * 0.37);
+          oak *= 1.0 - 0.38 * oakPore;
+          oak = mix(oak, oak * 1.3 + 0.01, oakWear.g * 0.35 * oakFade);          // fine scratches show pale wood
+          oak = mix(oak, vec3(0.30, 0.27, 0.23), oakWear.a * 0.22 * oakFade);      // crumbs and lint
           oak = mix(oak, vec3(0.022, 0.012, 0.006), max(gap.x, gap.y) * 0.9);
           diffuseColor.rgb *= oak;`)
         .replace('#include <roughnessmap_fragment>', `
-          float roughnessFactor = roughness + 0.10 * (oakId - 0.5) + 0.9 * (0.14 - oakLum) + 0.12 * (rNoise(vRoomPos.xz * 0.07) - 0.5) + 0.2 * oakPore + 0.22 * oakScuff;
+          float roughnessFactor = roughness + 0.10 * (oakId - 0.5) + 0.7 * (0.27 - oakLum) + 0.12 * (rNoise(vRoomPos.xz * 0.07) - 0.5) + 0.2 * oakPore + 0.12 * oakWear.b;
           roughnessFactor = clamp(roughnessFactor, 0.3, 0.9);`)
+        // the varnish itself: smeared, scratched, worn dull along the walkways, gone in the seams
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+          float dull = rNoise(vRoomPos.xz * 0.018 + 5.0);
+          material.clearcoatRoughness = clamp(0.12 + 0.24 * dull + 0.30 * oakWear.b * oakWear.b + 0.25 * oakWear.g + 0.35 * oakWear.a, 0.08, 0.8);
+          material.clearcoat *= 1.0 - 0.8 * smoothstep(0.1, 0.6, max(abs(oakSeam.x), abs(oakSeam.y)));`)
         .replace('#include <normal_fragment_maps>', `
           // bevels lean away from the seam; the open grain is a shallow furrow
           vec3 oakN = vec3(-oakSeam.x * 0.45, 1.0, -oakSeam.y * 0.45);
           float gl2 = dot(textureGrad(uGrain, guv + vec2(0.0, 1.5 / 512.0), gdx, gdy).rgb, vec3(0.33));
-          oakN.z += (gl2 - oakLum) * 1.5 * oakFade;
+          oakN.z += (gl2 - oakLum) * 1.1 * oakFade;
           oakN.xz += (vec2(rNoise(vRoomPos.xz * 0.11), rNoise(vRoomPos.zx * 0.11 + 40.0)) - 0.5) * 0.022;
           normal = normalize((viewMatrix * vec4(normalize(oakN), 0.0)).xyz);`);
     };
@@ -141,7 +118,7 @@
   // comes in off the left edge, takes one big right-hand turn round the set and leaves again,
   // with a single camel-gold pinstripe. Colour on one canvas, pile height on a smaller one
   // (the grooves carved between colours are shorn wool, so they are height, not ink).
-  const RW = 190, RH = 150, RX = 0, RZ = 6, PILE = 0.15, TOP = 0.05;
+  const RW = 190, RH = 150, RX = 0, RZ = 6, PILE = 0.3, TOP = 0.05;
   const STRIPES = [                                       // [outer radius, inner radius, colour]
     [64, 52, '#263c70'], [50.6, 48.9, '#b08548'], [47.4, 39.4, '#36548a'], [38, 33, '#233766'], [31.6, 29.8, '#3a588c'],
   ];
@@ -184,66 +161,82 @@
     return { col, hgt };
   }
 
-  // Every layer of the rug, base and pile, uses this one material recipe, so near and far
-  // match. The base stands in for the pile at a distance (dark between tufts, a soft sheen);
-  // up close the shells grow out of it and it becomes the shadow at the roots.
-  function rugMaterial(map, hgt, layer) {
+  // The photographed pile in one texture: r brightness (1 = average), g height, ba the slope of the
+  // surface toward +X and +Z, in the relief's true proportions (20 cm of carpet, PILE deep).
+  const SCAN = 20;
+  function pileTexture() {
+    const T = window.THREE, P = HW.scans.pixels('pile'), H = HW.scans.pixels('pileH', P.width, P.height), w = P.width, h = P.height;
+    const out = new Uint8Array(w * h * 4), hd = H.data, k = PILE / (SCAN / w) / 2 / 255;
+    let mean = 0;
+    for (let i = 0; i < w * h; i++) mean += P.data[i * 4];
+    mean /= w * h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, at = (a, b) => hd[(((b + h) % h) * w + ((a + w) % w)) * 4];
+      out[i] = Math.min(255, P.data[i] / mean * 100);
+      out[i + 1] = hd[i];
+      out[i + 2] = 128 + 127 * Math.max(-1, Math.min(1, (at(x - 1, y) - at(x + 1, y)) * k));
+      out[i + 3] = 128 + 127 * Math.max(-1, Math.min(1, (at(x, y - 1) - at(x, y + 1)) * k));
+    }
+    const t = new T.DataTexture(out, w, h, T.RGBAFormat);
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter;
+    t.generateMipmaps = true; t.anisotropy = 12; t.needsUpdate = true;
+    return t;
+  }
+
+  // Every layer of the rug, base and pile, uses this one material recipe, so near and far match.
+  // Close to the camera each shell keeps only the wool that reaches its height, which gives the
+  // tufts real parallax; the base is the pile seen from further off, and the shadow at the roots.
+  function rugMaterial(map, hgt, pile, layer) {
     const T = window.THREE;
     const m = new T.MeshStandardMaterial({ map, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
-    m.customProgramCacheKey = () => 'rug' + (layer ? 'shell' : 'base');
+    m.customProgramCacheKey = () => 'rug2' + (layer ? 'shell' : 'base');
     m.onBeforeCompile = (s) => {
-      s.uniforms.uPile = { value: hgt }; s.uniforms.uH = { value: layer };
+      s.uniforms.uCut = { value: hgt }; s.uniforms.uPile = { value: pile }; s.uniforms.uH = { value: layer };
       WORLD_VARYING(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vRoomPos; uniform sampler2D uPile; uniform float uH; ${NOISE}
-          const float TF = 0.10;    // one tuft, cm
-          // distance to the nearest tuft (x), its own random height (y) and shade (z)
-          vec3 tuft(vec2 p, float h){
-            vec2 q = p / TF; q.x += 0.5 * mod(floor(q.y), 2.0);
-            vec2 id = floor(q), f = fract(q) - 0.5;
-            float r1 = rHash(id), r2 = rHash(id + 57.0), r3 = rHash(id + 113.0);
-            vec2 lean = (vec2(r1, r2) - 0.5) * (0.44 + 0.5 * h) + vec2(0.16, 0.07) * h;
-            // the cut end of a tuft is a brush of fibres, not a bead: fray its outline
-            float fray = rHash(floor(p / (TF * 0.17) + h * 3.0));
-            return vec3(length(f - lean) + (fray - 0.5) * 0.34, r3, 0.5 * r1 + 0.5 * fray);
+          varying vec3 vRoomPos; uniform sampler2D uCut, uPile; uniform float uH; ${NOISE}
+          // the scan covers 20 cm: two copies, shifted differently from place to place, trade places
+          // along the tufts' own outlines, so no patch of carpet is ever seen twice
+          vec4 pileAt(vec2 p, vec2 dx, vec2 dy, float pick){
+            float l = floor(pick), f = pick - l;
+            vec4 a = textureGrad(uPile, p + sin(vec2(3.0, 7.0) * l), dx, dy), b = textureGrad(uPile, p + sin(vec2(3.0, 7.0) * (l + 1.0)), dx, dy);
+            return mix(a, b, smoothstep(0.35, 0.65, f + (b.g - a.g) * 0.35));
           }
-          // the hand-tufted loops, 3 mm apart: offset from the loop's middle (xy), its shade (z)
-          const float LP = 0.30;
-          vec3 loopAt(vec2 p){
-            vec2 q = p / LP; q.x += 0.5 * mod(floor(q.y), 2.0);
-            vec2 id = floor(q); float a = rHash(id + 211.0), b = rHash(id + 307.0);
-            return vec3(fract(q) - 0.5 - (vec2(a, b) - 0.5) * 0.3, a);
-          }
-          vec3 lp; float lpVis;`)
+          vec4 wool;`)
         .replace('#include <map_fragment>', `
           float camD = distance(cameraPosition, vRoomPos);
-          float nearK = 1.0 - smoothstep(34.0, 72.0, camD);
-          float cut = texture2D(uPile, vMapUv).r;
-          lp = loopAt(vRoomPos.xz);
-          lpVis = smoothstep(1.3, 3.6, 2.0 * LP / (fwidth(vRoomPos.x) + fwidth(vRoomPos.z)));   // gone before it can shimmer
-          vec3 tf;
-          ${layer ? `
-          if (nearK <= 0.0) discard;
-          tf = tuft(vRoomPos.xz, uH);
-          float tall = (0.62 + 0.38 * tf.y) * mix(0.28, 1.0, cut) * nearK * (1.0 - 0.9 * dot(lp.xy, lp.xy));
-          if (uH > tall || tf.x > 0.56 - 0.30 * uH * uH) discard;
-          ` : 'tf = tuft(vRoomPos.xz, 0.0);'}
+          float nearK = 1.0 - smoothstep(40.0, 80.0, camD);
+          ${layer ? 'if (nearK <= 0.0) discard;' : ''}
+          float cut = texture2D(uCut, vMapUv).r;
+          vec2 pp = vRoomPos.xz / ${SCAN.toFixed(1)}, pdx = dFdx(pp), pdy = dFdy(pp);
+          float pick = rNoise(vRoomPos.xz * 0.055) * 7.0;
+          wool = pileAt(pp, pdx, pdy, pick);
+          float tall = wool.g * mix(0.4, 1.0, cut);
+          ${layer ? `// a tuft's edge is a brush of fibres: fray it, or the layers show as contour lines
+          float fray = rHash(floor(vRoomPos.xz * 95.0) + uH * 7.0) + rHash(gl_FragCoord.xy + uH * 31.0) - 1.0;
+          if (tall * nearK < uH + fray * 0.085) discard;` : ''}
           #include <map_fragment>
-          // two scales of heather: single yarns up close, clumps at arm's length
-          float heather = 0.90 + 0.20 * rNoise(vRoomPos.xz * 1.9) * (0.6 + 0.4 * rNoise(vRoomPos.xz * 0.35));
-          diffuseColor.rgb *= heather * (1.0 + 0.16 * (lp.z - 0.5) * lpVis);
+          // the yarn's own light and shade, darker at the roots, with slow drifts of dye
+          float shade = wool.r * 2.55;
+          shade = mix(shade, 1.0, 0.18) * mix(0.62, 1.16, smoothstep(0.05, 0.75, tall));
+          // tufts lean over one another: a short look toward the sun finds the ones in the way
+          float hs = textureGrad(uPile, pp + sin(vec2(3.0, 7.0) * floor(pick + 0.5)) + vec2(-0.0115, 0.0085), pdx, pdy).g;
+          shade *= 1.0 - 0.42 * clamp((hs - wool.g) * 1.9, 0.0, 1.0);
+          float drift = 0.91 + 0.18 * rNoise(vRoomPos.xz * 0.35) * (0.6 + 0.8 * rNoise(vRoomPos.xz * 0.06));
+          diffuseColor.rgb *= shade * drift;
+          // several dye lots are twisted into one yarn
+          float strand = rNoise(vRoomPos.xz * vec2(5.1, 6.3)) - 0.5;
+          diffuseColor.rgb *= 1.0 + vec3(0.30, 0.08, -0.14) * strand;
+          // dyed wool is never as pure as ink: pull the colour in
+          diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 1.02), diffuseColor.rgb, 0.70);
           // low sun is orange and would grey the indigo out: the blue yarns are dyed to survive it
-          diffuseColor.rgb *= diffuseColor.b > diffuseColor.r ? vec3(0.76, 0.87, 0.99) : vec3(1.0);
-          ${layer ? 'diffuseColor.rgb *= mix(0.36, 1.12, uH) * (0.76 + 0.48 * tf.z);'
-                  : `float px2 = fwidth(vRoomPos.x) + fwidth(vRoomPos.z);
-          float vis = smoothstep(1.6, 4.5, 2.0 * TF / px2);   // gone before it can shimmer
-          float nub = mix(1.0, 0.72 + 0.56 * (1.0 - smoothstep(0.05, 0.6, tf.x)), vis);
-          diffuseColor.rgb *= mix(nub * (1.0 + 0.24 * (tf.z - 0.5) * vis) * (1.0 - 0.5 * smoothstep(0.08, 0.34, dot(lp.xy, lp.xy)) * lpVis), 0.42, nearK);`}
+          diffuseColor.rgb *= diffuseColor.b > diffuseColor.r ? vec3(0.80, 0.88, 0.97) : vec3(1.0);
           // wool catches light along its tips when you look across it
           float graze = pow(1.0 - abs(normalize(cameraPosition - vRoomPos).y), 3.0);
-          diffuseColor.rgb += diffuseColor.rgb * vec3(0.7, 0.9, 1.3) * graze * 0.2 ${layer ? '* uH' : '* (1.0 - nearK * 0.8)'};`)
-        // each loop is a little dome: this is what gives the rug its scale in the sun
-        .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(lp.x, 0.0, lp.y, 0.0)).xyz * 0.9 * lpVis);')
+          diffuseColor.rgb += diffuseColor.rgb * vec3(0.9, 0.95, 1.1) * graze * 0.25 * smoothstep(0.2, 0.8, tall);`)
+        .replace('#include <normal_fragment_maps>', `
+          vec2 lean = (wool.ba - 0.50196) * 2.0;
+          normal = normalize((viewMatrix * vec4(normalize(vec3(lean.x, 0.85, lean.y)), 0.0)).xyz);`)
         // no gloss on wool: a full-strength Fresnel edge greys the indigo at low angles
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.0; material.specularColorBlended = vec3(0.0);');
     };
@@ -375,7 +368,7 @@
       const T = window.THREE, rng = HW.rng(4242), group = new T.Group();
 
       const size = 1400;
-      const floor = new T.Mesh(new T.PlaneGeometry(size, size), oakMaterial(rng));
+      const floor = new T.Mesh(new T.PlaneGeometry(size, size), oakMaterial());
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -0.45;
       floor.receiveShadow = true;
@@ -384,15 +377,15 @@
       // rug: 190 x 150 cm. The physics floor is y = 0; the pile stands a hair proud of it, so
       // whatever rests on the rug sinks into the wool a fraction instead of hovering over it.
       const rc = rugCanvases(rng);
-      const map = tex.three(rc.col, { repeat: 1, aniso: 12 }), hgt = tex.three(rc.hgt, { repeat: 1, srgb: false });
+      const map = tex.three(rc.col, { repeat: 1, aniso: 12 }), hgt = tex.three(rc.hgt, { repeat: 1, srgb: false }), pile = pileTexture();
       const geo = new T.PlaneGeometry(RW - 0.3, RH - 0.3);
       const lay = (k, y) => {
-        const m = new T.Mesh(geo, rugMaterial(map, hgt, k));
+        const m = new T.Mesh(geo, rugMaterial(map, hgt, pile, k));
         m.rotation.x = -Math.PI / 2; m.position.set(RX, y, RZ); m.receiveShadow = true;
         group.add(m); return m;
       };
       const base = lay(0, TOP - PILE);
-      const shells = [], L = 11;
+      const shells = [], L = 14;
       // drawn from the tips down, so the depth test spares the layers beneath
       for (let i = L; i >= 1; i--) { const m = lay(i / L, TOP - PILE + PILE * i / L); m.renderOrder = -1 - i; m.userData.i = i; shells.push(m); }
       base.renderOrder = 0;
@@ -411,8 +404,8 @@
       if (!W.shells) return;
       const cam = R.camera, p = cam.position, q = R.quality;
       const dx = Math.max(0, Math.abs(p.x - RX) - RW / 2), dz = Math.max(0, Math.abs(p.z - RZ) - RH / 2);
-      const near = Math.hypot(dx, p.y, dz) < 72, step = q === 'high' ? 1 : q === 'medium' ? 2 : 4;
-      for (const s of W.shells) s.visible = near && (11 - s.userData.i) % step === 0;
+      const near = Math.hypot(dx, p.y, dz) < 80, step = q === 'high' ? 1 : q === 'medium' ? 2 : 4;
+      for (const s of W.shells) s.visible = near && (14 - s.userData.i) % step === 0;
       const D = W.dust;
       D.pts.visible = q !== 'low';
       if (!D.pts.visible) return;
