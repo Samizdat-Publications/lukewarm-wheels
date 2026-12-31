@@ -25,6 +25,7 @@
     "src/50-render-core.js",
     "src/50a-scans.js",
     "src/50a-scan-assets.js",
+    "src/50b-logo.js",
     "src/51-render-world.js",
     "src/51b-render-room.js",
     "src/51c-render-dressing.js",

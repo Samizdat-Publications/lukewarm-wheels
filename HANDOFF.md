@@ -107,8 +107,11 @@ missed focus is the tool's fault, not the game's.
 measure again (load 00 to 48 in Node, run the sim, bank at a threshold, take the best of each seed).
 
 ### Stewart decides before a deploy
-The new title logo (`73-title.js`) is a flame-tailed badge. The art director critic noted that it sits
-close to the parodied brand's own flame logo. Keep it or redraw it; nothing else blocks on this.
+RESOLVED: the flame-tailed title badge is gone. The logo is now a hot water bottle, a little tired,
+driving as a racing car, with the name on its belly (`src/50b-logo.js`, drawn by `tools/logo/build.py`;
+no font is used). It is on the title, the set cards, the loading card, the hub lid, the set's box, the
+tab icon and the landing page. The landing page's clips and stills still show the old lid sticker until
+the footage is filmed again (resume plan, step 3).
 
 ### Resume plan
 1. Play it on real hardware for ten minutes, with sound. Fix what annoys before anything else.
