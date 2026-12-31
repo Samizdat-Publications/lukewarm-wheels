@@ -304,7 +304,7 @@ announcer who is never impressed. Both frames are from the software renderer (`t
 `26-2026-12-31-photoreal-round.jpg`, `27-2026-12-31-drop-jump.jpg`
 
 The same day, second session. The track turned out to have been drawn inside out since v1, which was why
-cars seemed to hover. Photographed oak, carpet and plaster; both rooms rebuilt; cars rebuilt with cabins and
+cars seemed to hover. Photographed oak, carpet and leather; both rooms rebuilt; cars rebuilt with cabins and
 real paint; gloss that mirrors the room it stands in; wool that pushes up round whatever stands on it; a new
 logo, a tired hot water bottle on wheels. Drop & Jump now opens beside the gap, so the drop, the flight and the
 landing read left to right. Independent critics put it at 6.5 for photorealism and 7 for art direction.
