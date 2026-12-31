@@ -110,6 +110,7 @@
           oakN.z += (gl2 - oakLum) * 1.1 * oakFade;
           oakN.xz += (vec2(rNoise(vRoomPos.xz * 0.11), rNoise(vRoomPos.zx * 0.11 + 40.0)) - 0.5) * 0.022;
           normal = normalize((viewMatrix * vec4(normalize(oakN), 0.0)).xyz);`);
+      HW.probe.use(s);
     };
     return m;
   }

@@ -222,6 +222,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <normal_fragment_maps>', RELIEF)
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + MIRROR)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
+      HW.probe.use(sh);
     };
     m.customProgramCacheKey = () => 'lw-track-7';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing

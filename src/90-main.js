@@ -36,6 +36,7 @@
     HW.world.build(HW.render.scene);
     HW.room.build(HW.render.scene, sim.layout);
     if (HW.dressing) HW.dressing.build(HW.render.scene, sim.layout);
+    HW.probe.take(HW.room.group, sim.layout.bounds.centre);      // before the track stands in the way
     HW.renderTrack.build(HW.render.scene, sim.layout);
     HW.renderHub.build(HW.render.scene, sim.layout);
     HW.renderProps.build(HW.render.scene, sim);
