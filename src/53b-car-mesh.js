@@ -194,12 +194,12 @@
   K.box2 = (x, y, hw, hh, r = 0) => { const a = Math.abs(x) - hw + r, b = Math.abs(y) - hh + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
   // polygon with rounded corners (points in order, either way round), as a function of (x, y)
   K.poly2 = (pts, r = 0) => {
-    const n = pts.length, inside = (x, y) => {
+    const n = pts.length, X = Float64Array.from(pts, (p) => p[0]), Y = Float64Array.from(pts, (p) => p[1]), inside = (x, y) => {
       let d = 1e9, s = 1;
       for (let i = 0, j = n - 1; i < n; j = i++) {
-        const ex = pts[j][0] - pts[i][0], ey = pts[j][1] - pts[i][1], wx = x - pts[i][0], wy = y - pts[i][1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey + 1e-12), 0, 1);
-        const bx = wx - ex * t, by = wy - ey * t; d = Math.min(d, bx * bx + by * by);
-        const c1 = y >= pts[i][1], c2 = y < pts[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+        const ex = X[j] - X[i], ey = Y[j] - Y[i], wx = x - X[i], wy = y - Y[i], q = (wx * ex + wy * ey) / (ex * ex + ey * ey + 1e-12), t = q < 0 ? 0 : q > 1 ? 1 : q;
+        const bx = wx - ex * t, by = wy - ey * t, l = bx * bx + by * by; if (l < d) d = l;
+        const c1 = y >= Y[i], c2 = y < Y[j], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
       }
       return s * Math.sqrt(d);
     };
@@ -214,13 +214,13 @@
   K.geometry = (list, where, uv) => {
     const T = window.THREE, pos = [], nor = [], tx = [], cm = [], fx = [], idx = [];
     for (const m of list) {
-      const { P, N, F, G, I } = m, at = new Map();
+      const { P, N, F, G, I } = m, at = new Int32Array(P.length / 3 * 8).fill(-1);
       for (let t = 0; t < I.length; t += 3) {
         const a = I[t], b = I[t + 1], c = I[t + 2], k = where((G[a * 2] + G[b * 2] + G[c * 2]) / 3, (G[a * 2 + 1] + G[b * 2 + 1] + G[c * 2 + 1]) / 3, m, a, b, c);
         for (const v of [a, b, c]) {
-          const q = v * 8 + k; let n = at.get(q);
-          if (n === undefined) {
-            n = pos.length / 3; at.set(q, n);
+          const q = v * 8 + k; let n = at[q];
+          if (n < 0) {
+            n = pos.length / 3; at[q] = n;
             const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], w = uv(k, x, y, z);
             pos.push(x, y, z); nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); tx.push(w[0], w[1]); cm.push(w[2], w[3]); fx.push(F[v * 2], F[v * 2 + 1]);
           }

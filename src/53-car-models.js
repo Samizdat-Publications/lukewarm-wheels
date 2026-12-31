@@ -157,7 +157,7 @@
     const zm = zOf((C.b + C.c) / 2);
     const sides = S.win.map(([a, b]) => {
       const lo = [], up = [];
-      for (let i = 0; i <= 24; i++) { const x = lerp(a, b, i / 24), h = Math.min(sh.roofY(x) - .105, H - .034 - .115), l = low(x); if (h < l + .02) continue; const s = (y) => sh.bent(x, sh.cabW(y)); lo.push([s(l) + (x < C.b ? .07 : 0) - (x > C.c ? .05 : 0), l]); up.push([s(h) + (x < C.b ? .07 : 0) - (x > C.c ? .05 : 0), h]); }
+      for (let i = 0; i <= 14; i++) { const x = lerp(a, b, i / 14), h = Math.min(sh.roofY(x) - .105, H - .034 - .115), l = low(x); if (h < l + .02) continue; const s = (y) => sh.bent(x, sh.cabW(y)); lo.push([s(l) + (x < C.b ? .07 : 0) - (x > C.c ? .05 : 0), l]); up.push([s(h) + (x < C.b ? .07 : 0) - (x > C.c ? .05 : 0), h]); }
       return K.poly2(lo.concat(up.reverse()), .055);
     });
     // the side glass only counts out on the wall itself, so the screens and it can share one distance

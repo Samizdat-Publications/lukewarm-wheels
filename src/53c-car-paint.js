@@ -9,7 +9,7 @@
 // The paint shader stacks what a real one has: bare zinc, metallic lacquer with flake, ink, a
 // gloss coat with orange peel, then prints, scratches, dust, and chips on the handled edges.
 (function (HW) {
-  const K = HW.carMesh, { lerp, clamp } = K, PX = 208, RELIEF = 0.7, IMPERIAL = 0.055;   // atlas pixels per cm, relief scale, cm of depth from black to white
+  const K = HW.carMesh, { lerp, clamp } = K, PX = 208, RELIEF = 0.58, IMPERIAL = 0.055;   // atlas pixels per cm, relief scale, cm of depth from black to white
   const cache = {};
   const once = (k, make) => cache[k] || (cache[k] = make());
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
@@ -139,13 +139,17 @@
     return { ink, rel, atlas: A, paint: bg, body: null };
   }
 
-  // relief picture -> normal in rg, openness in b
+  // relief picture -> normal in rg, openness in b. Most of it is flat, so whole words are compared
+  // first and only the drawn parts are worked out
   function relief(c, scale) {
     const T = window.THREE, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, out = new Uint8Array(w * h * 4), k = scale / 255 / 2;
+    const S = new Uint32Array(d.buffer, d.byteOffset, w * h), FLAT = new Uint32Array(new Uint8Array([128, 128, 128, 255]).buffer)[0];
+    new Uint32Array(out.buffer).fill(new Uint32Array(new Uint8Array([128, 128, 255, 255]).buffer)[0]);
     for (let y = 0, i = 0; y < h; y++) {
       let o = (h - 1 - y) * w * 4;            // bottom row first, as canvas textures are
       const ya = y > 0 ? -w * 4 : 0, yb = y < h - 1 ? w * 4 : 0;
       for (let x = 0; x < w; x++, i += 4, o += 4) {
+        const j = i >> 2; if (S[j] === FLAT && S[j - 1] === FLAT && S[j + 1] === FLAT && S[j + (yb >> 2)] === FLAT && S[j + (ya >> 2)] === FLAT) continue;
         const v = d[i];
         const gx = (d[i + (x < w - 1 ? 4 : 0)] - d[i - (x > 0 ? 4 : 0)]) * k, gy = (d[i + yb] - d[i + ya]) * k;
         if (gx || gy) { const l = 127 / Math.sqrt(1 + gx * gx + gy * gy); out[o] = 128 - gx * l; out[o + 1] = 128 + gy * l; } else { out[o] = out[o + 1] = 128; }
