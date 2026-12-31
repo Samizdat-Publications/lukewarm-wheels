@@ -22,6 +22,14 @@
       ak *= mix(0.045, 1.0, pow(clamp(v * h, 0.0, 1.0), 1.7));
       sk *= smoothstep(-0.5, 2.5, t - d * 2.143) * smoothstep(-0.5, 2.0, (uRoom.x > 0.0 ? r : l) - d * 1.357);
     }
+    // a mirror inside the bookcase sees the room only if the reflected ray gets out at the front
+    float mouth(vec3 p, vec3 r){
+      if (p.x < uCase.x || p.x > uCase.y || p.z > uCase.z - 0.1 || p.y > uCase.w || p.y < 10.0) return 1.0;
+      if (r.z <= 0.001) return 0.08;
+      float k = (uCase.z - p.z) / r.z, hw = (uCase.y - uCase.x) * 0.5, y = p.y - 10.1;
+      vec2 a = vec2(mod(p.x - uCase.x, hw), max(0.0, y - floor(y / 35.5) * 35.5)) + r.xy * k, c = min(a, vec2(hw, 33.3) - a);
+      return mix(0.08, 1.0, smoothstep(-1.5, 1.5, min(c.x, c.y)));
+    }
     // the shadow of one big box (bookcase, wall cupboards) on whatever stands behind it
     void bulk(vec3 p, inout float sk){
       if (all(greaterThan(p, uLo - 0.4)) && all(lessThan(p, uHi + 0.4))) return;
@@ -73,7 +81,7 @@
         .replace('#include <lights_fragment_begin>', lights)
         .replace('#include <aomap_fragment>', `
           float ak = bake * openK, gl = 1.0;
-          ${p.inRoom ? 'gl = glint(vP, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix) * vec3(uRoom.x, 1.0, uRoom.w));' : ''}
+          ${p.inRoom ? 'vec3 mr = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix) * vec3(uRoom.x, 1.0, uRoom.w); gl = glint(vP, mr) * mouth(vP, mr);' : ''}
           gl *= mix(1.0, smoothstep(0.03, 0.2, dot(nonPerturbedNormal, geometryViewDir)), far);   // a sliver seen edge on is no mirror
           reflectedLight.indirectDiffuse *= pow(vec3(ak), vec3(0.92, 1.0, 1.07)); reflectedLight.indirectSpecular *= ak * ak * gl * (1.0 - 0.85 * edge * far);
           reflectedLight.directDiffuse *= mix(0.45, 1.0, smoothstep(0.1, 0.7, bake)); reflectedLight.directSpecular *= smoothstep(0.1, 0.7, bake) * gl * (1.0 - 0.85 * edge * far);
