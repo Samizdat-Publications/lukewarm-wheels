@@ -68,11 +68,14 @@
     autoStart: true,
   };
 
+  const KEEP = ['set', 'seed', 'timeScale'];
   const cfg = (HW.config = JSON.parse(JSON.stringify(DEFAULTS)));
   cfg.defaults = DEFAULTS;
   cfg.reset = function () {
     const d = JSON.parse(JSON.stringify(DEFAULTS));
-    for (const k of Object.keys(d)) cfg[k] = d[k];
+    // which set is out, its seed and slow motion are not tuning: the set stands as it was built,
+    // and the Slow-mo button keeps the clock
+    for (const k of Object.keys(d)) if (!KEEP.includes(k)) cfg[k] = d[k];
   };
   Object.defineProperty(cfg, 'reset', { enumerable: false });
   Object.defineProperty(cfg, 'defaults', { enumerable: false });

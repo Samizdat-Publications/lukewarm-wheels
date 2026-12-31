@@ -288,9 +288,10 @@
     };
     strand([[-0.1, 0.24, 0], [0.35, 0.2, 0], [0.62, 0.17, 0]], 0.13, 0.11, 0.95);
     strand([[0.5, 0.17, 0], [0.7, 0.18, 0], [0.92, 0.15, 0]], 0.2, 0.19, 0.82);     // the knot
+    const n = HW.render.quality === 'low' ? 3 : 4;      // bends per thread: 264 hanks of 13 threads add up
     for (let k = 0; k < 13; k++) {
       const s = (k - 6) / 6, w = 0.16 + rng() * 0.3, len = 3.3 + rng() * 1.1, ph = rng() * 6, pts = [];
-      for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push([0.8 + t * len, 0.14 * (1 - t) + 0.055 + (k % 2) * 0.05, s * (0.08 + t * 0.44) + Math.sin(t * 6.5 + ph) * w * t]); }
+      for (let i = 0; i <= n; i++) { const t = i / n; pts.push([0.8 + t * len, 0.14 * (1 - t) + 0.055 + (k % 2) * 0.05, s * (0.08 + t * 0.44) + Math.sin(t * 6.5 + ph) * w * t]); }
       strand(pts, 0.058, 0.034, 0.8 + rng() * 0.25);
     }
     const g = new T.BufferGeometry();

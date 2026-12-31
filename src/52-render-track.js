@@ -216,7 +216,7 @@
       const dark = new T.MeshStandardMaterial({ color: 0x14204a, roughness: 0.75 });
       const st = PL.strutter();
       // where a pin pushed the part out of its mould: a coin-shaped mark, just proud of the skin
-      const pin = PL.drum(0.27, 0.27, 0.03, 0.014, 20), mark = (x, y, z) => { const m = new T.Mesh(pin, mat); m.position.set(x, y, z); g.add(m); };
+      const pin = PL.drum(0.27, 0.27, 0.03, 0.014, 12), mark = (x, y, z) => { const m = new T.Mesh(pin, mat); m.position.set(x, y, z); g.add(m); };
       for (const sp of L.supports) {
         if (sp.kind === 'post') {
           const h = sp.top;
@@ -227,7 +227,7 @@
           for (const ax of [-1, 1]) for (const az of [-1, 1]) {
             const pad = new T.Mesh(new T.CylinderGeometry(0.55, 0.6, 0.12, 14), dark);
             pad.position.set(sp.x + ax * 2.3, y0 + dn * 0.06, sp.z + az * 2.3);
-            const cap = new T.Mesh(PL.drum(0.42, 0.5, 0.14, 0.05), mat);
+            const cap = new T.Mesh(PL.drum(0.42, 0.5, 0.14, 0.05, 16), mat);
             cap.position.set(sp.x + ax * 2.4, y0 + dn * 0.53, sp.z + az * 2.4);
             g.add(pad, cap);
             mark(sp.x + ax * 1.83, y0 + dn * 0.795, sp.z - az * 0.5);
