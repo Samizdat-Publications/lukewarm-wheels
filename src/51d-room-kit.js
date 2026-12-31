@@ -76,13 +76,13 @@
     });
     const g = geometry(P, N, U, I); g.userData.shade = S; return g;
   }
-  // a profile [[out, up, shade], ...] run along +x from 0 to len, facing +z
+  // a profile [[out, up, shade], ...], listed from the top down, run along +x from 0 to len, facing +z
   function mould(pr, len) {
     const P = [], N = [], U = [], I = [], S = [], nn = profileNormals(pr.map((p) => [p[1], p[0]])); let run = 0;
     for (let i = 0; i < pr.length - 1; i++) {
       const l = Math.hypot(pr[i + 1][0] - pr[i][0], pr[i + 1][1] - pr[i][1]), b = P.length / 3;
-      for (const [e, x] of [[0, 0], [0, len], [1, len], [1, 0]]) { const q = pr[i + e], n = nn[i][e]; P.push(x, q[1], q[0]); N.push(0, n[0], n[1]); U.push(x, run + e * l); S.push(q[2] == null ? 1 : q[2]); }
-      I.push(b, b + 1, b + 2, b, b + 2, b + 3); run += l;
+      for (const [e, x] of [[0, 0], [0, len], [1, len], [1, 0]]) { const q = pr[i + e], n = nn[i][e]; P.push(x, q[1], q[0]); N.push(0, -n[0], -n[1]); U.push(x, run + e * l); S.push(q[2] == null ? 1 : q[2]); }
+      I.push(b, b + 2, b + 1, b, b + 3, b + 2); run += l;
     }
     const g = geometry(P, N, U, I); g.userData.shade = S; return g;
   }
