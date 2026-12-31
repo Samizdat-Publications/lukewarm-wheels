@@ -65,30 +65,34 @@
       const T = window.THREE, X = window.THREEX;
       const sc = new T.Scene();
       sc.environment = HW.render.scene.environment;
-      sc.environmentIntensity = 0.7;
+      sc.environmentIntensity = 0.62;
       // key from above the viewer's shoulder (the camera stands at +x +z), so the shadow falls on the plinth in view
-      const key = new T.DirectionalLight(0xfff1e0, 2.8); key.position.set(-8, 30, 10); key.castShadow = true;
+      const key = new T.DirectionalLight(0xffe9cf, 3.3); key.position.set(-8, 30, 10); key.castShadow = true;
       Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 5, far: 60 });
       key.shadow.camera.updateProjectionMatrix();
       key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
       const rim = new T.DirectionalLight(0xdfe8ff, 1.3); rim.position.set(-10, 9, -18);
-      const fill = new T.HemisphereLight(0xc9d6ff, 0x3a2414, 0.45);
+      const fill = new T.HemisphereLight(0xeee4d6, 0x3a2414, 0.3);
       sc.add(key, rim, fill);
       // a product shot: an oak turntable with a brass rim, the photographed room out of focus behind
       const room = HW.scans && HW.scans.room();
-      if (room) { sc.background = room; sc.backgroundBlurriness = 0.3; sc.backgroundIntensity = 0.62; }
+      if (room) { sc.background = room; sc.backgroundBlurriness = 0.09; sc.backgroundIntensity = 0.85; sc.backgroundRotation.y = 3.55; }
       const plinth = new T.Group(), R = 8.4, pts = [[0, 0], [R - 0.3, 0]];
       for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; pts.push([R - 0.3 + Math.sin(t) * 0.3, -0.3 + Math.cos(t) * 0.3]); }
-      pts.push([R, -1.5], [R - 0.2, -1.7], [0, -1.7]);
-      const g = new T.LatheGeometry(pts.map((q) => new T.Vector2(q[0], q[1])).reverse(), 128), P = g.attributes.position, uv = g.attributes.uv;
+      const turn = (a) => new T.LatheGeometry(a.map((q) => new T.Vector2(q[0], q[1])).reverse(), 128), g = turn(pts), side = turn([[R, -0.3], [R, -1.5], [R - 0.2, -1.7], [0, -1.7]]);
+      const P = g.attributes.position, uv = g.attributes.uv, P2 = side.attributes.position, uv2 = side.attributes.uv;
       const cm = HW.scans ? HW.scans.cm('oak') : [40, 40];      // the car stands here at twice its size, so the wood does too
       for (let k = 0; k < P.count; k++) uv.setXY(k, P.getX(k) / cm[0] / 2 + 0.31, (P.getZ(k) + P.getY(k)) / cm[1] / 2 + 0.17);
-      const oak = new T.MeshPhysicalMaterial({ color: 0xc9a878, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.35, side: T.DoubleSide });
+      // round the edge the grain runs along the bent strip it is made of
+      for (let k = 0; k < P2.count; k++) uv2.setXY(k, Math.round(uv2.getX(k) * 128) / 128 * R * 6.2832 / cm[0] / 2, P2.getY(k) / cm[1] / 2 + 0.6);
+      const oak = new T.MeshPhysicalMaterial({ color: 0xc9a878, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, side: T.DoubleSide });
+      oak.onBeforeCompile = (sh) => HW.probe.use(sh);
       if (HW.scans) oak.map = HW.scans.tex('oak', { srgb: true });
       const top = new T.Mesh(g, oak); top.receiveShadow = true;
       const ring = new T.Mesh(new T.TorusGeometry(R + 0.02, 0.09, 12, 160), new T.MeshStandardMaterial({ color: 0xb98d4a, metalness: 1, roughness: 0.28 }));
       ring.rotation.x = Math.PI / 2; ring.position.y = -0.85;
-      plinth.add(top, ring);
+      const edge = new T.Mesh(side, oak); edge.receiveShadow = true;
+      plinth.add(top, edge, ring);
       sc.add(plinth);
       S.plinth = plinth;
       S.scene = sc;

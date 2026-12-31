@@ -80,6 +80,7 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
         // a part that moves keeps its wear but not its relief: the bump would need the part's own axes
         .replace('#include <normal_fragment_maps>', local ? '' : 'normal = normalize(normal + (viewMatrix * vec4(pBump, 0.0)).xyz);')
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + GROUND);
+      HW.probe.use(sh);
     };
     m.customProgramCacheKey = () => 'lw-solid-4' + (local ? 'L' : '');
     return m;

@@ -183,7 +183,7 @@
   #ui > #dock { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); right: calc(var(--gut) + env(safe-area-inset-right, 0px)); bottom: calc(var(--gut) + var(--sb)); z-index: 3; pointer-events: none;
     display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: end; gap: 10px; }
   #dock .dl { position: relative; grid-column: 1; justify-self: start; } #dock #actions { grid-column: 2; } #dock .dr { position: relative; grid-column: 3; justify-self: end; }
-  #dock .dl > *, #dock .dr > *, #actions > * { pointer-events: auto; }
+  #dock .dl > *, #dock .dr > *, #actions > *, #dock > #launch { pointer-events: auto; }
 
   /* power: a spare battery to lean on (79-overdrive.js), the slide switch, four D cells. The meters
      open above it. */
@@ -210,7 +210,9 @@
   #power:hover .more, #power:has(:focus-visible) .more { visibility: visible; opacity: 1; transform: none; }
   #power .more .lbl { color: var(--muted); } #power .more .gauge { min-width: 56px; }
 
-  /* the launcher: one line, and the rest of it when it is wanted */
+  /* the launcher: one line, and the rest of it when it is wanted. The toy itself starts at the
+     bottom left of the picture, so where there is room this set keeps that corner clear: the
+     launcher's card, the speed tag and the power card stack up on the right */
   #launch { position: absolute; left: 0; bottom: calc(100% + 8px); padding: 7px 8px 7px 11px; display: grid; gap: 9px; width: 264px; box-sizing: border-box; }
   #launch .row { display: flex; align-items: center; gap: 9px; }
   #launch .row:first-child .lbl { color: var(--text); }
@@ -221,6 +223,12 @@
   #launch.open #ln-more::after { transform: rotate(225deg); margin-top: -4px; }
   #launch:not(.open) .fold { display: none; }
   #launch .last { font: 600 13px/1.2 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (min-width: 1001px) and (min-height: 481px) {
+    #ui > #dock.ln { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr) auto; row-gap: 8px; }
+    #dock.ln > #launch { position: static; grid-area: 1 / 3; justify-self: end; } #dock.ln .dr { grid-area: 1 / 4; } #dock.ln .dl { grid-area: 2 / 3 / auto / -1; justify-self: end; } #dock.ln #actions { grid-area: 2 / 2; }
+    #dock.ln > #launch:not(.open) { width: auto; } #dock.ln > #launch:not(.open) .lbl { display: none; }
+    #ui:has(#dock.ln) > :is(#hint, #replay-badge) { bottom: calc(92px + var(--gut) + var(--sb)); }
+  }
 
   #race { position: absolute; left: var(--gut); top: calc(var(--top) + 50px + var(--st)); width: 348px; box-sizing: border-box; padding: 13px 14px; display: grid; gap: 8px; max-height: calc(100% - var(--top) - 66px); overflow-y: auto; }
   #race .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -318,14 +326,16 @@
   #speedo .scale, #speedo .jumps { font: 600 13px/1.2 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   #speedo .scale.say { white-space: normal; max-width: 150px; }
 
-  /* the crash banner hangs under the scoreboard, and gives way to the BURNT stamp */
-  #toast { position: absolute; left: 50%; top: calc(max(var(--heat-b, 96px), 96px) + 36px); transform: translateX(-50%) scale(.7) rotate(-4deg); opacity: 0; text-align: center; transition: opacity .12s, transform .2s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
+  /* the call (a crash, a wipeout, a record) hangs under the scoreboard: slapped on, solid while it
+     is up, then gone. 70-ui.js moves it aside if it would lie on the cars; a bank's sticker beats it */
+  #toast { position: absolute; left: 50%; top: calc(max(var(--heat-b, 96px), 96px) + 40px + .4vw); transform: translateX(-50%) rotate(-4deg); opacity: 0; text-align: center; transition: opacity .16s; z-index: 2; }
   #ui > #toast { pointer-events: none; }
-  #toast.show { opacity: 1; transform: translateX(-50%) rotate(-4deg); }
+  #toast.show { opacity: 1; transition: none; animation: callIn .24s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes callIn { 0% { transform: translateX(-50%) rotate(2deg) scale(1.5); } }
   #ui:has(#heat-stamp.on) #toast { opacity: 0; transition: none; }
-  #toast .word { font: 400 clamp(34px, 4.4vw, 56px)/1 var(--display); color: #fff6e2; background: var(--red); padding: 5px 22px 7px; transform: skewX(-8deg); white-space: nowrap; border-radius: 4px; box-shadow: 0 0 0 4px var(--card), 0 7px 18px rgba(35,16,4,.35); }
+  #toast .word { font: 400 clamp(52px, 5.8vw, 96px)/1 var(--display); color: #fff6e2; background: var(--red); padding: .08em .36em .12em; transform: skewX(-8deg); white-space: nowrap; border-radius: 4px; box-shadow: 0 0 0 5px var(--card), 0 0 0 7px var(--ink), 0 12px 26px rgba(35,16,4,.45); }
   #toast.air .word { background: var(--flame); color: var(--ink); }
-  #toast .who { position: relative; display: inline-block; margin-top: 1px; padding: 5px 11px; background: var(--ink); color: #fff6e2; font: 700 14px/1 var(--label); letter-spacing: .02em; border-radius: 3px; white-space: nowrap; }
+  #toast .who { position: relative; display: inline-block; margin-top: 3px; padding: 6px 13px 7px; background: var(--ink); color: #fff6e2; font: 700 clamp(15px, 1.35vw, 21px)/1 var(--label); letter-spacing: .02em; border-radius: 3px; white-space: nowrap; }
   #toast .who:empty { display: none; }
 
   #drawer { position: absolute; right: var(--gut); top: calc(var(--top) + 48px + var(--st)); width: 310px; box-sizing: border-box; max-height: calc(100% - var(--top) - var(--dock, 70px) - 78px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; z-index: 5; }
@@ -503,7 +513,8 @@
     #ui > #help { width: auto; max-width: 660px; } #ui > :is(#help, #tuner) { left: var(--gut); right: var(--gut); inset: calc(var(--top) + 52px + var(--st)) var(--gut) auto var(--gut); max-height: calc(100% - 68px); padding: 16px 18px; }
     #ui:has(> :is(#drawer, #trophies, #help, #tuner):not([hidden])) > :is(#heat, #run, #heat-say, #heat-pops, #toast, #dock, #challenge, #race, #trophy-toast) { visibility: hidden; }
     #ui:has(> :is(#drawer, #trophies, #help, #tuner):not([hidden])) > #dock * { visibility: hidden; }
-    #toast { top: calc(var(--heat-b, 130px) + 34px); } #toast .word { font-size: 32px; padding: 4px 15px 5px; } #toast .who { font-size: 13px; }
+    #toast { top: calc(var(--heat-b, 130px) + 34px); } #toast .word { font-size: min(11.6vw, 48px); } #toast .who { font-size: 14px; }
+    #ui:has(#toast.show) > #trophy-toast { top: calc(var(--heat-b, 130px) + 140px); }
     /* the challenge: one line under the gauge, only while it is under way; banners drop below it */
     #challenge { display: none; } #challenge.live { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; top: calc(var(--heat-b, 130px) + 32px); left: var(--heat-x, 8px); width: var(--heat-w, 340px); max-width: none; padding: 4px 4px 4px 11px; } #challenge.live :is(.rec, .lbl) { display: none; }
     #ui:has(#challenge.live) > :is(#toast, #trophy-toast) { top: calc(var(--heat-b, 130px) + 100px); }
@@ -532,7 +543,7 @@
     #ui > #brand { right: auto; } #builder { left: var(--gut); right: auto; width: 400px; top: var(--gut); height: auto; }
     #showroom { right: auto; width: 316px; top: var(--gut); max-height: none; }
   }
-  @media (prefers-reduced-motion: reduce) { #toast, .switch i, #garage, #trophy-toast, #power .more, button { transition: none !important; } #replay-badge .dot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #toast.show { animation: none; } #toast, .switch i, #garage, #trophy-toast, #power .more, button { transition: none !important; } #replay-badge .dot { animation: none; } }
 </style>
 <script type="importmap">
 {
@@ -597,6 +608,7 @@
 <script src="src/50a-scan-assets.js"></script>
 <script src="src/50b-logo.js"></script>
 <script src="src/50c-govern.js"></script>
+<script src="src/50d-probe.js"></script>
 <script src="src/51-render-world.js"></script>
 <script src="src/51b-render-room.js"></script>
 <script src="src/51c-render-dressing.js"></script>

@@ -147,6 +147,9 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
     vec2 mn = (mo.rg * 2.0 - 1.00392) * lwFloor * (1.0 - lwFar);
     normal = normalize(normal + lwT * mn.x * 0.9 + normalize(vRight.xyz) * mn.y * -0.9);
   }
+  // the two ribs under the floor are thinner than a pixel from across the rug, where their lit sides
+  // broke up into dashes: from there on the underside is one face
+  if (up < 0.001 - uChan.z) normal = normalize(mix(normal, -normalize(vUp.xyz), 0.94 * lwS(0.035, 0.10, lwPx)));
   float ws = vProf.z, wc = vProf.w, wk = vPiece.z * 40.0;
   vec2 wob = vec2(sin(ws * 0.61 + 1.6 * sin(ws * 0.23 + wk) + wc * 0.9) + 0.5 * sin(ws * 1.7 + wc * 1.3 + wk),
                   sin(wc * 2.6 + 1.4 * sin(ws * 0.19 + wk)) + 0.6 * sin(ws * 0.83 + wc * 4.1));
@@ -222,6 +225,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <normal_fragment_maps>', RELIEF)
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + MIRROR)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
+      HW.probe.use(sh);
     };
     m.customProgramCacheKey = () => 'lw-track-7';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing

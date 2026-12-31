@@ -35,11 +35,25 @@
   // write only what changed: the HUD refreshes ten times a second and most of it stands still
   const put = (el, v) => { if (el._v !== v) { el._v = v; el.textContent = v; } };
   const fill = (el, f) => { const v = Math.round(Math.max(0, Math.min(1, f)) * 200) / 200; if (el._f !== v) { el._f = v; el.style.transform = 'scaleX(' + v + ')'; } };
+  // a car's picture at twice its size on the page: the 256 px drawing is halved in steps, because
+  // one big jump down leaves every edge jagged
+  const pic = (entry, w) => {
+    let c = HW.carModels.thumbnail(entry);
+    const to = w * Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+    while (c.width > to) {
+      const n = document.createElement('canvas'), x = n.getContext('2d');
+      n.width = Math.max(to, c.width >> 1); n.height = Math.round(n.width * c.height / c.width);
+      x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n.width, n.height); c = n;
+    }
+    return c;
+  };
+  const CALL = 1.8;
   const CRASH_WORDS = ['CRASH!', 'SMASH!', 'WHAM!', 'KA-BLAM!', 'CRUNCH!', 'T-BONE!'];
 
   const U = (HW.ui = {
     followed: null,
     units: 'kmh',
+    pic, callT: 0,
     init(sim) {
       const root = document.getElementById('ui');
       U.sim = sim;
@@ -83,7 +97,7 @@
       const list = h('div', { class: 'list' });
       for (const car of sim.cars) {
         let thumb;
-        try { thumb = HW.carModels && HW.carModels.thumbnail ? HW.carModels.thumbnail(car.entry) : null; } catch (e) { thumb = null; }
+        try { thumb = pic(car.entry, 50); } catch (e) { thumb = null; }
         if (!thumb) { thumb = HW.tex.canvas(128, 64); const x = thumb.getContext('2d'); x.fillStyle = car.entry.color; x.beginPath(); x.roundRect(8, 18, 112, 30, 12); x.fill(); x.fillStyle = '#111'; x.beginPath(); x.arc(34, 50, 9, 0, 7); x.arc(94, 50, 9, 0, 7); x.fill(); }
         thumb.classList.add('thumb');
         const chip = h('span', { class: 'dot' });
@@ -138,7 +152,8 @@
         U.lnLast = h('div', { class: 'last', text: 'No shot yet' });
         // one line (loaded or not, and Fire); the arrow opens the pull and the two checks
         const more = h('button', { id: 'ln-more', 'aria-expanded': 'false', 'aria-label': 'Launcher settings', title: 'Pull, random and auto-fire', onclick: () => { more.setAttribute('aria-expanded', String(U.lnEl.classList.toggle('open'))); } });
-        U.dl.prepend((U.lnEl = h('div', { id: 'launch', class: 'quiet' },
+        U.dock.classList.add('ln');
+        U.dock.prepend((U.lnEl = h('div', { id: 'launch', class: 'quiet' },
           h('div', { class: 'row' }, h('span', { class: 'lbl', text: 'Launcher' }), U.lnReady, h('button', { id: 'btn-fire', onclick: () => U.fire(), title: 'Fire the launcher (F)' }, 'Fire', h('kbd', { 'aria-hidden': 'true', text: 'F' })), more),
           h('div', { class: 'row fold' }, h('label', { for: 'ln-str', class: 'lbl', text: 'Pull' }), rng, out),
           h('div', { class: 'row fold' }, h('label', { class: 'check', for: 'ln-vary' }, vary, 'Random'), h('label', { class: 'check', for: 'ln-auto' }, auto, 'Auto-fire')),
@@ -214,7 +229,7 @@
       U.toast = h('div', { id: 'toast', 'aria-live': 'polite' }, U.toastWord, U.toastWho);
       root.append(U.toast);
 
-      U.hint = h('div', { id: 'hint', class: 'panel', text: racing ? 'RACE lines them up and drops the gate. Click a car to follow it.'
+      U.hint = h('div', { id: 'hint', class: 'panel', text: racing ? 'RACE lines them up and drops the gate. Click a car to call it yours.'
         : 'Click a car to follow it.' + (U.nNips ? ' Space works the booster.' : '') + ' Crashed cars get carried back to START.' });
       root.append(U.hint);
       setTimeout(() => { U.hint.hidden = true; }, 9000);
@@ -357,15 +372,30 @@
     onCrash(e) {
       U.crashNum.textContent = String(U.sim.crashCount);
       if (e.speed < 150) return;
-      U.flash(CRASH_WORDS[Math.floor(Math.random() * CRASH_WORDS.length)], e.a.name + '  ×  ' + e.b.name + '  ·  ' + Math.round(e.speed) + ' cm/s');
+      U.flash(CRASH_WORDS[Math.floor(Math.random() * CRASH_WORDS.length)], e.a.name + '  ×  ' + e.b.name + '  ·  ' + Math.round(e.speed) + ' cm/s', '', e.pos || e.a.pos);
     },
-    flash(word, who, cls) {
+    // the call: solid for CALL seconds of the game's own frames, then gone. `pos` is what it is
+    // about: the call hangs under the gauge, or beside or below that if it would lie on the cars
+    flash(word, who, cls, pos) {
+      if (cls === 'air' && U.calling()) return;       // nobody cheers a jump over a crash
       U.toastWord.textContent = word;
       U.toastWho.textContent = who;
+      U.toast.className = ''; U.toast.style.left = U.toast.style.top = '';
+      void U.toast.offsetWidth;                     // one forced layout a crash, to restart the slap
       U.toast.className = 'show' + (cls ? ' ' + cls : '');
-      clearTimeout(U._toastT);
-      U._toastT = setTimeout(() => U.toast.classList.remove('show'), 1500);
+      U.callT = CALL; U.callAt = pos ? { x: pos.x, y: pos.y, z: pos.z } : null;
       U._toastAt = performance.now();
+    },
+    calling() { return U.callT > 0 && !U.toast.classList.contains('air'); },
+    seat(at) {
+      const W = innerWidth, H = innerHeight, v = (U._v = U._v || new window.THREE.Vector3()).set(at.x, at.y, at.z).project(HW.render.camera);
+      if (v.z > 1) return;
+      const T = U.toast, w = T.offsetWidth * 1.06, hh = T.offsetHeight + 24, top = T.offsetTop - 12, x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+      const near = Math.min(110, W * 0.12), hit = (cx, cy) => Math.abs(x - cx) < w / 2 + near && y > cy - near && y < cy + hh + near;
+      if (!hit(W / 2, top)) return;
+      const side = x > W / 2 ? w / 2 + 24 : W - w / 2 - (W > 720 ? 104 : 24), low = H - U.dock.offsetHeight - hh - 40;
+      if (!hit(side, top) && w < W * 0.6) T.style.left = Math.round(side) + 'px';
+      else if (low > top + hh && !hit(W / 2, low)) T.style.top = Math.round(low) + 'px';
     },
 
     // a jump from a lip: airtime and distance from the lip to the first touch
@@ -381,10 +411,10 @@
       U.showJumps();
       // the banner only for news: a record, a wipeout, or a big one (and never back to back)
       const quiet = U._toastAt && performance.now() - U._toastAt < 3500;
-      if (record) { U.flash('RECORD JUMP!', e.car.name + '  ·  ' + fmtJ(e), 'air'); HW.bus.emit('record', { kind: 'jump', car: e.car }); }
+      if (record) { U.flash('RECORD JUMP!', e.car.name + '  ·  ' + fmtJ(e), 'air', e.car.pos); HW.bus.emit('record', { kind: 'jump', car: e.car }); }
       else if (quiet) return;
-      else if (!e.landed && e.air > 0.08) U.flash('WIPEOUT!', e.car.name + ' missed the catch', '');
-      else if (e.landed && e.air > 0.24) U.flash(e.dist > 65 ? 'HUGE AIR!' : 'BIG AIR!', e.car.name + '  ·  ' + fmtJ(e), 'air');
+      else if (!e.landed && e.air > 0.08) U.flash('WIPEOUT!', e.car.name + ' missed the catch', '', e.car.pos);
+      else if (e.landed && e.air > 0.24) U.flash(e.dist > 65 ? 'HUGE AIR!' : 'BIG AIR!', e.car.name + '  ·  ' + fmtJ(e), 'air', e.car.pos);
     },
     showJumps() {
       const l = U.lastJump, b = U.bestJump;
@@ -464,7 +494,7 @@
         h('p', { html: 'A car on the track obeys gravity, friction and air. Too slow over the top of a loop and it <b>falls off</b>, because nothing is holding it. Off the track it tumbles as a loose object until it lands in a lane or a hand carries it back.' }),
         U.jumpLine && !U.jumpLine.hidden ? h('p', { html: 'Jumps are measured from the lip to the first touch. The sticker keeps this set\u2019s best.' }) : '',
         h('h4', { text: 'Keys' }),
-        h('div', { class: 'keys' }, [['1-5', 'Follow a car'], ['C', 'Next camera'], ['S', 'Slow-mo'], ['R', 'Replay']]
+        h('div', { class: 'keys' }, [['1-5', U.sim.race ? 'Pick from the gate' : 'Follow a car'], ['C', 'Next camera'], ['S', 'Slow-mo'], ['R', 'Replay']]
           .concat(U.sim.race ? [['G', 'Race']] : [['A', 'Add car'], ['L', 'Line up all'], ['B', 'Bank'], ['N', 'Nudge stalled']])
           .concat(U.nNips ? [['Space', 'Booster'], ['Shift', 'Overdrive']] : []).concat(U.ln ? [['F', 'Fire']] : [])
           .concat([['O', 'Forces'], ['P', 'Photo'], ['V', 'Showroom'], ['Y', 'Trophies'], ['T', 'Tuning'], ['M', 'Sound'], ['H', 'This help'], ['Esc', 'Close, then menu']])
@@ -477,6 +507,10 @@
     // ---------------------------------------------------------------- per-frame
     update(dt, sim) {
       U._t = (U._t || 0) + dt;
+      if (U.callT > 0) {
+        if (U.callAt) { U.seat(U.callAt); U.callAt = null; }          // the camera has had its cut by now
+        U.callT -= dt; if (U.callT <= 0) U.toast.classList.remove('show');
+      }
       const tel = sim.power.telemetry();
       const g = U.g;
       const busy = sim.cars.filter((c) => c.mode === 'track' && c.inNip).length;
