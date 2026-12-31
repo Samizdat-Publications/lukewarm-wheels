@@ -89,6 +89,8 @@
     const miss = tree(m).missing;
     for (let k = 0; k < miss; k++) { m.runs.push([]); m.closed.push(false); }
     const T2 = tree(m);
+    // a run with nothing to lie on has no length, and a closed one of no length never finishes building
+    if (m.runs.some((r, i) => (i ? !T2.parent[i] : m.start === 'P') && !r.some((k) => k !== 'F' && k !== 'M'))) return null;
     const hazards = [];
     const tracks = m.runs.map((run, i) => {
       const id = 'r' + i, pieces = [];

@@ -190,7 +190,7 @@
       on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.set('pot', U.potEl, fmt(e.points)); U.tell(e.level > 0 ? '' : 'BANKED ' + fmt(e.points), e.best ? 'Best on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#1c6b35'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
       addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase(), a = document.activeElement;
-        if ((k !== 'b' && k !== 'enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !U.open()) return;
+        if ((k !== 'b' && k !== 'enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !U.open() || (HW.run && HW.run.state === 'done')) return;
         if (a && (/INPUT|SELECT|TEXTAREA/.test(a.tagName) || a.isContentEditable)) return;
         // Enter on a focused button belongs to that button
         if (k === 'enter' && a && a !== U.btn && a.closest && a.closest('button, a, [role="button"]')) return;

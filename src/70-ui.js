@@ -307,9 +307,11 @@
     toggleHelp(force) { U.sheet(U.help, force); },
 
     onKey(e) {
-      if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      const f = e.target, k = e.key.toLowerCase();
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;      // Ctrl+C is the browser's, not the camera's
+      // a ticked box or a slider keeps the focus: the letters still belong to the game
+      if (f && (/SELECT|TEXTAREA/.test(f.tagName) || (f.tagName === 'INPUT' && (k === ' ' || !/^(checkbox|range)$/.test(f.type))))) return;
       if (HW.title && HW.title.isOpen) return;
-      const k = e.key.toLowerCase();
       // the builder types pieces with letters; only Escape reaches the game while it is open
       if (HW.builderUI && HW.builderUI.panel && k !== 'escape') return;
       if (k === ' ') { if (e.target && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return; e.preventDefault(); U.toggleSwitch(); }
@@ -415,6 +417,7 @@
       }
       const check = (id, label, get, set) => {
         const c = h('input', { id, type: 'checkbox' }); c.checked = get();
+        (U.checks = U.checks || []).push(() => { c.checked = get(); });
         c.addEventListener('change', () => set(c.checked));
         return h('label', { class: 'check', for: id }, c, label);
       };
@@ -439,6 +442,7 @@
       HW.config.reset();
       U.sim.power.setCharge(1);
       for (const f of U.fieldEls) { f.inp.value = String(HW.config[f.key]); f.out.textContent = f.fmt(HW.config[f.key]); }
+      for (const f of U.checks || []) f();
       void keep;
     },
 
