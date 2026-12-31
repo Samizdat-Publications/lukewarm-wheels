@@ -22,6 +22,7 @@
   #showroom .srhead b { font: 400 23px/1 var(--display); color: #fff6e2; transform: skewX(-6deg); }
   #ui #showroom .close { width: 34px; height: 34px; font-size: 20px; background: var(--card); border-color: var(--ink); }
   #showroom > :not(.srhead):not(.srplate) { margin-left: 16px; margin-right: 16px; }
+  #showroom .quip { font: 400 17px/1.2 var(--display); color: var(--ink); margin-top: 2px; margin-bottom: -3px; }
   #showroom .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   #showroom .facts div { background: #fffaf0; border: 1.5px solid var(--ink); border-radius: 4px; padding: 7px 4px 6px; text-align: center; }
   #showroom .facts b { display: block; font: italic 800 23px/1 var(--label); font-variant-numeric: tabular-nums; } #showroom .facts span { font: 700 12px/1.2 var(--label); color: var(--muted); }
@@ -39,6 +40,11 @@
     #ui #showroom .srplate { position: static; transform: none; margin: 0 12px; } #ui #showroom .srplate button { width: 52px; height: 52px; flex: none; }
     #showroom .srname { width: auto; flex: 1; min-width: 0; } #ui #showroom .srname h3 { font-size: 20px; }
   }`;
+  // what the card says before it gets to the facts
+  const QUIPS = {
+    porsche959: 'Twin turbo. No engine.', aeroflash: 'Aerodynamic in theory. The theory was a drawing.', fordgt90: 'A concept car. The concept was yellow.',
+    chevystocker: 'A stock car, in that it was in stock.', chevy1500: 'It was told this was a delivery.',
+  };
   const S = (HW.showroom = {
     active: false, idx: 0, yaw: HERO, dist: 28, spin: 0.25, best: new Map(),
 
@@ -76,15 +82,15 @@
       sc.add(key, rim, fill);
       // a product shot: an oak turntable with a brass rim, the photographed room out of focus behind
       const room = HW.scans && HW.scans.room();
-      if (room) { sc.background = room; sc.backgroundBlurriness = 0.09; sc.backgroundIntensity = 0.85; sc.backgroundRotation.y = 3.55; }
+      if (room) { sc.background = room; sc.backgroundBlurriness = 0.09; sc.backgroundIntensity = 0.55; sc.backgroundRotation.y = 3.55; }
       const plinth = new T.Group(), R = 8.4, pts = [[0, 0], [R - 0.3, 0]];
       for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; pts.push([R - 0.3 + Math.sin(t) * 0.3, -0.3 + Math.cos(t) * 0.3]); }
       const turn = (a) => new T.LatheGeometry(a.map((q) => new T.Vector2(q[0], q[1])).reverse(), 128), g = turn(pts), side = turn([[R, -0.3], [R, -1.5], [R - 0.2, -1.7], [0, -1.7]]);
       const P = g.attributes.position, uv = g.attributes.uv, P2 = side.attributes.position, uv2 = side.attributes.uv;
-      const cm = HW.scans ? HW.scans.cm('oak') : [40, 40];      // the car stands here at twice its size, so the wood does too
-      for (let k = 0; k < P.count; k++) uv.setXY(k, P.getX(k) / cm[0] / 2 + 0.31, (P.getZ(k) + P.getY(k)) / cm[1] / 2 + 0.17);
+      const cm = HW.scans ? HW.scans.cm('oak') : [40, 40];      // finer than life: the lens is a hand's width away
+      for (let k = 0; k < P.count; k++) uv.setXY(k, P.getX(k) / cm[0] * 1.7 + 0.31, (P.getZ(k) + P.getY(k)) / cm[1] * 1.7 + 0.17);
       // round the edge the grain runs along the bent strip it is made of
-      for (let k = 0; k < P2.count; k++) uv2.setXY(k, Math.round(uv2.getX(k) * 128) / 128 * R * 6.2832 / cm[0] / 2, P2.getY(k) / cm[1] / 2 + 0.6);
+      for (let k = 0; k < P2.count; k++) uv2.setXY(k, Math.round(uv2.getX(k) * 128) / 128 * R * 6.2832 / cm[0] * 1.7, P2.getY(k) / cm[1] * 1.7 + 0.6);
       const oak = new T.MeshPhysicalMaterial({ color: 0xc9a878, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, side: T.DoubleSide });
       oak.onBeforeCompile = (sh) => HW.probe.use(sh);
       if (HW.scans) oak.map = HW.scans.tex('oak', { srgb: true });
@@ -186,7 +192,7 @@
       if (S.panel) return;
       const W = HW.tune.WHEELS;
       const st = document.createElement('style'); st.id = 'showroom-css'; st.textContent = css; document.head.append(st);
-      S.title = h('h3'); S.count = h('span', { class: 'lbl' }); S.sub = h('p', { class: 'sub' }); S.facts = h('div', { class: 'facts' });
+      S.title = h('h3'); S.count = h('span', { class: 'lbl' }); S.quip = h('p', { class: 'quip' }); S.sub = h('p', { class: 'sub' }); S.facts = h('div', { class: 'facts' });
       S.specs = h('dl', { class: 'specs' }); S.stats = h('dl', { class: 'specs' });
       S.coins = h('input', { id: 'sr-coins', type: 'range', min: '0', max: '4', step: '1', 'aria-label': 'Coins taped under the base' });
       S.coinsOut = h('output', { for: 'sr-coins' });
@@ -201,7 +207,7 @@
         h('div', { class: 'row srhead' }, h('b', { text: 'Showroom' }), h('button', { class: 'close iconbtn', 'aria-label': 'Close the showroom', onclick: () => S.close(), text: '×' })),
         h('div', { class: 'srplate' }, h('button', { 'aria-label': 'Previous car', title: 'Previous (left arrow)', onclick: () => S.show(S.idx - 1), text: '‹' }),
           h('div', { class: 'srname', 'aria-live': 'polite' }, S.title, S.count), h('button', { 'aria-label': 'Next car', title: 'Next (right arrow)', onclick: () => S.show(S.idx + 1), text: '›' })),
-        S.facts, S.sub,
+        S.facts, S.quip, S.sub,
         h('div', { class: 'lbl', text: 'Tune it' }),
         h('div', { class: 'field' }, h('label', { for: 'sr-coins', text: 'Coins under the base' }), S.coinsOut, S.coins),
         h('div', { class: 'row' }, h('label', { for: 'sr-wheels', class: 'lbl2', text: 'Wheels' }), S.wheels, h('label', { for: 'sr-paint', class: 'lbl2', text: 'Paint' }), S.paint),
@@ -216,6 +222,7 @@
       const dd = (dl, rows) => dl.replaceChildren(...rows.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]));
       S.title.textContent = car.name; S.count.textContent = `No. ${S.idx + 1} of ${S.sim.cars.length}`;
       S.facts.replaceChildren(...[[car.m.toFixed(0) + ' g', 'Mass'], [car.topSpeed ? Math.round(car.topSpeed) : '-', 'Best cm/s'], [car.crashes || 0, 'Crashes']].map(([b, t2]) => h('div', {}, h('b', { text: b }), h('span', { text: t2 }))));
+      S.quip.textContent = QUIPS[e.id] || '';
       S.sub.textContent = (e.livery && e.livery.tampo ? e.livery.tampo + '. ' : '') + `${w.name} wheels, ${e.base} base, ${e.tint} glass.`;
       const mph = (v) => Math.round(HW.units.scaleMph(v));
       dd(S.specs, [
@@ -236,25 +243,6 @@
       S.wheels.value = t.wheels || e.wheelCode; S.paint.value = t.paint || e.color;
     },
 
-    // drawn into a smoothed picture first: the game's own renderer has no anti-aliasing of its own
-    develop(gl, cam) {
-      const T = window.THREE, q = gl.getDrawingBufferSize(S.size || (S.size = new T.Vector2()));
-      if (!S.rt) {
-        S.rt = new T.WebGLRenderTarget(q.x, q.y, { type: T.HalfFloatType, samples: 4 });
-        S.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: S.rt.texture } },
-          vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-          fragmentShader: `uniform sampler2D t; varying vec2 v; void main() {
-            vec2 c = v - 0.5; gl_FragColor = vec4(texture2D(t, v).rgb * (1.0 - 0.75 * dot(c, c)), 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }` }));
-        S.quad.frustumCulled = false; S.flat = new T.Camera();
-      }
-      if (S.rt.width !== q.x || S.rt.height !== q.y) S.rt.setSize(q.x, q.y);
-      gl.setRenderTarget(S.rt); gl.clear(); gl.render(S.scene, cam);
-      gl.setRenderTarget(null); gl.render(S.quad, S.flat);
-    },
-
     // ---------------------------------------------------------------- per frame (sim paused)
     frame(dt) {
       const R = HW.render, cv = R.renderer.domElement;
@@ -270,7 +258,9 @@
       a.lookAt(0, 1.2, 0);
       a.setViewOffset(w, hh, -sx, sy, w, hh);
       S.card(w, hh, w / 2 + sx, hh / 2 - sy);
-      S.develop(R.renderer, a);
+      // the game's own lens and film: contact shade, a soft room behind, the same grain and grade
+      a.updateMatrixWorld();
+      R.render(dt, { scene: S.scene, camera: a, focusDist: a.position.length() - 1.5, aperture: 0.4 });
     },
   });
 })(window.HW);

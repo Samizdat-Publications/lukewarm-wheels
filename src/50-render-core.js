@@ -222,6 +222,9 @@ vec3 smoothed(){
   float lm = lu(m), a = lu(tm(vUv + vec2(-p.x, p.y))), b = lu(tm(vUv + p)), c = lu(tm(vUv - p)), e = lu(tm(vUv + vec2(p.x, -p.y)));
   float lo = min(lm, min(min(a, b), min(c, e))), hi = max(lm, max(max(a, b), max(c, e)));
   if (hi - lo < max(0.03, hi * 0.14)) return m;
+  // an edge crosses at least two corners. One alone is a glint next door, and stays next door
+  vec4 off = abs(vec4(a, b, c, e) - lm); float most = max(max(off.x, off.y), max(off.z, off.w));
+  if (off.x + off.y + off.z + off.w < most * 1.3) return m;
   vec2 d = vec2((c + e) - (a + b), (a + c) - (b + e));
   d = clamp(d / (min(abs(d.x), abs(d.y)) + max((a + b + c + e) * 0.03125, 0.0078)), -6.0, 6.0) * q;
   vec3 x = 0.5 * (tm(vUv - d * 0.1667) + tm(vUv + d * 0.1667)), y = 0.5 * x + 0.25 * (tm(vUv - d * 0.5) + tm(vUv + d * 0.5));
@@ -352,11 +355,12 @@ void main(){
           for (const t of targets) t.setSize(Math.ceil(W / t.hwK), Math.ceil(H / t.hwK));
           if (R.bloomPass) R.bloomPass.setSize(W, H);
         },
-        render(dt) {
-          const g = R.renderer, c = R.camera, k = HW.cam || {};
+        // stage: another scene to photograph with the same lens, {scene, camera, focusDist, aperture}
+        render(dt, stage) {
+          const g = R.renderer, c = stage ? stage.camera : R.camera, k = stage || HW.cam || {};
           const focus = Math.max(1, k.focusDist > 0 ? k.focusDist : k.controls ? c.position.distanceTo(k.controls.target) : 120);
           g.setRenderTarget(rtScene);
-          g.render(R.scene, c);
+          g.render(stage ? stage.scene : R.scene, c);
           if (q.dof) {
             zr.value.set(c.near, c.far);
             pxHalf.value.set(1 / rtAO.width, 1 / rtAO.height);
@@ -435,10 +439,10 @@ void main(){
       if (R.composer) { R.composer.setPixelRatio(pr); R.composer.setSize(w, h); }
     },
 
-    render(dt) {
+    render(dt, stage) {
       const t = R.finish.uniforms.time;
       t.value = (t.value + dt * 60) % 1000;
-      R.composer.render(dt);
+      R.composer.render(dt, stage);
     },
   });
 })(window.HW);
