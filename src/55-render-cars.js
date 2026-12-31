@@ -225,8 +225,9 @@
         m.visible = replay ? !!c._replayVisible : c.mode !== 'parked';
         this.blob(k++, c, m.visible);
         if (!m.visible) continue;
-        m.position.set(c.pos.x, c.pos.y, c.pos.z);
         m.quaternion.set(c.quat.x, c.quat.y, c.quat.z, c.quat.w);
+        _c.a.set(0, 1, 0).applyQuaternion(m.quaternion);
+        m.position.set(c.pos.x, c.pos.y, c.pos.z).addScaledVector(_c.a, replay ? c._replaySeat || 0 : HW.trackDynamics.seat(c));
         // wheels: on the track they roll with the car; free, they keep their spin and slow
         let w;
         if (replay) { w = ((c._replaySpin || 0) - (it.lastReplaySpin ?? c._replaySpin ?? 0)) / Math.max(dt, 1e-4); it.lastReplaySpin = c._replaySpin; it.spin = c._replaySpin || 0; }

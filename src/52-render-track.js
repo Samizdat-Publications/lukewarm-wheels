@@ -69,7 +69,7 @@
         if (i > 0) {
           const a0 = base + (i - 1) * m, b0 = base + i * m;
           for (let k = 0; k < m - 1; k++) {
-            idx.push(a0 + k, b0 + k, a0 + k + 1, a0 + k + 1, b0 + k, b0 + k + 1);
+            idx.push(a0 + k, a0 + k + 1, b0 + k, a0 + k + 1, b0 + k + 1, b0 + k);      // counter-clockwise from outside
           }
         }
       }

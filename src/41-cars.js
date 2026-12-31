@@ -216,6 +216,15 @@
       return { tau: tauBack, derail: null };
     },
 
+    // For drawing only: the pose rides one point of the track, but a car stands on two axles.
+    // Across a dip its middle hangs above the floor (2 mm in the tightest bend), over a crest it
+    // sits lower. Returns how far to raise the car along its own up.
+    seat(car) {
+      const f = car.frame, r = car.entry.wheelbaseCm / 2;
+      if (car.mode !== 'track' || !f || f.kx == null) return 0;
+      return Math.max(-0.12, Math.min(0.4, (f.kx * f.ux + f.ky * f.uy + f.kz * f.uz) * r * r / 2)) || 0;
+    },
+
     // world pose from the track coordinates (car origin = running surface, centre of wheelbase)
     pose(car, path) {
       if (car.track) path = car.track;

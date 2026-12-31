@@ -424,6 +424,7 @@
         car.pos.x = A[0] + (B[0] - A[0]) * u; car.pos.y = A[1] + (B[1] - A[1]) * u; car.pos.z = A[2] + (B[2] - A[2]) * u;
         HW.Q.slerp({ x: A[3], y: A[4], z: A[5], w: A[6] }, { x: B[3], y: B[4], z: B[5], w: B[6] }, u, car.quat);
         car._replaySpin = A[7] + (B[7] - A[7]) * u;
+        car._replaySeat = (A[9] || 0) + ((B[9] || 0) - (A[9] || 0)) * u;
       });
       sim.power.state.wheelAngle = a.foam + (b.foam - a.foam) * u;
     },
