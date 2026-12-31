@@ -130,7 +130,7 @@
     const wood = col == null ? 0xe8dccb : col, bin = col == null ? 'top' : 'chair';
     for (const s of [-1, 1]) for (const a of [0, 1]) {               // the apron: finished outside, raw inside
       const L = 2 * (a ? z : x) - 2 * r + 0.6, ry = a ? Math.PI / 2 : 0, put = (g, o, yy, c, q) => (a ? K.add(g, s * (x + o), yy, 0, c, q) : K.add(g, 0, yy, s * (z + o), c, q));
-      put(K.bev(L, dep, 1.7, 0.16, 0, rng() * 90, rng() * 90), 0, y - dep / 2, wood, { bin, ry, ao: 0.8 });
+      put(K.bev(L, dep + 0.4, 1.7, 0.16, 0, rng() * 90, rng() * 90), 0, y - dep / 2 + 0.2, wood, { bin, ry, ao: 0.8 });
       const back = a ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? Math.PI : 0), raw = K.sheet(1, 1, [L, dep], (u, v) => [(u - 0.5) * L, v * (dep - 0.22), 0]), ru = raw.attributes.uv, o0 = rng() * 90; for (let i = 0; i < 4; i++) ru.setXY(i, ru.getX(i) + o0, ru.getY(i) + s * 7 + 20); put(raw, -0.89, y - dep + 0.16, pale(), { bin: 'top', ry: back, ao: 0.72 });
       if (col != null) {                                             // where the brush lapped over the edge, and one run
         const run = 0.2 + rng() * 0.6, g = K.sheet(56, 1, [L, 1], (u, v) => [(u - 0.5) * L, v * (0.35 + 0.5 * (0.5 + 0.5 * K.noise(u * 9, s, a)) + 0.4 * (0.5 + 0.5 * K.noise(u * 34, s, a + 3)) + 1.1 * Math.exp(-Math.pow((u - run) * L / 0.35, 2))), 0]);
@@ -139,7 +139,7 @@
     }
     for (const s of [-1, 1]) for (const t of [-1, 1]) {              // glue blocks, a bead of old glue round each, a screw
       const bx = s * (x - 3.1), bz = t * (z - 3.1), ry = s * t * Math.PI / 4;
-      K.box(8.4, 2.4, 2.1, bx, y - 1.3, bz, pale(), { bin: 'top', ry, r: 0.12, g: 0, ao: 0.85 }).box(8.8, 0.3, 2.7, bx, y - 0.2, bz, 0xa8602a, { bin: 'top', ry, r: 0, ao: 0.6 });
+      K.box(8.4, 2.4, 2.1, bx, y - 1.3, bz, pale(), { bin: 'top', ry, r: 0.12, g: 0, ao: 0.85 }).box(8.1, 0.3, 2.5, bx, y - 0.2, bz, 0xa8602a, { bin: 'top', ry, r: 0, ao: 0.6 });
       K.cyl(0.46, 0.46, 0.12, bx, y - 2.53, bz, 0x8f8d88, { bin: 'top', n: 10 }).box(0.8, 0.05, 0.13, bx, y - 2.6, bz, 0x14110e, { bin: 'top', ry: ry + 0.6, r: 0 });
     }
     const stick = (w, h, r2, px, pz, ry) => { K.add(new T.PlaneGeometry(w, h).rotateX(Math.PI / 2), px, y - 0.17, pz, 0xffffff, { bin: 'top', ry, ao: 0.9 }); const q = P.uv(P.TAG, r2); K.lastUv([q[0] - 200, q[1], q[2] - 200, q[3]], 'top'); };
