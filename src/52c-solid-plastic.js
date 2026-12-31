@@ -106,7 +106,8 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
   function markAll(group) {
     group.traverse((o) => { if (o.isMesh && o.material.userData.solid && !o.geometry.userData.marked) mark(o.geometry, /Cylinder|Lathe/.test(o.geometry.type) ? 'y' : /Sphere|Torus/.test(o.geometry.type) ? 'none' : ''); });
   }
-  const box = (w, h, l, r = 0.12, seg = 3) => mark(new window.THREEX.RoundedBoxGeometry(w, h, l, seg, Math.min(r, w * 0.49, h * 0.49, l * 0.49)));
+  // a bevel under a millimetre or so is rounded by its normals alone: one step, a fifth of the triangles
+  const box = (w, h, l, r = 0.12, seg = r > 0.17 ? 3 : r > 0.13 ? 2 : 1) => mark(new window.THREEX.RoundedBoxGeometry(w, h, l, seg, Math.min(r, w * 0.49, h * 0.49, l * 0.49)));
   const drum = (r0, r1, h, bev = 0.05, seg = 24) => {        // a turned part with rounded rims, standing on its centre
     const T = window.THREE, V = (a, b) => new T.Vector2(a, b), K = 0.3, y = h / 2;
     return mark(new T.LatheGeometry([V(0.0001, -y), V(r1 - bev, -y), V(r1 - bev * K, -y + bev * K), V(r1, -y + bev), V(r0, y - bev), V(r0 - bev * K, y - bev * K), V(r0 - bev, y), V(0.0001, y)], seg), 'y');
