@@ -282,13 +282,13 @@
       if (!L || !L.bounds) return;
       geometry(L);
       const b = L.bounds, t = new T.Vector3(b.centre[0], b.centre[1] * 0.6, b.centre[2]);
-      const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); let pitch = 0.45;
+      const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); let pitch = 0.35;
       // square on, a long thin set is a ribbon across a room: look down it from one corner, low,
       // so the near end is big and the rest falls away behind it (never past the walls' side)
       const wx = b.hi[0] - b.lo[0], wz = b.hi[2] - b.lo[2], flat = Math.hypot(from.x, from.z);
       if (Math.max(wx, wz) > Math.min(wx, wz) * 1.6) {
         const a = 42 * Math.PI / 180, long = Math.cos(a) * flat, side = Math.sin(a) * flat, sx = from.x < 0 ? -1 : 1, sz = from.z < 0 ? -1 : 1;
-        from.x = sx * (wx > wz ? long : side); from.z = sz * (wx > wz ? side : long); pitch = 0.31;
+        from.x = sx * (wx > wz ? long : side); from.z = sz * (wx > wz ? side : long); pitch = 0.235;
       }
       from.y = Math.min(from.y * 0.8, flat * pitch);
       from.normalize();
@@ -306,7 +306,7 @@
         // a slide moves the near end of the set across the frame faster than the far end: allow for
         // the depth of whichever points are at the edges, or a set seen end-on never settles
         t.addScaledVector(right, ((x0 + x1) / 2 + 0.04) * tx * 1.4 / (1 / a0 + 1 / a1)).addScaledVector(up, ((y0 + y1) / 2 + 0.1) * ty * 1.4 / (1 / b0 + 1 / b1));
-        far = M.clamp(far * Math.pow(Math.max((x1 - x0) / 1.56, (y1 - y0) / 1.4), 0.5), 40, 315);
+        far = M.clamp(far * Math.pow(Math.max((x1 - x0) / 1.64, (y1 - y0) / 1.45), 0.5), 40, 315);
       }
       // the frame's centre line may pass above the floor or below it: orbit a point near the set
       // (the lens stays where the fit put it: only the point it turns about comes nearer)
@@ -596,7 +596,7 @@
         cam.position.lerpVectors(I.a, C.home.pos, u); cam.position.y = M.lerp(I.a.y, C.home.pos.y, u * u); stand(cam.position, 1.5);
         X.look.lerpVectors(I.q, C.controls.target, v); cam.up.set(0, 1, 0); cam.lookAt(X.look);
         cam.fov = fit(M.lerp(46, 38, u)); cam.near = 0.3; cam.updateProjectionMatrix();
-        focus = cam.position.distanceTo(X.look); ap = M.lerp(0.7, 0.14, u); pull = 9; hand = (1 - u) * 0.6;
+        focus = cam.position.distanceTo(X.look); ap = M.lerp(0.7, 0.52, u); pull = 9; hand = (1 - u) * 0.6;
         if (I.t >= I.dur) { C.intro = null; C.orb.p.copy(cam.position); }
       } else {
         const des = C.desired(dt, sim);
@@ -608,7 +608,12 @@
           if (C.blend) C.applyBlend(dt, null);
           const want = fit(38);
           if (!C.blend && (Math.abs(cam.fov - want) > 0.05 || cam.near !== 0.5)) { cam.fov = want; cam.near = 0.5; cam.updateProjectionMatrix(); }
-          focus = C.heroDist(cam, sim); ap = M.lerp(0.4, 0.14, M.clamp((focus - 14) / 80, 0, 1)); pull = 9;
+          // up close the lens follows a car; from across the rug it holds the set and lets the room go
+          const whole = cam.position.distanceTo(C.controls.target), wide = M.clamp((whole - 50) / 45, 0, 1);
+          // focus a third of the way in, as a photographer would: the near end of the track stays crisp
+          const b = sim.layout.bounds, p = cam.position, out = (i, v) => Math.max(b.lo[i] - v, 0, v - b.hi[i]);
+          const near = Math.hypot(out(0, p.x), out(1, p.y), out(2, p.z));
+          focus = M.lerp(C.heroDist(cam, sim), Math.min(whole, Math.max(40, near * 1.42)), wide); ap = M.lerp(0.42, 0.52, wide); pull = 9;
         } else {
           X.m.lookAt(des.pos, des.look, des.up); X.q.setFromRotationMatrix(X.m);
           const fov = fit(des.fov); let k = damp(6, dt);
