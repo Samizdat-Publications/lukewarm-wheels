@@ -26,7 +26,7 @@
     for (const x of [x0 + 1.6, xc, x0 + W - 1.6]) K.box(4.4, HH - 13, 1.8, x, HH / 2 + 3 + F, D + 0.7, 0xf6ece2, { bin: 'wood', r: 0.3 });
     K.box(W + 1, 9.4, 1.8, xc, 4.7 + F, D + 0.8, 0xe8ddd2, { bin: 'wood', r: 0.35 }).box(W + 8, 2.4, D + 6, xc, HH + 1.2, D / 2 + 3, 0xf2e8de, { bin: 'wood', r: 0.6 }).box(W + 1, 7, 1.8, xc, HH - 5.5, D + 0.8, 0xf2e8de, { bin: 'wood', r: 0.3 });
     const corn = [[0.2, 4.6, 0.8], [3, 4.6], [3.2, 4], [2.4, 2.6, 0.7], [1, 1.2, 0.7], [1, 0.5], [0, 0, 0.6]]; K.add(K.mould(corn, W + 4), x0 - 2, HH - 4, D + 1.6, 0xf2e8de, wood);
-    K.shade(W + 44, D + 46, xc, F + 0.09, D / 2 + 3).shade(26, HH + 40, x0 + W + 9, HH / 2, 0.25, { wall: true }).shade(26, HH + 40, x0 - 9, HH / 2, 0.25, { wall: true });
+    K.shade(W + 44, D + 46, xc, F + 0.09, D / 2 + 3).foot(W + 1, D + 1.6, xc, F + 0.11, D / 2 + 0.8, { soft: 9 }).shade(26, HH + 40, x0 + W + 9, HH / 2, 0.25, { wall: true }).shade(26, HH + 40, x0 - 9, HH / 2, 0.25, { wall: true });
     const heroes = { '0,0': 'robot', '0,1': 'radio', '1,0': 'globe', '1,1': 'trophy', '2,0': 'plant', '2,1': 'photo', '3,1': 'clock', '4,0': 'jar' };
     const put = (k, w, h, d, x, y, z, o = {}) => { const l = 0.66 + rng() * 0.24, col = new T.Color(l, l * (0.96 + rng() * 0.05), l * (0.88 + rng() * 0.08)); for (const g of book(K, k, w, h, d, flip)) K.add(g, x, y, z, col, Object.assign({ bin: 'spine' }, o)); };
     for (let r = 0; r < 5; r++) for (let b = 0; b < 2; b++) {
@@ -63,7 +63,7 @@
     for (const s of [-1, 1]) {
       K.box(1.8, 40, 40, cx + s * 53.1, cy, 21.5, 0xffffff, { bin: 'wood', r: 0.3 }).box(w1, 39.4, 1.8, cx + s * 26.0, cy, 40.9, 0xffffff, { bin: 'wood', r: 0.28, g: 0, u: 40 + s * 26, v: 12 });
       K.lathe([[0.3, 0], [1.4, 0.4], [1.4, 1.4], [0.7, 2.4], [0.7, 3.2]], cx + s * 3.6, cy + 1, 41.8, BRASS, { rx: Math.PI / 2, order: 'XYZ', bin: 'metal', n: 18 });
-      for (const z of [6, 37]) K.lathe([[0.9, 0], [1.1, 0.2], [2.1, 10], [2.3, 12.5]], cx + s * 46, F, z, 0xb09a86, { bin: 'wood', n: 14, rz: s * 0.09 });
+      for (const z of [6, 37]) K.lathe([[0.9, 0], [1.1, 0.2], [2.1, 10], [2.3, 12.5]], cx + s * 46, F, z, 0xb09a86, { bin: 'wood', n: 14, rz: s * 0.09 }).foot(1.7, 1.7, cx + s * 46, F + 0.11, z, { soft: 5 });
     }
     K.box(106, 40, 1, cx, cy, 39.2, 0x060302, { r: 0, bin: 'matte', ao: 0.2 }).shade(142, 78, cx, F + 0.08, 24).shade(100, 34, cx, F + 0.1, 22).shade(150, 30, cx, 13, 0.4, { wall: true });
     const top = cy + 21.9; hero3(K, 'radio', cx - 30, top, 24, 1.3, flip); hero3(K, 'plant', cx + 38, top, 22, 1.5, flip); hero3(K, 'photo', cx + 9, top, 18, 1.15, flip);
@@ -74,7 +74,7 @@
     K.lathe([[14.5, 0], [14.8, 0.6], [14.2, 1.5], [9, 2.4], [3, 3.4], [1.9, 5], [1.2, 8], [1.15, 60], [1.7, 61], [1.7, 63], [1.15, 64], [1.05, 140], [2.2, 141], [2.2, 146], [0.7, 148]], 26, F, 36, BRASS, { bin: 'metal', n: 28 });
     { const n = 60, g = K.sheet(n * 2, 6, [150, 28], (u, t) => { const a = -u * 6.28318, r = (15 + 9.5 * (1 - t)) * (1 + 0.016 * Math.sin(a * n)); return [Math.cos(a) * r, t * 28, Math.sin(a) * r]; }); K.add(g, 26, 144, 36, 0xffffff, { bin: 'glow' }); }
     for (const [r, y] of [[24.6, 144], [15.1, 172]]) K.add(new T.TorusGeometry(r, 0.45, 6, 48), 26, y, 36, 0xa58c5c, { rx: Math.PI / 2, bin: 'cloth' });
-    K.limb([[26, F + 0.8, 22, 0.35], [34, F + 0.5, 14, 0.35], [46, F + 0.5, 12, 0.35], [49, F + 0.6, 5, 0.35]], 0x5b4a34, { bin: 'gloss', sides: 6 }).shade(50, 50, 26, F + 0.1, 36);
+    K.limb([[26, F + 0.8, 22, 0.35], [34, F + 0.5, 14, 0.35], [46, F + 0.5, 12, 0.35], [49, F + 0.6, 5, 0.35]], 0x5b4a34, { bin: 'gloss', sides: 6 }).shade(50, 50, 26, F + 0.1, 36).foot(29, 0, 26, F + 0.12, 36, { round: true });
   };
 
   // Three seats of old brown leather, built facing +z and turned to stand on the side wall.
@@ -85,6 +85,9 @@
     const welt = (g, f, e, x, y, z, o, col = hide) => { const pts = [], m = 8; for (const [i, s] of [[0, 1], [1, 1], [0, -1], [1, -1]]) for (let k = 0; k < m; k++) { const t = (k / m * 2 - 1) * 0.985 * s, p = g.userData.at(f, e, i ? -t : s, i ? s : t); pts.push([p[0], p[1], p[2], 0.42]); } K.limb(pts, col, Object.assign({ closed: true, steps: 64, sides: 5, bin: 'leather', at: [x, y, z] }, o)); };
     // carcass: base, back, and the dark between everything
     const base = K.cushion(sl - 6, 21, 84, 3, 5, (p) => 0.25 * N(p[0] * 0.09, p[1] * 0.2, 3), [-2, -3]); K.occ(base, (x, y, z, nx, ny) => 0.3 + 0.7 * sm(-11, 1, y) * (ny > 0.5 ? 0.12 : 1)); K.add(base, 0, 19, 44, hide, L);
+    // two seams down the front of it, and brass nails along the bottom edge, one or two gone
+    for (const a of [-0.335, 0.335]) K.limb([-0.96, -0.5, 0, 0.5, 0.96].map((b) => { const p = base.userData.at(2, 1, a + 0.002 * Math.sin(b * 5), b); return [p[0], p[1], p[2] + 0.05, 0.34]; }), hide, { bin: 'leather', at: [0, 19, 44], steps: 8, sides: 6 });
+    for (let i = 0, n = 46; i < n; i++) { if (i === 11 || i === 33) continue; const p = base.userData.at(2, 1, (i + 0.5) / n * 1.9 - 0.95 + 0.002 * N(i * 3.1, 1, 2), -0.80 + 0.012 * N(i * 1.7, 4, 1)); K.lathe([[0.62, 0], [0.42, 0.3], [0, 0.42]], p[0], 19 + p[1], 44 + p[2] - 0.05, 0x9a7638, { bin: 'metal', n: 7, rx: Math.PI / 2 }); }
     K.box(inner + 2, 14, 58, 0, 34, 42, dk, { r: 0, bin: 'matte', ao: 0.15 });
     const back = K.cushion(sl - 14, 74, 22, 9, 4.5, (p, n) => 0.5 * N(p[0] * 0.05, p[1] * 0.08, 5) + 0.7 * n[1], [-2, -3]); K.occ(back, (x, y, z, nx, ny, nz) => (nz > 0.4 ? sm(12, 34, y) * 0.8 + 0.2 : 1) * (0.4 + 0.6 * sm(-37, 10, y))); K.add(back, 0, 46, 15, hide, { bin: 'leather', rx: -0.07 });
     for (const s of [-1, 1]) {
@@ -93,7 +96,7 @@
       K.occ(up, (a, y, z, nx) => (nx * s < -0.3 ? 0.35 : 1) * (0.35 + 0.65 * sm(-24, 4, y))); K.add(up, x, 32, 45, hide, L);
       const roll = K.cushion(arm + 1, 18, 88, 8.9, 2.9, (p, n, e) => 0.35 * N(p[0] * 0.1, p[2] * 0.09, 2 + s) + 0.30 * N(p[0] * 0.5, p[2] * 0.22, 7) * sm(9, 0, Math.abs(Math.abs(p[2]) - 34)) + 0.55 * Math.max(0, n[1]), [-3]);
       K.occ(roll, (a, y, z, nx, ny) => 0.45 + 0.55 * sm(-0.7, 0.25, ny)); K.add(roll, x, 58, 45, seat, L); welt(roll, 2, 1, x, 58, 45, {});
-      K.add(K.bev(7, 8, 7, 0.8, 1), s * (sl / 2 - 10), 4, 80, 0x8f7c6c, { bin: 'wood' }).add(K.bev(7, 8, 7, 0.8, 1), s * (sl / 2 - 10), 4, 9, 0x8f7c6c, { bin: 'wood' });
+      K.add(K.bev(7, 8, 7, 0.8, 1), s * (sl / 2 - 10), 4, 80, 0x8f7c6c, { bin: 'wood' }).add(K.bev(7, 8, 7, 0.8, 1), s * (sl / 2 - 10), 4, 9, 0x8f7c6c, { bin: 'wood' }).foot(7, 7, s * (sl / 2 - 10), 0.13, 80).foot(7, 7, s * (sl / 2 - 10), 0.13, 9);
     }
     for (let k = 0; k < 3; k++) {
       const x = (k - 1) * (inner / 3), sag = [1.8, 3.4, 2.4][k], off = [2, -4, 5][k], w2 = cw / 2;

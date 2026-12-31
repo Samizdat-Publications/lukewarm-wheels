@@ -230,6 +230,17 @@
       // soft shade laid on a floor or (rx: 0) stood against a wall
       shade(w, d, x, y, z, o = {}) { const g = new T.PlaneGeometry(w, d); if (!o.wall) g.rotateX(-Math.PI / 2); return K.add(g, x, y, z, 0x000000, Object.assign({ bin: 'shade' }, o)); },
 
+      // a foot standing on a floor: a hard dark line hugging w by d (round: across), and a wide soft one
+      foot(w, d, x, y, z, o = {}) {
+        for (const [c, a, up] of [[o.soft || 7, 0.85, 0], [2.4, 1, 0.01], [1.1, 1, 0.02]]) {
+          if (o.round) { const g = sheet(28, 1, [1, 1], (u, v) => { const r = w / 2 + (v < 0.5 ? c : -0.3), a2 = u * 6.28319; return [Math.cos(a2) * r, 0, -Math.sin(a2) * r]; }), t = g.attributes.uv, N = g.attributes.normal; for (let i = 0; i < t.count; i++) { t.setXY(i, 0.5, i & 1 ? 0.5 : 0); N.setXYZ(i, 0, 1, 0); } K.add(g, x, y + up, z, 0x000000, { bin: 'shade', ao: a }); continue; }
+          const cut = (h, i) => [-h - c, -h + 0.25, h - 0.25, h + c][i], g = sheet(3, 3, [1, 1], (u, v) => [cut(w / 2, Math.min(3, Math.floor(u * 3 + 0.01))), 0, -cut(d / 2, Math.min(3, Math.floor(v * 3 + 0.01)))]), t = g.attributes.uv, N = g.attributes.normal;
+          for (let i = 0; i < 16; i++) { t.setXY(i, [0, 0.5, 0.5, 1][i >> 2], [0, 0.5, 0.5, 1][i & 3]); N.setXYZ(i, 0, 1, 0); }
+          K.add(g, x, y + up, z, 0x000000, { bin: 'shade', ao: a, ry: o.ry });
+        }
+        return K;
+      },
+
       // Bake the shade under everything added since at(): how close each spot of floor is to the
       // object above it, twice (a hard dark line where they touch, a wide soft one), into a tile
       // of a shared atlas. y = the height the decal lies at.
