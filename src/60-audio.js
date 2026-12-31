@@ -528,6 +528,9 @@
     set(N.master.gain, masterGain(), 0.05);
     queueBanks(); decodeAssets();
     document.addEventListener('visibilitychange', onVis);
+    // the press that started it may not have counted as one (Escape on the title does not), and a
+    // phone call takes the sound away: any later press gives it back
+    for (const t of ['pointerup', 'keydown']) addEventListener(t, () => { if (ctx && enabled && !document.hidden && ctx.state !== 'running') quiet(ctx.resume()); }, true);
     return true;
   }
   function onVis() {

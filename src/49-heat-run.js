@@ -19,7 +19,7 @@
     crissCross: [6000, 20000, 35000],
     dropJump: [4000, 12000, 24000],
     loopLeap: [6000, 20000, 45000],
-    kitchenGP: [3000, 7000, 13000],
+    kitchenGP: [4000, 7000, 13000],            // three cars left alone make 3240 there, and 4300 if anyone banks
     other: [4000, 12000, 25000],               // Track Builder tracks: a guess, not measured
   };
   const SECS = 90, BEATS = 3, BEAT = 0.8, MINCARS = 2, TOPUP = 3;
