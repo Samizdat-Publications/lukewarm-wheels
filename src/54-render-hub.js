@@ -114,32 +114,21 @@
     return s;
   }
 
-  // the lid sticker: die-cut cream border, flame swoosh, halftone, the small print toys carry
+  // the lid sticker: cream stock, a navy window for the logo so it holds up from across the room,
+  // the set's name in the strip below, and the small print toys carry. Printed flat, then scuffed.
   function logoCanvas() {
     const c = HW.tex.canvas(1024, 512), x = c.getContext('2d');
     const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
-    x.fillStyle = '#fff3da'; rr(4, 4, 1016, 504, 54); x.fill();
-    x.save(); rr(22, 22, 980, 468, 42); x.clip();
-    const bg = x.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0, '#142a78'); bg.addColorStop(1, '#0b1747'); x.fillStyle = bg; x.fillRect(0, 0, 1024, 512);
-    x.fillStyle = 'rgba(90,140,255,.22)';
-    for (let i = 0; i < 52; i++) for (let j = 0; j < 12; j++) { const r = 7 * (1 - j / 12); x.beginPath(); x.arc(i * 20 + (j % 2) * 10, 30 + j * 18, r, 0, 6.3); x.fill(); }
-    const flame = (dy, cols, k) => {
-      const g = x.createLinearGradient(40, 0, 960, 0); cols.forEach((q, i) => g.addColorStop(i / (cols.length - 1), q)); x.fillStyle = g;
-      x.beginPath(); x.moveTo(30, 372 + dy); x.bezierCurveTo(170, 130 * k + dy, 560, 40 * k + dy, 1010, 74 + dy);
-      x.bezierCurveTo(800, 110 + dy, 700, 140 + dy, 650, 176 + dy); x.bezierCurveTo(800, 150 + dy, 900, 172 + dy, 990, 210 + dy);
-      x.bezierCurveTo(760, 240 + dy, 520, 330 + dy, 420, 420 + dy); x.bezierCurveTo(290, 380 + dy, 160, 390 + dy, 30, 372 + dy); x.fill();
-    };
-    flame(0, ['#ffca28', '#ff6a00', '#e0180c'], 1); flame(26, ['#fff2a0', '#ffc21a', '#ff8a10'], 1.35);
-    x.save(); x.translate(512, 288); x.transform(1, 0, -0.2, 1, 0, 0);
-    x.font = '900 96px "Racing Sans One", "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-    x.lineWidth = 30; x.strokeStyle = '#0a1238'; x.strokeText('LUKEWARM WHEELS', 0, 6, 860);
-    x.lineWidth = 12; x.strokeStyle = '#d8170e'; x.strokeText('LUKEWARM WHEELS', 0, 0, 860);
-    x.fillStyle = '#fffaf0'; x.fillText('LUKEWARM WHEELS', 0, 0, 860); x.restore();
-    x.font = '700 50px "Barlow Condensed", "Arial Narrow", sans-serif'; x.fillStyle = '#ffd84a'; x.textAlign = 'center';
-    x.fillText('CRISS CROSS CALAMITY', 512, 420);
-    x.font = '600 21px "Barlow Condensed", "Arial Narrow", sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)';
-    x.fillText('MOTORIZED BOOSTER SET   4 x D BATTERIES   AGES 5+   MAY CONTAIN COLLISIONS', 512, 464);
+    x.fillStyle = '#fff4dc'; rr(4, 4, 1016, 504, 54); x.fill();
+    x.save(); rr(20, 20, 984, 362, [40, 40, 10, 10]); x.clip();
+    x.fillStyle = '#14203f'; x.fillRect(0, 0, 1024, 512); x.fillStyle = '#22345f';
+    for (let i = 0; i < 54; i++) for (let j = 0; j < 15; j++) { x.beginPath(); x.arc(i * 19 + (j % 2) * 9.5 + 8, 30 + j * 26, 1 + 6.5 * j / 14, 0, 6.3); x.fill(); }
+    HW.logo.draw(x, 143, 27, 738);
+    x.restore(); x.save();
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#14203f';
+    x.font = '800 78px "Barlow Condensed", "Arial Narrow", sans-serif'; x.fillText('CRISS CROSS CALAMITY', 512, 453, 920);
+    x.font = '700 24px "Barlow Condensed", "Arial Narrow", sans-serif';
+    x.fillText('MOTORIZED BOOSTER SET   4 x D BATTERIES   AGES 5+   MAY CONTAIN COLLISIONS', 512, 486, 880);
     x.restore();
     const r = HW.rng(9); x.strokeStyle = 'rgba(255,255,255,.35)';
     for (let i = 0; i < 26; i++) { x.lineWidth = 0.6 + r(); const a = r() * 1000, b = r() * 500; x.beginPath(); x.moveTo(a, b); x.lineTo(a + 60 * r() - 30, b + 40 * r() - 20); x.stroke(); }

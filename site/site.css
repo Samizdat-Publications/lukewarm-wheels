@@ -38,8 +38,7 @@ code { font: 500 .86em ui-monospace, 'Cascadia Mono', Consolas, monospace; color
               linear-gradient(0deg, rgba(10,18,48,1) 0%, rgba(10,18,48,.4) 18%, rgba(10,18,48,0) 40%); }
 .bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 18px var(--gut); background: linear-gradient(180deg, rgba(7,9,22,.7), rgba(7,9,22,0)); }
-.mark { font: 400 26px/1 var(--display); color: var(--orange); text-decoration: none; transform: skewX(-8deg); white-space: nowrap; }
-.mark span { color: var(--flame); }
+.mark { display: flex; align-items: center; gap: 10px; margin: -8px 0; font: 700 21px/1 var(--label); letter-spacing: .02em; color: #fff4dc; text-decoration: none; white-space: nowrap; }
 .bar-links { display: flex; align-items: center; gap: 22px; }
 .bar-links a { font: 700 14px var(--label); letter-spacing: .12em; text-transform: uppercase; color: rgba(244,241,232,.86); text-decoration: none; }
 .bar-links a:hover { color: #fff; }
@@ -47,9 +46,9 @@ code { font: 500 .86em ui-monospace, 'Cascadia Mono', Consolas, monospace; color
 .bar-links .bar-play:hover { background: #ff8c3a; color: #1d0a00; }
 .hero-copy { position: relative; z-index: 1; max-width: calc(620px + 2 * var(--gut)); padding: 0 var(--gut) clamp(40px, 9vh, 96px); }
 .kicker { margin: 0; font: 700 14px var(--label); letter-spacing: .3em; text-transform: uppercase; color: var(--flame); }
-.logo { margin: 10px 0 0; font: 400 clamp(64px, 10vw, 136px)/.84 var(--display); color: var(--orange); transform: skewX(-8deg); transform-origin: left bottom;
-  text-shadow: 0 5px 0 #6b2000, 0 0 60px rgba(255,106,19,.35); }
-.logo span { display: block; color: var(--flame); padding-left: .45em; }
+/* drawn by tools/logo/build.py */
+.logo { margin: 34px 0 0 -8px; width: min(100%, 560px); transform: rotate(-3deg); transform-origin: 20% 60%; filter: drop-shadow(0 16px 20px rgba(0,0,0,.45)); }
+.logo img { width: 100%; height: auto; }
 .pitch { margin: 26px 0 0; max-width: 32em; font-size: clamp(17px, 1.6vw, 20px); color: rgba(244,241,232,.94); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; font: 700 16px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: transform .12s, background .15s; }
