@@ -1,6 +1,6 @@
 # HANDOFF - live project state
 
-_Last updated: 2026-12-31 by Opus 5.6 (the "golden hour" rebuild, see the next block). Update this
+_Last updated: 2026-12-31 by Claude (the "golden hour" rebuild, see the next block). Update this
 block whenever you stop._
 
 ## Golden hour rebuild 2026-12-31 (read this first)
