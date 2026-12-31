@@ -13,7 +13,7 @@
     vec3 hump(vec3 N, float h){ return hump(N, vec2(dFdx(h), dFdy(h))); }`;
   // how open to the room, and to the low sun, a point inside the bookcase is
   const SHELF = `
-    uniform vec4 uCase, uLamp; uniform vec2 uRoom; uniform vec3 uLo, uHi, uSun;
+    uniform vec4 uCase, uLamp, uRoom, uPane; uniform vec3 uLo, uHi, uSun;
     void shelf(vec3 p, inout float ak, inout float sk){
       if (p.x < uCase.x || p.x > uCase.y || p.z > uCase.z - 0.1 || p.y > uCase.w || p.y < 10.0) return;
       float d = uCase.z - p.z, y = p.y - 10.1, b = max(0.0, y - floor(y / 35.5) * 35.5), t = max(0.0, 33.3 - b), hw = (uCase.y - uCase.x) * 0.5;
@@ -27,18 +27,27 @@
       if (all(greaterThan(p, uLo - 0.4)) && all(lessThan(p, uHi + 0.4))) return;
       vec3 a = (uLo - p) / uSun, b = (uHi - p) / uSun, lo = min(a, b), hi = max(a, b);
       sk *= 1.0 - smoothstep(0.0, 9.0, min(hi.x, min(hi.y, hi.z)) - max(max(lo.x, lo.y), max(lo.z, 0.0)));
-      // close under the window the wall below the sill keeps the sun off
-      sk *= smoothstep(84.0, 94.0, p.y + abs(p.x - uRoom.y) / abs(uSun.x) * uSun.y);
+      // the sun comes in at the window and nowhere else: not through the wall under the sill, nor
+      // onto the backs and undersides of what stands below it, nor through the south wall
+      float dw = abs(p.x - uRoom.y);
+      sk *= (dw < 82.0 ? smoothstep(87.5, 89.8, p.y) : smoothstep(84.0, 94.0, p.y + dw / abs(uSun.x) * uSun.y)) * smoothstep(3.0, 26.0, uRoom.z - p.z);
+    }
+    // how much of the window a mirror at p, looking along r, would really see: near that wall the
+    // photographed room it reflects is much too far away
+    float glint(vec3 p, vec3 r){
+      float s = p.x - uRoom.y; if (r.x * s >= 0.0) return 1.0;
+      vec2 h = abs(p.zy + r.zy * abs(s) / max(abs(r.x), 1e-3) - uPane.yz);
+      return mix(mix(0.10, 0.55, (1.0 - smoothstep(48.0, 92.0, h.x)) * (1.0 - smoothstep(44.0, 82.0, h.y))), 1.0, smoothstep(70.0, 230.0, abs(s)));
     }`;
 
   // Wrap a standard or physical material: p.color, p.rough, p.metal, p.normal, p.coat, p.glow are
   // GLSL run at the matching point; they see vP and vN0 (the part's own frame), vSt (uv, cm), bake
   // (baked shade), edge (0 flat, 1 on a bevel), wr (scratch along u, scratches, prints, dust), and
   // may lower openK (sky light) or sunK (sun light). far: 1 where a bevel is thinner than a pixel.
-  const shared = { uCase: { value: null }, uLamp: { value: null }, uRoom: { value: null }, uLo: { value: null }, uHi: { value: null }, uSun: { value: null } };
+  const shared = { uCase: { value: null }, uLamp: { value: null }, uRoom: { value: null }, uPane: { value: null }, uLo: { value: null }, uHi: { value: null }, uSun: { value: null } };
   function dress(m, key, p) {
     const T = window.THREE;
-    if (!shared.uCase.value) { shared.uCase.value = new T.Vector4(); shared.uLamp.value = new T.Vector4(); shared.uRoom.value = new T.Vector2(1, 1); for (const k of ['uLo', 'uHi', 'uSun']) shared[k].value = new T.Vector3(1, 1, 1); }
+    if (!shared.uCase.value) { shared.uCase.value = new T.Vector4(); shared.uLamp.value = new T.Vector4(); shared.uRoom.value = new T.Vector4(1, 1, 1, 1); shared.uPane.value = new T.Vector4(); for (const k of ['uLo', 'uHi', 'uSun']) shared[k].value = new T.Vector3(1, 1, 1); }
     m.vertexColors = p.plain ? false : true;
     m.customProgramCacheKey = () => 'room-' + key;
     m.userData.tex = Object.fromEntries(Object.entries(p.uniforms || {}).map((e) => [e[0], e[1].value]));
@@ -63,11 +72,13 @@
           #endif`)
         .replace('#include <lights_fragment_begin>', lights)
         .replace('#include <aomap_fragment>', `
-          float ak = bake * openK;
-          reflectedLight.indirectDiffuse *= pow(vec3(ak), vec3(0.92, 1.0, 1.07)); reflectedLight.indirectSpecular *= ak * ak * (1.0 - 0.7 * edge * far);
-          reflectedLight.directDiffuse *= mix(0.45, 1.0, smoothstep(0.1, 0.7, bake)); reflectedLight.directSpecular *= smoothstep(0.1, 0.7, bake) * (1.0 - 0.85 * edge * far);
+          float ak = bake * openK, gl = 1.0;
+          ${p.inRoom ? 'gl = glint(vP, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix) * vec3(uRoom.x, 1.0, uRoom.w));' : ''}
+          gl *= mix(1.0, smoothstep(0.03, 0.2, dot(nonPerturbedNormal, geometryViewDir)), far);   // a sliver seen edge on is no mirror
+          reflectedLight.indirectDiffuse *= pow(vec3(ak), vec3(0.92, 1.0, 1.07)); reflectedLight.indirectSpecular *= ak * ak * gl * (1.0 - 0.85 * edge * far);
+          reflectedLight.directDiffuse *= mix(0.45, 1.0, smoothstep(0.1, 0.7, bake)); reflectedLight.directSpecular *= smoothstep(0.1, 0.7, bake) * gl * (1.0 - 0.85 * edge * far);
           #ifdef USE_CLEARCOAT
-            clearcoatSpecularIndirect *= ak * ak; clearcoatSpecularDirect *= smoothstep(0.1, 0.7, bake);
+            clearcoatSpecularIndirect *= ak * ak * gl; clearcoatSpecularDirect *= smoothstep(0.1, 0.7, bake) * gl;
           #endif
           ${p.inRoom ? `vec3 lv = uLamp.xyz - vP; float l2 = dot(lv, lv); lv /= sqrt(l2);
           reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * vec3(1.0, 0.60, 0.27) * uLamp.w * openK * mix(0.4, 1.0, bake) * max(0.0, dot(lv, vN0) * 0.8 + 0.2) * (0.3 + 0.7 * smoothstep(0.35, 0.9, abs(lv.y))) * 900.0 / (l2 + 500.0);` : ''}`);
@@ -123,13 +134,14 @@
   HW.surf = {
     dress, NOISE, shared, once, tune,
     // placed once by the room: the bookcase (x0, x1, depth, height), the lamp (xyz, strength), which
-    // way the room is mirrored, the box that throws a shadow on the north wall, and the window's wall
-    place(kase, lamp, sx, sz, lo, hi, wallX) { dress(std({}), 'none', {}); shared.uCase.value.set(...kase); shared.uLamp.value.set(...lamp); shared.uRoom.value.set(sx, wallX); shared.uLo.value.set(...lo); shared.uHi.value.set(...hi); shared.uSun.value.set(-95 * sx, 150, 70 * sz).normalize(); },
+    // way the room is mirrored, the box that throws a shadow on the north wall, the window's wall and
+    // the south one, and the middle of the glass (x, z, y, 1)
+    place(kase, lamp, sx, sz, lo, hi, wallX, wallZ, pane) { dress(std({}), 'none', {}); shared.uCase.value.set(...kase); shared.uLamp.value.set(...lamp); shared.uRoom.value.set(sx, wallX, wallZ, sz); shared.uPane.value.set(...pane); shared.uLo.value.set(...lo); shared.uHi.value.set(...hi); shared.uSun.value.set(-95 * sx, 150, 70 * sz).normalize(); },
 
-    wood: () => wood('walnut', 'walnut', [40, 20], true, { gain: 1.0, coat: 0.6, worn: 0.75 }),
+    wood: () => wood('walnut', 'walnut', [40, 20], true, { gain: 1.0, coat: 0.42, worn: 0.75 }),
     oak: () => wood('oak-room', 'oak', [91.5, 22.9], true, { gain: 0.95, coat: 0.45, worn: 0.4 }),
     beech: () => wood('beech-toy', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.22, worn: 0.2 }),
-    table: () => wood('oak-table', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.38, worn: 0.45 }),
+    table: () => wood('oak-table', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.26, worn: 0.45 }),
 
     // full-grain leather with twenty years of sitting on it
     leather: () => dress(phys({ roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.42, specularIntensity: 0.7 }), 'leather', {
@@ -150,14 +162,14 @@
 
     // wool and cotton: a photographed twill, dyed by the vertex colour
     cloth: () => dress(std({ roughness: 1, side: window.THREE.DoubleSide, envMapIntensity: 0.8 }), 'cloth', {
-      inRoom: true, uniforms: { uWeave: { value: scan('wool', 512) }, uPane: { value: HW.surf.pane } }, pars: 'uniform sampler2D uWeave; uniform vec4 uPane; float wv;',
+      inRoom: true, uniforms: { uWeave: { value: scan('wool', 512) } }, pars: 'uniform sampler2D uWeave; float wv;',
       color: `wv = texture2D(uWeave, vSt / 14.0).r; diffuseColor.rgb *= (0.55 + 0.95 * wv) * (0.88 + 0.24 * sN(vSt * 0.05));
-        diffuseColor.rgb *= mix(vec3(0.45), vec3(1.0), smoothstep(0.05, 0.8, bake));`,
+        diffuseColor.rgb *= mix(vec3(0.45), vec3(1.0), smoothstep(0.05, 0.8, bake)); if (abs(vP.x - uPane.x) < 27.0) sunK = 0.0;`,
       normal: 'vec2 cu = vSt / 14.0, cx = dFdx(cu), cy = dFdy(cu); normal = hump(normal, (vec2(texture2D(uWeave, cu + cx).r, texture2D(uWeave, cu + cy).r) - wv) * 0.05);',
       // a curtain in front of the glass lets the evening through, less where the pleat is edge on
-      glow: `if (uPane.w > 0.0 && abs(vP.x - uPane.x) < 16.0) {
-          vec2 q = (vP.zy - uPane.yz) / vec2(65.0, 59.0); float in1 = (1.0 - smoothstep(0.86, 1.12, abs(q.x))) * (1.0 - smoothstep(0.9, 1.06, abs(q.y)));
-          totalEmissiveRadiance += diffuseColor.rgb * (0.25 + vec3(1.0, 0.72, 0.45) * 5.4 * in1 * (0.25 + 0.75 * pow(aN.x, 2.0))) * uPane.w * (0.7 + 0.6 * wv);
+      glow: `if (uPane.w > 0.0 && abs(vP.x - uPane.x) < 27.0) {
+          vec2 q = (vP.zy - uPane.yz) / vec2(65.0, 59.0); float in1 = (1.0 - smoothstep(0.70, 1.55, abs(q.x))) * (1.0 - smoothstep(0.75, 1.15, abs(q.y)));
+          totalEmissiveRadiance += diffuseColor.rgb * (0.22 * step(abs(q.x), 1.7) + vec3(1.0, 0.72, 0.45) * 2.3 * in1 * (0.22 + 0.78 * aN.x * aN.x)) * uPane.w * (0.7 + 0.6 * wv);
         }`,
     }),
 
