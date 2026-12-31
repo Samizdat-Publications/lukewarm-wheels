@@ -25,48 +25,38 @@
     lock: 4,           // s the cut-out holds
     pay: 1.5,          // what HW.heat.push says while it is held
   };
-  const SAY = ['MOTOR: FINE', 'MOTOR: WARM', 'MOTOR: HOT', 'MOTOR: NO'];
+  const SAY = ['MOTOR: FINE', 'MOTOR: WARM', 'MOTOR: HOT', 'CUT-OUT'];
   const h = (tag, cls, ...kids) => { const el = document.createElement(tag); if (cls) el.className = cls; el.append(...kids); return el; };
 
   const css = `
-  #ui #od { position: absolute; left: 0; right: 0; bottom: calc(100% + 7px); height: 58px; box-sizing: border-box; margin: 0; padding: 0 13px 5px 11px; border: 0; border-radius: var(--r);
-    display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; column-gap: 15px; align-items: center; text-align: left; color: var(--ink); background: var(--card); cursor: pointer;
-    box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4px rgba(20,32,63,.28), 0 1px 0 #a8946b, 0 5px 14px rgba(35,16,4,.30);
+  /* first thing in the power card: a small heading (the motor's mood, the key), then the cell */
+  #ui #od { position: relative; order: -1; width: 118px; margin: 0; padding: 0; border: 0; border-radius: 5px; display: block; text-align: left; color: var(--ink); background: none; cursor: pointer;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  #ui #od:hover { background: var(--card); } #ui #od:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  /* the meters' drawer opens above this card, and not because this card was touched */
-  #ui.od-on #power .more { bottom: calc(100% + 72px); }
+  #ui #od:hover { background: none; } #ui #od:active { transform: none; } #ui #od:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; box-shadow: none; }
+  /* the meters' drawer opens above this card, and not because the battery was touched */
   #ui.od-on #power:has(#od:hover) .more, #ui.od-on #power:has(#od:focus-visible) .more { visibility: hidden; opacity: 0; }
-  /* a D cell on its side: steel, red wrapper, copper shoulder, and a nub */
-  #od .od-cell { position: relative; height: 36px; margin-right: 7px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; color: #fff6e2;
-    background: linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(255,255,255,.12) 26%, transparent 48%, rgba(20,8,4,.34) 100%), linear-gradient(90deg, #b9bcc4 0 8px, #14203f 8px 10px, #d8222b 10px calc(100% - 19px), #14203f calc(100% - 19px) calc(100% - 17px), #e0994a calc(100% - 17px));
-    box-shadow: 0 4px 0 var(--ink); transition: transform .07s, box-shadow .07s, filter .3s; }
-  #od .od-cell::after { content: ''; position: absolute; left: 100%; top: 9px; width: 6px; height: 14px; background: linear-gradient(180deg, #fff, #9a9ca4); border: 2px solid var(--ink); border-left: 0; border-radius: 0 3px 3px 0; box-shadow: 0 4px 0 var(--ink); }
-  #od .od-cell b { font: 400 19px/1 var(--display); letter-spacing: .05em; margin-right: 8px; text-shadow: 0 1px 0 #6d0a10; }
-  #od .od-w { display: block; font: 700 13px/1 var(--label); letter-spacing: .05em; white-space: nowrap; margin-bottom: 5px; }
-  #od .od-t { display: block; position: relative; height: 11px; border: 1.5px solid var(--ink); border-radius: 2px; background: #fffaf0; overflow: hidden; }
-  #od .od-t i { position: absolute; inset: 0; background: linear-gradient(90deg, #5f93b0 0, #ffc93c 38%, #ff6a13 70%, #c4141c 92%); clip-path: inset(0 calc(100% - var(--h, 0%)) 0 0); }
-  #od .od-t::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), rgba(20,32,63,.55) calc(12.5% - 1px) 12.5%); }
-  #od .od-k { font: 700 12px/1 var(--label); letter-spacing: .07em; padding: 5px 7px; border-radius: 4px; background: var(--ink); color: #fff6e2; box-shadow: 0 2px 0 rgba(20,32,63,.35); }
-  #od .od-msg { display: none; font: 700 13px/1.18 var(--label); letter-spacing: .035em; }
-  #od.on .od-cell { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); filter: brightness(1.12) saturate(1.1); } #od.on .od-cell::after { box-shadow: 0 1px 0 var(--ink); }
-  #od.on .od-k { background: var(--red); transform: translateY(1px); box-shadow: none; }
-  #od.hot .od-w { color: #a90f17; } #od.hot .od-t { border-color: var(--red); } #od.hot.on { animation: odShiver .12s linear infinite; }
-  #ui #od.trip { cursor: not-allowed; background: var(--flame); box-shadow: inset 0 0 0 3px var(--flame), inset 0 0 0 4px var(--ink), 0 1px 0 #a8946b, 0 5px 14px rgba(35,16,4,.30); }
-  #od.trip .od-cell { filter: grayscale(.9) brightness(.82); transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-  #od.trip .od-m, #od.trip .od-k { display: none; } #od.trip .od-msg { display: block; grid-column: 2 / 4; }
-  #od .od-msg span { display: block; }
+  #od .od-m { display: flex; align-items: center; justify-content: space-between; height: 15px; margin-bottom: 5px; }
+  #od .od-w { font: 700 12px/1 var(--label); letter-spacing: .04em; white-space: nowrap; }
+  #od .od-k { font: 700 12px/1 var(--label); letter-spacing: .02em; padding: 1px 4px; border: 1px solid currentColor; border-radius: 3px; opacity: .8; }
+  /* a D cell on its side: steel, red wrapper, copper shoulder, and a nub. The wrapper glows from
+     the left as the motor heats: that is the meter. */
+  #od .od-cell { position: relative; height: 36px; box-sizing: border-box; margin-right: 7px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; color: #fff6e2;
+    background: linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(255,255,255,.12) 26%, transparent 48%, rgba(20,8,4,.34) 100%), linear-gradient(90deg, #b9bcc4 0 8px, #14203f 8px 10px, #c41b24 10px calc(100% - 19px), #14203f calc(100% - 19px) calc(100% - 17px), #e0994a calc(100% - 17px));
+    box-shadow: 0 3px 0 var(--ink); transition: transform .07s, box-shadow .07s, filter .3s; }
+  #od .od-cell::after { content: ''; position: absolute; left: 100%; top: 8px; width: 6px; height: 14px; background: linear-gradient(180deg, #fff, #9a9ca4); border: 2px solid var(--ink); border-left: 0; border-radius: 0 3px 3px 0; box-shadow: 0 3px 0 var(--ink); }
+  #od .od-cell b { position: relative; font: 400 19px/1 var(--display); letter-spacing: .05em; margin-right: 8px; text-shadow: 0 1px 0 #6d0a10, 0 0 3px #6d0a10; }
+  #od .od-t { position: absolute; left: 10px; right: 19px; top: 0; bottom: 0; overflow: hidden; }
+  #od .od-t i { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.45), transparent 45%, rgba(20,8,4,.25)), linear-gradient(90deg, #ff6a13, #ffb52e); clip-path: inset(0 calc(100% - var(--h, 0%)) 0 0); }
+  #od.on .od-cell { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); filter: brightness(1.1) saturate(1.1); } #od.on .od-cell::after { box-shadow: none; }
+  #od.on .od-k { background: var(--red); color: #fff6e2; opacity: 1; }
+  #od.hot .od-w { color: #a90f17; } #od.hot.on .od-cell { animation: odShiver .12s linear infinite; }
+  #ui #od.trip { cursor: not-allowed; }
+  #od.trip .od-cell { filter: grayscale(.9) brightness(.82); transform: translateY(3px); box-shadow: none; } #od.trip .od-cell::after { box-shadow: none; }
+  #od.trip .od-k { visibility: hidden; } #od.trip .od-w { color: #a90f17; }
   @keyframes odShiver { 0%, 100% { margin-left: 0; } 25% { margin-left: -1px; } 75% { margin-left: 1px; } }
-  @media (max-width: 1040px) {
-    #ui #od { grid-template-columns: 86px minmax(0, 1fr); column-gap: 12px; padding: 0 11px 5px 9px; } #od .od-k { display: none; } #od .od-cell b { font-size: 16px; margin-right: 7px; }
-    #od.trip .od-cell { display: none; } #od.trip .od-msg { grid-column: 1 / 3; text-align: center; }
-  }
-  @media (max-width: 720px) {
-    #ui.od-on #power ~ #launch, #ui.od-on #overlay { bottom: calc(var(--gut) + 296px + var(--sb)); }
-    #ui.od-on #challenge, #ui.od-on #trophy-toast, #ui.od-on #replay-badge { bottom: calc(var(--gut) + 302px + var(--sb)); }
-  }
-  @media (min-width: 721px) { #ui.od-on #power ~ #launch { bottom: calc(var(--gut) + 151px + var(--sb)); } }
-  @media (hover: none) { #ui #od { grid-template-columns: 86px minmax(0, 1fr); } #od .od-k { display: none; } }
+  @media (max-width: 1200px) { #od .od-k { display: none; } }
+  @media (max-width: 720px), (max-height: 480px) { #ui #od { width: 106px; } #od .od-m { display: none; } #od .od-cell { height: 44px; } #od .od-cell::after { top: 12px; } }
+  @media (hover: none) { #od .od-k { display: none; } #od .od-cell { height: 44px; } #od .od-cell::after { top: 12px; } }
   @media (prefers-reduced-motion: reduce) { #ui #od, #ui #od * { animation: none !important; transition: none; } }`;
 
   const O = (HW.overdrive = {
@@ -83,8 +73,7 @@
       const st = document.createElement('style'); st.id = 'od-css'; st.textContent = css; document.head.append(st);
       const touch = window.matchMedia && matchMedia('(hover: none)').matches;
       O.word = h('span', 'od-w', SAY[0]); O.bar = h('i');
-      const el = (O.el = h('button', '', h('span', 'od-cell', h('b', '', 'PUSH')), h('span', 'od-m', O.word, h('span', 'od-t', O.bar)), h('span', 'od-k', 'SHIFT'),
-        h('span', 'od-msg', h('span', '', 'CUT-OUT. IT NEEDS A MINUTE.'), h('span', '', 'FOUR SECONDS, REALLY.'))));
+      const el = (O.el = h('button', '', h('span', 'od-m', O.word, h('span', 'od-k', 'SHIFT')), h('span', 'od-cell', h('span', 'od-t', O.bar), h('b', '', 'PUSH'))));
       el.id = 'od'; el.type = 'button'; el.title = touch ? 'Hold to lean on a fifth battery' : 'Hold to lean on a fifth battery (Shift or X)';
       el.setAttribute('aria-label', 'Push the booster: hold'); el.setAttribute('aria-pressed', 'false');
       card.append(el); root.classList.add('od-on');
@@ -179,7 +168,7 @@
       if (HW.cam && HW.cam.kick) HW.cam.kick(0.18, p);
     },
 
-    tell(head, text, secs) { if (HW.heatUI && HW.heatUI.el && HW.heatUI.tell) HW.heatUI.tell(head, text, secs, '#ffc93c'); },
+    tell(head, text, secs) { if (HW.heatUI && HW.heatUI.el && HW.heatUI.tell) HW.heatUI.tell(head, text, secs); },
 
     // where the motor is: the middle of the hub, or the first foam wheel on a set without one
     spot() {

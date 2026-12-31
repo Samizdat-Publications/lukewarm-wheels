@@ -1,8 +1,9 @@
-// 70-ui.js - the HUD, printed on cardstock: header sticker and set picker, camera icons, the
-// garage strip (five car chips that slide open for lap numbers), the booster switch with its
-// battery, the action bar with a More menu, the speed sticker, crash banner, tuning drawer and
-// help. Plain DOM; every control has an id; state lives in the sim and config, the UI only
-// mirrors it, and only writes to the page when a value has changed.
+// 70-ui.js - the HUD, printed on cardstock: the set's name plate (which is the set picker), the
+// camera button, the garage strip (five castings that slide open for names and laps), the dock
+// (power, the verbs with a More menu, the speed tag), crash banner, tuning drawer and help.
+// What folds: camera, tools (phone), garage, More. One tray is open at a time; a tap outside or
+// Escape closes it. Plain DOM; every control has an id; state lives in the sim and config, the
+// UI only mirrors it, and only writes to the page when a value has changed.
 (function (HW) {
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -20,6 +21,7 @@
     sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    tools: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
   };
   const svg = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -51,22 +53,30 @@
       pick.value = set.id;
       pick.addEventListener('change', () => { location.hash = 's.' + pick.value; location.reload(); });
       root.append(h('div', { id: 'brand' },
-        h('button', { id: 'btn-menu', title: 'Menu: sets, featured tracks, trophies (Esc)', onclick: () => HW.title && HW.title.open() }, h('span', { class: 'burger', 'aria-hidden': 'true' }), h('span', { class: 't', text: 'Menu' })),
+        h('button', { id: 'btn-menu', class: 'quiet', title: 'Menu: sets, featured tracks, trophies (Esc)', 'aria-label': 'Menu', onclick: () => HW.title && HW.title.open() }, h('span', { class: 'burger', 'aria-hidden': 'true' })),
         // the title plate is the set picker: the select lies over it, unseen, so the name is said once
-        h('div', { class: 'plate' }, h('div', { class: 'logo', title: 'Change the track set', html: U.logoHtml(set.name) }), pick), h('i', { class: 'cut' }),
-        h('button', { id: 'btn-build', title: 'Track Builder', onclick: () => HW.builderUI.open() }, 'Build')));
-      document.getElementById('btn-menu').setAttribute('aria-label', 'Menu');
+        h('div', { class: 'plate' }, h('div', { class: 'logo', title: 'Change the track set', html: '<b>' + U.logoHtml(set.name) + '</b>' }), pick),
+        h('button', { id: 'btn-build', class: 'quiet', title: 'Track Builder', onclick: () => HW.builderUI.open() }, 'Build')));
 
-      // camera bar
-      const modes = [['orbit', 'Orbit'], ['chase', 'Chase'], ['onboard', 'Onboard'], ['top', 'Top'], ['director', 'Director']];
+      // the camera: one button that says which one is on, over a tray of the five
+      U.modes = [['orbit', 'Orbit'], ['chase', 'Chase'], ['onboard', 'Onboard'], ['top', 'Top'], ['director', 'Director']];
       U.camBtns = {};
-      const seg = h('div', { class: 'seg panel', role: 'group', 'aria-label': 'Camera' },
-        modes.map(([m, label]) => (U.camBtns[m] = h('button', { id: 'cam-' + m, 'aria-pressed': m === 'orbit' ? 'true' : 'false', title: label + ' camera (C cycles)', 'aria-label': label + ' camera', html: CAM[m] + '<span>' + label + '</span>', onclick: () => U.setCam(m) }))));
-      U.soundBtn = h('button', { id: 'btn-sound', class: 'iconbtn panel', title: 'Sound (M)', 'aria-label': 'Toggle sound', html: ICON.mute, onclick: () => U.toggleSound() });
-      const gearBtn = h('button', { id: 'btn-tune', class: 'iconbtn panel', title: 'Tuning (T)', 'aria-label': 'Physics tuning', html: ICON.gear, onclick: () => U.toggleDrawer() });
-      const helpBtn = h('button', { id: 'btn-help', class: 'iconbtn panel', title: 'How it works (H)', 'aria-label': 'How it works', html: ICON.help, onclick: () => U.toggleHelp() });
+      U.camTray = h('div', { id: 'cam-tray', class: 'seg panel', role: 'group', 'aria-label': 'Camera' },
+        U.modes.map(([m, label]) => (U.camBtns[m] = h('button', { id: 'cam-' + m, 'aria-pressed': 'false', title: label + ' camera (C cycles)', 'aria-label': label + ' camera', html: CAM[m] + '<span>' + label + '</span>', onclick: () => { U.setCam(m); U.toggleCams(false); U.camBtn.focus({ preventScroll: true }); } }))));
+      U.camTray.hidden = true;
+      U.camBtn = h('button', { id: 'btn-cams', class: 'quiet', title: 'Camera (C cycles)', 'aria-expanded': 'false', 'aria-controls': 'cam-tray', onclick: () => U.toggleCams() });
+      U.showCam('orbit');
+      // the rest: one strip of icons, or on a phone a tray of them with their names (data-l)
+      const tool = (id, name, title, html, fn) => h('button', { id, class: 'iconbtn', title, 'aria-label': name, 'data-l': name, html, onclick: fn });
+      U.soundBtn = tool('btn-sound', 'Sound', 'Sound (M)', ICON.mute, () => U.toggleSound());
       const music = HW.music && HW.music.button ? HW.music.button() : '';
-      root.append(h('div', { id: 'cambar' }, seg, U.soundBtn, music, gearBtn, helpBtn));
+      if (music) { music.classList.remove('panel'); music.dataset.l = 'Music'; }
+      const pickTool = (fn) => () => { U.toggleTools(false); fn(); };
+      U.tools = h('div', { id: 'tools', class: 'quiet', role: 'group', 'aria-label': 'Tools' }, U.soundBtn, music,
+        (U.gearBtn = tool('btn-tune', 'Tuning', 'Tuning (T)', ICON.gear, pickTool(() => U.toggleDrawer()))),
+        (U.helpBtn = tool('btn-help', 'How it works', 'How it works (H)', ICON.help, pickTool(() => U.toggleHelp()))));
+      U.toolsBtn = h('button', { id: 'btn-tools', class: 'quiet', title: 'Trophies, sound, tuning, help', 'aria-label': 'Tools', 'aria-expanded': 'false', 'aria-controls': 'tools', html: ICON.tools, onclick: () => U.toggleTools() });
+      root.append(h('div', { id: 'cambar' }, h('div', { id: 'cams' }, U.camBtn, U.camTray), U.tools, U.toolsBtn));
 
       // garage
       U.rows = new Map();
@@ -80,33 +90,38 @@
         const meta = h('div', { class: 'meta', text: '' });
         const act = h('button', { class: 'act', title: 'Drop in / pick up', 'aria-label': 'Drop ' + car.name + ' in', text: '+', onclick: () => U.toggleCar(car) });
         const who = h('button', { class: 'who', 'aria-label': 'Follow ' + car.name, title: car.name, onclick: () => U.follow(car) },
-          h('span', { class: 'key', 'aria-hidden': 'true', text: String(sim.cars.indexOf(car) + 1) }), chip, h('span', { class: 'pic' }, thumb, h('span', { class: 'short', 'aria-hidden': 'true', text: car.entry.short || car.name })),
+          h('span', { class: 'key', 'aria-hidden': 'true', text: String(sim.cars.indexOf(car) + 1) }), chip, h('span', { class: 'pic' }, thumb),
           h('span', { class: 'info' }, h('div', { class: 'name', text: car.name }), meta));
         const row = h('div', { class: 'carrow off', id: 'car-' + car.entry.id }, who, act);
         U.rows.set(car, { row, chip, meta, act, who });
         list.append(row);
       }
       U.crashNum = h('span', { class: 'num', text: '0' });
-      U.garage = h('div', { id: 'garage', role: 'group', 'aria-label': 'Garage' },
-        h('div', { class: 'title', text: 'Your cars' }),
+      U.garage = h('div', { id: 'garage', class: 'quiet', role: 'group', 'aria-label': 'Garage' },
+        (U.garageBtn = h('button', { class: 'title', 'aria-expanded': 'false', title: 'Names, laps and the drop-in buttons', onclick: () => U.toggleGarage() }, 'Cars', h('span', { class: 'cr' }, 'Crashes ', U.crashNum))),
         list,
-        h('button', { id: 'btn-showroom', onclick: () => HW.showroom.open(), title: 'Look at the cars up close, and tune them (V)' }, 'Showroom'),
-        h('div', { class: 'head' }, h('span', {}, h('span', { class: 'lbl', text: 'Crashes ' }), U.crashNum)));
+        h('button', { id: 'btn-showroom', onclick: () => HW.showroom.open(), title: 'Look at the cars up close, and tune them (V)' }, 'Showroom'));
       root.append(U.garage);
+      // the dock: power, verbs, speed
+      U.dl = h('div', { class: 'dl' }); U.dr = h('div', { class: 'dr' });
+      U.dock = h('div', { id: 'dock' }, U.dl, U.dr);
+      root.append(U.dock);
+      // its height, for whatever hangs above it
+      if (window.ResizeObserver) new ResizeObserver(() => { if (U.dock.offsetHeight) root.style.setProperty('--dock', U.dock.offsetHeight + 'px'); }).observe(U.dock);
 
       // power panel
       U.switchEl = h('button', { id: 'switch', class: 'switch', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Booster on/off (Space)', onclick: () => U.toggleSwitch() }, h('i'));
       const gauge = (id, label, unit, cls) => {
         const num = h('span', { class: 'num', id: 'g-' + id, text: '--' });
         const bar = h('i');
-        return { el: h('div', { class: 'gauge' + (cls ? ' ' + cls : '') }, h('div', { class: 'lbl', text: label }), h('div', {}, num, h('span', { class: 'unit', text: unit })), h('div', { class: 'bar' }, bar)), num, bar };
+        return { el: h('div', { class: 'gauge' + (cls ? ' ' + cls : '') }, h('div', { class: 'lbl', text: label }), h('div', { class: 'rd' }, num, h('span', { class: 'unit', text: unit })), h('div', { class: 'bar' }, bar)), num, bar };
       };
       U.g = { volt: gauge('volt', 'Volts', 'V'), amp: gauge('amp', 'Current', 'A'), rpm: gauge('rpm', 'Motor', 'rpm'), foam: gauge('foam', 'Wheel speed', 'cm/s', 'foam'), soc: gauge('soc', 'Battery', '%', 'cells'), load: gauge('load', 'Nips busy', '/8') };
       U.nNips = L.boosters.length;
       U.g.load.el.querySelector('.unit').textContent = '/' + U.nNips;
-      if (U.nNips) root.append(h('div', { id: 'power', class: 'panel' },
-        h('div', { class: 'sw' }, h('div', { class: 'lbl' }, 'Booster', h('kbd', { 'aria-hidden': 'true', text: 'Space' })), U.switchEl), U.g.soc.el, U.g.foam.el,
-        h('div', { class: 'more panel' }, U.g.volt.el, U.g.amp.el, U.g.rpm.el, U.g.load.el)));
+      if (U.nNips) U.dl.append(h('div', { id: 'power', class: 'quiet' },
+        h('div', { class: 'sw' }, h('div', { class: 'lbl' }, 'Booster', h('kbd', { 'aria-hidden': 'true', text: 'Space' })), U.switchEl), U.g.soc.el,
+        h('div', { class: 'more panel' }, U.g.volt.el, U.g.amp.el, U.g.rpm.el, U.g.foam.el, U.g.load.el)));
 
       // the spring launcher: strength, random shots, fire
       U.ln = L.launchers[0] || null;
@@ -121,12 +136,13 @@
         auto.addEventListener('change', () => { ln.auto = auto.checked; });
         U.lnReady = h('span', { class: 'chip', text: 'empty' });
         U.lnLast = h('div', { class: 'last', text: 'No shot yet' });
-        root.append(h('div', { id: 'launch', class: 'panel' },
-          h('div', { class: 'row' }, h('span', { class: 'lbl', text: 'Launcher' }), U.lnReady),
-          h('div', { class: 'row' }, h('label', { for: 'ln-str', class: 'lbl', text: 'Pull' }), rng, out),
-          h('div', { class: 'row' }, h('label', { class: 'check', for: 'ln-vary' }, vary, 'Random'), h('label', { class: 'check', for: 'ln-auto' }, auto, 'Auto-fire'),
-            h('button', { id: 'btn-fire', class: 'hot', onclick: () => U.fire(), title: 'Fire the launcher (F)' }, 'Fire')),
-          U.lnLast));
+        // one line (loaded or not, and Fire); the arrow opens the pull and the two checks
+        const more = h('button', { id: 'ln-more', 'aria-expanded': 'false', 'aria-label': 'Launcher settings', title: 'Pull, random and auto-fire', onclick: () => { more.setAttribute('aria-expanded', String(U.lnEl.classList.toggle('open'))); } });
+        U.dl.prepend((U.lnEl = h('div', { id: 'launch', class: 'quiet' },
+          h('div', { class: 'row' }, h('span', { class: 'lbl', text: 'Launcher' }), U.lnReady, h('button', { id: 'btn-fire', onclick: () => U.fire(), title: 'Fire the launcher (F)' }, 'Fire', h('kbd', { 'aria-hidden': 'true', text: 'F' })), more),
+          h('div', { class: 'row fold' }, h('label', { for: 'ln-str', class: 'lbl', text: 'Pull' }), rng, out),
+          h('div', { class: 'row fold' }, h('label', { class: 'check', for: 'ln-vary' }, vary, 'Random'), h('label', { class: 'check', for: 'ln-auto' }, auto, 'Auto-fire')),
+          h('div', { class: 'fold' }, U.lnLast))));
         HW.bus.on('launch', (e) => {
           const pct = Math.round(e.strength * 100);
           U.lnLast.textContent = e.car.name + ' · ' + pct + '% · ' + Math.round(e.speed) + ' cm/s';
@@ -134,14 +150,18 @@
         });
       }
 
-      // action bar (a race strip stages its own cars, so it has no add / line up / nudge)
-      U.slowBtn = h('button', { id: 'btn-slow', onclick: () => U.toggleSlow(), title: 'Slow motion (S)' }, 'Slow-mo');
+      // the verbs (a race strip stages its own cars, so it has no add / line up / nudge)
       const racing = !!sim.race;
       const key = (k) => h('kbd', { 'aria-hidden': 'true', text: k });
-      // More: what you want once a session. Picking anything closes it, except a toggle.
-      const item = (id, label, k, title, fn) => h('button', { id, title, onclick: () => { fn(); if (id !== 'btn-forces') U.toggleMore(false); } }, label, k ? key(k) : null);
+      // More: what you want once a session. Picking anything closes it, except a toggle. A phone
+      // has no room for slow-mo and replay in the strip, so they live here on one (class phone).
+      const item = (id, label, k, title, fn, cls) => h('button', { id, title, class: cls || '', onclick: () => { fn(); if (id !== 'btn-forces') U.toggleMore(false); } }, label, k ? key(k) : null);
       U.more = h('div', { id: 'more-menu', class: 'panel', role: 'group', 'aria-label': 'More actions' },
+        (U.slowBtn2 = item('btn-slow2', 'Slow-mo', '', 'Slow motion', () => U.toggleSlow(), 'phone')),
+        (U.replayBtn2 = item('btn-replay2', 'Replay', '', 'Instant replay of the last crash', () => U.toggleReplay(), 'phone')),
+        racing ? null : item('btn-lineup', 'Line up all five', 'L', 'Line up all five (L)', () => sim.lineUpAll()),
         racing ? null : item('btn-nudge', 'Nudge stalled', 'N', 'Flick stalled cars (N)', () => sim.nudge()),
+        item('btn-build2', 'Track Builder', '', 'Build a track of your own', () => HW.builderUI.open(), 'narrow'),
         item('btn-forces', 'Show forces', 'O', 'Show the forces on each car (O)', () => HW.uiRace.toggleOverlay()),
         item('btn-photo', 'Photo mode', 'P', 'Hide everything and frame a shot (P)', () => HW.photo && HW.photo.toggle()),
         item('btn-showroom2', 'Showroom', 'V', 'Look at the cars up close (V)', () => HW.showroom.open()),
@@ -149,21 +169,31 @@
       U.more.hidden = true;
       U.more.querySelector('#btn-forces').setAttribute('aria-pressed', 'false');
       U.moreBtn = h('button', { id: 'btn-more', 'aria-expanded': 'false', 'aria-controls': 'more-menu', onclick: () => U.toggleMore() }, 'More');
-      U.slowBtn.append(key('S'));
-      root.append(h('div', { id: 'actions', class: 'panel', role: 'toolbar', 'aria-label': 'Actions' },
-        racing ? (U.raceBtn = h('button', { id: 'btn-race2', class: 'hot', onclick: () => { U.firstGesture(); HW.uiRace.race(); }, title: 'Line them up and drop the gate (G)' }, (U.raceLbl = h('span', { text: 'RACE' })), key('G'))) : '',
-        racing ? '' : h('button', { id: 'btn-add', class: 'hot', onclick: () => U.addCar(), title: 'Drop the next car in (A)' }, 'Add car', key('A')),
-        racing ? '' : h('button', { id: 'btn-lineup', onclick: () => sim.lineUpAll(), title: 'Line up all five (L)' }, 'Line up', key('L')),
-        U.slowBtn,
-        (U.replayBtn = h('button', { id: 'btn-replay', onclick: () => U.toggleReplay(), title: 'Instant replay of the last crash (R)' }, 'Replay', key('R'))),
-        U.moreBtn, U.more));
-      addEventListener('pointerdown', (e) => { if (!U.more.hidden && !U.more.parentNode.contains(e.target)) U.toggleMore(false); });
+      U.slowBtn = h('button', { id: 'btn-slow', onclick: () => U.toggleSlow(), title: 'Slow motion (S)' }, 'Slow-mo', key('S'));
+      U.carsBtn = h('button', { id: 'btn-cars', 'aria-expanded': 'false', title: 'Your cars', onclick: () => U.toggleGarage() }, 'Cars', (U.carsN = h('span', { class: 'n', text: '0' })));
+      // on a phone the race slip has no RACE button of its own: it is the sticker in the dock
+      U.actions = h('div', { id: 'actions', role: 'toolbar', 'aria-label': 'Actions' },
+        racing ? (U.raceBtn = h('button', { id: 'btn-race2', class: 'hot phone', onclick: () => { U.firstGesture(); HW.uiRace.race(); }, title: 'Line them up and drop the gate (G)' }, (U.raceLbl = h('span', { text: 'RACE' })))) : null,
+        h('div', { class: 'verbs quiet' },
+          racing ? null : (U.addBtn = h('button', { id: 'btn-add', onclick: () => U.addCar(), title: 'Drop the next car in (A)' }, 'Add car', key('A'))),
+          U.slowBtn,
+          (U.replayBtn = h('button', { id: 'btn-replay', onclick: () => U.toggleReplay(), title: 'Instant replay of the last crash (R)' }, 'Replay', key('R'))),
+          U.carsBtn, U.moreBtn), U.more);
+      U.dl.after(U.actions);
+      addEventListener('pointerdown', (e) => {
+        const out = (...els) => !els.some((el) => el.contains(e.target));
+        if (!U.more.hidden && out(U.more, U.moreBtn)) U.toggleMore(false);
+        if (!U.camTray.hidden && out(U.camTray, U.camBtn)) U.toggleCams(false);
+        if (U.tools.classList.contains('open') && out(U.tools, U.toolsBtn)) U.toggleTools(false);
+        if (U.garage.classList.contains('open') && out(U.garage, U.carsBtn)) U.toggleGarage(false);
+      });
       U.replayBadge = h('button', { id: 'replay-badge' }, h('span', { class: 'dot' }), 'Replay. Back to live');
       U.replayBadge.hidden = true;
       U.replayBadge.addEventListener('click', () => HW.replay.stop());
       root.append(U.replayBadge);
-      HW.bus.on('replay', (e) => { U.replayBadge.hidden = !e.on; U.replayBtn.classList.toggle('hot', e.on); });
-      const fresh = () => { U.replayBtn.classList.add('fresh'); clearTimeout(U._rpT); U._rpT = setTimeout(() => U.replayBtn.classList.remove('fresh'), 6000); };
+      HW.bus.on('replay', (e) => { U.replayBadge.hidden = !e.on; for (const b of [U.replayBtn, U.replayBtn2]) b.classList.toggle('hot', e.on); });
+      const mark = (on) => { for (const b of [U.replayBtn, U.replayBtn2]) b.classList.toggle('fresh', on); };
+      const fresh = () => { mark(true); clearTimeout(U._rpT); U._rpT = setTimeout(mark, 6000, false); };
       HW.bus.on('crash', fresh);
       HW.bus.on('jump', (e) => { if (e.air > 0.2) fresh(); });
 
@@ -176,7 +206,7 @@
       U.jumpLine.hidden = !sim.layout.tracks.some((t) => t.endLink && t.endLink.kind === 'fly');
       try { U.bestJump = JSON.parse(localStorage.getItem('hw.jump.' + sim.layout.id) || 'null'); } catch (e) { U.bestJump = null; }
       U.showJumps(null);
-      root.append(h('div', { id: 'speedo', class: 'panel' }, U.speedName, U.speedBig, U.speedScale, U.jumpLine));
+      U.dr.append(h('div', { id: 'speedo', class: 'quiet' }, U.speedName, U.speedBig, U.speedScale, U.jumpLine));
 
       // crash banner
       U.toastWord = h('div', { class: 'word', text: 'CRASH!' });
@@ -196,7 +226,7 @@
       HW.bus.on('crash', (e) => U.onCrash(e));
       HW.bus.on('jump', (e) => U.onJump(e));
       HW.bus.on('switch', () => U.syncSwitch());
-      HW.bus.on('camera', (e) => { for (const [k, b] of Object.entries(U.camBtns)) b.setAttribute('aria-pressed', k === e.mode ? 'true' : 'false'); });
+      HW.bus.on('camera', (e) => U.showCam(e.mode));
       addEventListener('keydown', (e) => U.onKey(e));
       U.syncSwitch();
     },
@@ -210,7 +240,14 @@
       const car = U.followed || U.sim.cars.find((c) => c.mode === 'track');
       if ((m === 'chase' || m === 'onboard') && car && !U.followed) U.follow(car, true);
       HW.cam.setMode(m, (m === 'chase' || m === 'onboard') ? (U.followed || car) : undefined);
+      U.showCam(m);
+    },
+    showCam(m) {
+      const md = U.modes.find((x) => x[0] === m);
+      if (!md || U._cam === m) return;
+      U._cam = m;
       for (const [k, b] of Object.entries(U.camBtns)) b.setAttribute('aria-pressed', k === m ? 'true' : 'false');
+      U.camBtn.innerHTML = CAM[m] + '<span class="t">' + md[1] + '</span>'; U.camBtn.setAttribute('aria-label', 'Camera: ' + md[1]);
     },
     follow(car, silent) {
       U.firstGesture();
@@ -232,7 +269,7 @@
       U.sim.launch(car);
     },
     toggleReplay() { U.firstGesture(); if (HW.replay.active) HW.replay.stop(); else HW.replay.start(U.sim); },
-    toggleSlow() { U.firstGesture(); HW.main.setSlow(!HW.main.slow); U.slowBtn.setAttribute('aria-pressed', HW.main.slow ? 'true' : 'false'); U.slowBtn.classList.toggle('hot', HW.main.slow); },
+    toggleSlow() { U.firstGesture(); HW.main.setSlow(!HW.main.slow); for (const b of [U.slowBtn, U.slowBtn2]) { b.setAttribute('aria-pressed', HW.main.slow ? 'true' : 'false'); b.classList.toggle('hot', HW.main.slow); } },
     reset() { U.sim.reset(); for (const [, r] of U.rows) r.row.classList.remove('followed'); U.followed = null; if (HW.cam.mode !== 'orbit' && HW.cam.mode !== 'top' && HW.cam.mode !== 'director') U.setCam('orbit'); },
     toggleSound() {
       if (!HW.audio) return;
@@ -241,9 +278,33 @@
       U.syncSound();
     },
     syncSound() { const on = HW.audio && HW.audio.enabled; U.soundBtn.innerHTML = on ? ICON.sound : ICON.mute; U.soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); },
-    toggleMore(force) { const on = force != null ? force : U.more.hidden; U.more.hidden = !on; U.moreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); },
-    toggleDrawer(force) { const d = U.drawer; d.hidden = force != null ? !force : !d.hidden; U.garage.hidden = !d.hidden; },
-    toggleHelp(force) { const d = U.help; d.hidden = force != null ? !force : !d.hidden; },
+    // the trays: opening one closes the others
+    tray(name, on) {
+      const say = (b, v) => b.setAttribute('aria-expanded', v ? 'true' : 'false');
+      if (on) for (const k of ['more', 'cams', 'tools', 'garage']) if (k !== name) U.tray(k, false);
+      if (name === 'more') { U.more.hidden = !on; say(U.moreBtn, on); }
+      else if (name === 'cams') { U.camTray.hidden = !on; say(U.camBtn, on); }
+      else if (name === 'tools') { U.tools.classList.toggle('open', on); say(U.toolsBtn, on); }
+      else { U.garage.classList.toggle('open', on); say(U.carsBtn, on); say(U.garageBtn, on); }
+    },
+    toggleMore(force) { U.tray('more', force != null ? force : U.more.hidden); },
+    toggleCams(force) { U.tray('cams', force != null ? force : U.camTray.hidden); },
+    toggleTools(force) { U.tray('tools', force != null ? force : !U.tools.classList.contains('open')); },
+    toggleGarage(force) { U.tray('garage', force != null ? force : !U.garage.classList.contains('open')); },
+    // the sheets (help, tuning, trophies, the tuner): one at a time. A sheet takes the focus with
+    // it when it opens and gives it back when it closes.
+    sheets() { return [U.help, U.drawer, HW.trophies && HW.trophies.panel, HW.uiRace.tuner].filter((d) => d && !d.hidden); },
+    sheet(d, force) {
+      const on = force != null ? !!force : d.hidden;
+      if (on === !d.hidden) return on;
+      if (on) for (const o of U.sheets()) U.sheet(o, false);
+      const a = document.activeElement;
+      if (on) { d._back = a && a !== document.body ? a : null; d.hidden = false; d.focus({ preventScroll: true }); }
+      else { const had = d.contains(a); d.hidden = true; if (had) (d._back && d._back.offsetWidth ? d._back : document.getElementById('stage')).focus({ preventScroll: true }); }
+      return on;
+    },
+    toggleDrawer(force) { U.sheet(U.drawer, force); },
+    toggleHelp(force) { U.sheet(U.help, force); },
 
     onKey(e) {
       if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
@@ -268,10 +329,11 @@
       else if (k === 'y' && HW.trophies) HW.trophies.toggle();
       else if (k === 'escape') {
         // Escape closes what is open; with nothing open it brings up the title screen
-        const any = !U.more.hidden || !U.help.hidden || !U.drawer.hidden || HW.replay.active || (HW.trophies && HW.trophies.isOpen) || (HW.photo && HW.photo.on);
-        if (!U.more.hidden) { U.toggleMore(false); U.moreBtn.focus(); }
-        U.toggleHelp(false); U.toggleDrawer(false); if (HW.replay.active) HW.replay.stop();
-        if (HW.trophies) HW.trophies.toggle(false);
+        const tray = !U.more.hidden ? U.moreBtn : !U.camTray.hidden ? U.camBtn : U.tools.classList.contains('open') ? U.toolsBtn : U.garage.classList.contains('open') ? (U.carsBtn.offsetWidth ? U.carsBtn : U.garageBtn) : null;
+        if (tray) { U.tray('more', false); U.tray('cams', false); U.tray('tools', false); U.tray('garage', false); tray.focus({ preventScroll: true }); return; }
+        const open = U.sheets(), any = open.length || HW.replay.active || (HW.photo && HW.photo.on);
+        for (const d of open) U.sheet(d, false);
+        if (HW.replay.active) HW.replay.stop();
         if (HW.photo && HW.photo.on) HW.photo.toggle(false);
         if (!any && !HW.showroom.active && !(HW.builderUI && HW.builderUI.panel) && HW.title) HW.title.open();
       }
@@ -342,7 +404,7 @@
         ['foamJitter', 'Uneven foam', 0, 0.1, 0.005, (v) => '±' + (v * 100).toFixed(1) + '%', 'A worn foam tyre grips each pass a little differently, so cars drift out of step and meet at the #.'],
         ['timeScale', 'Sim speed', 0.05, 1, 0.05, (v) => '×' + v.toFixed(2), 'Slow the whole world down.'],
       ];
-      const body = [h('h3', { text: 'Tuning' })];
+      const body = [h('h3', { text: 'Tuning' }), h('button', { class: 'close', 'aria-label': 'Close', onclick: () => U.toggleDrawer(false), text: '\u00d7' })];
       U.fieldEls = [];
       for (const [key, label, min, max, step, fmt, hint, onset] of fields) {
         const out = h('output', { for: 'f-' + key, text: fmt(cfg[key]) });
@@ -368,7 +430,7 @@
       body.push(h('div', { class: 'field' }, h('label', { for: 's-quality', text: 'Graphics' }), qsel));
       body.push(h('div', { class: 'field' }, h('label', { for: 's-units', text: 'Scale speed' }), usel));
       body.push(h('button', { id: 'btn-defaults', onclick: () => U.defaults() }, 'Restore defaults'));
-      U.drawer = h('div', { id: 'drawer', class: 'panel' }, body);
+      U.drawer = h('div', { id: 'drawer', class: 'panel', role: 'dialog', 'aria-label': 'Tuning', tabindex: '-1' }, body);
       U.drawer.hidden = true;
       root.append(U.drawer);
     },
@@ -381,8 +443,8 @@
     },
 
     buildHelp(root) {
-      const close = h('button', { class: 'close iconbtn', 'aria-label': 'Close', onclick: () => U.toggleHelp(false), text: '×' });
-      U.help = h('div', { id: 'help', class: 'panel', role: 'dialog', 'aria-label': 'How it works' }, close,
+      const close = h('button', { class: 'close', 'aria-label': 'Close', onclick: () => U.toggleHelp(false), text: '×' });
+      U.help = h('div', { id: 'help', class: 'panel', role: 'dialog', 'aria-label': 'How it works', tabindex: '-1' }, close,
         h('h3', { text: 'How it works' }),
         h('p', { html: U.sim.layout.set.blurb || '' }),
         U.sim.race ? h('ul', {},
@@ -421,8 +483,11 @@
       put(g.volt.num, tel.V.toFixed(2)); put(g.amp.num, tel.I.toFixed(2)); put(g.rpm.num, Math.round(tel.rpmMotor).toLocaleString('en-US'));
       put(g.foam.num, String(Math.round(tel.foamSpeed))); put(g.soc.num, String(Math.round(tel.soc * 100))); put(g.load.num, String(busy));
       put(U.crashNum, String(sim.crashCount));
+      const low = tel.soc < 0.35; if (U._low !== low) { U._low = low; g.soc.el.classList.toggle('low', low); }
       if (U.ln) { const st = U.ln.car ? 'loaded' : 'empty'; if (U.lnReady._v !== st) { put(U.lnReady, st); U.lnReady.className = 'chip ' + (U.ln.car ? 'running' : 'parked'); } }
+      let out = 0;
       for (const [car, r] of U.rows) {
+        if (car.mode !== 'parked' || sim.queue.some((q) => q.car === car)) out++;
         const parked = car.mode === 'parked', st = parked ? 'garage' : car.status;
         if (r.st !== st) {
           r.st = st;
@@ -433,16 +498,20 @@
         }
         put(r.meta, parked ? car.entry.massG + ' g, in the garage' : car.laps + ' ' + U.runWord + (car.bestLap ? ' · best ' + car.bestLap.toFixed(2) + ' s' : ''));
       }
-      // speed sticker: the followed car, or the fastest one on the track
+      put(U.carsN, String(out));
+      const full = out >= U.rows.size;
+      if (U.addBtn && U._full !== full) { U._full = full; U.addBtn.disabled = full; U.addBtn.title = full ? 'All five are out' : 'Drop the next car in (A)'; }
+      // speed tag: the followed car, or the fastest one on the track
       let car = U.followed && U.followed.mode !== 'parked' ? U.followed : null;
       if (!car) for (const c of sim.cars) if (c.mode === 'track' && (!car || Math.abs(c.v) > Math.abs(car.v))) car = c;
-      if (U.raceBtn && HW.uiRace.btn) put(U.raceLbl, HW.uiRace.btn.textContent || 'RACE');
+      if (U.raceBtn && HW.uiRace.word) put(U.raceLbl, HW.uiRace.word.textContent);
       if (U._lead !== car) { U._lead = car; for (const [c, r] of U.rows) r.row.classList.toggle('lead', c === car); }
       if (car) {
         const v = car.speed;
         put(U.speedName, (sim.cars.indexOf(car) + 1) + ' · ' + car.name); put(U.speedNum, String(Math.round(v)));
         put(U.speedScale, U.units === 'mph' ? Math.round(HW.units.scaleMph(v)) + ' mph at 1:64' : Math.round(HW.units.scaleKmh(v)) + ' km/h at 1:64');
       } else { put(U.speedName, 'No cars running'); put(U.speedNum, '0'); put(U.speedScale, sim.race ? 'Press RACE. They will not push themselves.' : 'Add a car to start'); }
+      if (U._idle !== !car) { U._idle = !car; U.speedScale.classList.toggle('say', !car); }
     },
   });
 })(window.HW);

@@ -22,6 +22,7 @@
     --ink: #14203f;
     --card: #f7edd8;
     --card-2: #ebdcbd;
+    --kraft: #e9dabb;
     --red: #c4141c;
     --panel: rgba(10, 17, 42, 0.80);
     --panel-2: rgba(19, 30, 66, 0.86);
@@ -40,6 +41,7 @@
     --body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --r: 5px;
     --gut: 16px;
+    --top: 12px;
     --st: env(safe-area-inset-top, 0px);
     --sb: env(safe-area-inset-bottom, 0px);
   }
@@ -89,74 +91,84 @@
   button.hot, #ui button.hot, #photobar button.hot { background: var(--orange); border-color: #14203f; color: #14203f; font-weight: 800; }
   button.hot:hover, #ui button.hot:hover, #photobar button.hot:hover { background: #ff8433; }
   button[disabled] { opacity: .5; cursor: default; }
-  kbd { font: 700 11px/1 var(--label); display: inline-block; min-width: 8px; padding: 2px 4px; margin-left: 6px; text-align: center; border: 1px solid currentColor; border-radius: 3px; opacity: .8; }
+  kbd { font: 700 12px/1 var(--label); display: inline-block; min-width: 8px; padding: 2px 4px; margin-left: 6px; text-align: center; border: 1px solid currentColor; border-radius: 3px; opacity: .8; }
   select { font: 700 14px var(--label); background: var(--panel-2); color: var(--text); border: 1.5px solid var(--line); border-radius: 4px; padding: 6px 8px; }
 
-  /* brand: the header sticker, then the row that changes the toy */
-  #ui #brand { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); top: calc(12px + var(--st)); pointer-events: none; display: flex; flex-wrap: wrap; gap: 8px 6px; width: 400px; align-items: center; }
-  #brand .logo { order: -1; font: 400 29px/1 var(--display); color: #fff6e2; padding: 8px 18px 8px 13px; transform: skewX(-8deg); transform-origin: left bottom; border-radius: 4px; white-space: nowrap;
-    background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 100% 0/7px 7px no-repeat, linear-gradient(90deg, var(--red) 0 100%);
-    background-size: 7px 7px, auto; background-repeat: repeat, no-repeat;
-    box-shadow: 0 0 0 3px var(--card), 0 5px 14px rgba(35,16,4,.32); }
-  #brand .logo span { color: var(--flame); }
-  #brand .tag { display: none; }
-  #brand .cut { flex-basis: 100%; height: 0; order: -1; }
-  #brand button, #brand select { pointer-events: auto; height: 32px; background: var(--card); border-color: #14203f; box-shadow: 0 3px 8px rgba(35,16,4,.25); }
-  #btn-menu { display: inline-flex; align-items: center; gap: 7px; }
-  #btn-menu .burger { width: 13px; height: 10px; background: linear-gradient(currentColor 0 0) top/100% 2px no-repeat, linear-gradient(currentColor 0 0) center/100% 2px no-repeat, linear-gradient(currentColor 0 0) bottom/100% 2px no-repeat; }
+  /* The weights, loudest first: the scoreboard (bright card), one orange sticker for the thing to
+     do next, then everything else on duller kraft card with no keyline, and folded where it can be. */
+  .quiet { background: var(--kraft); border-radius: var(--r); box-shadow: inset 0 0 0 1px rgba(20,32,63,.20), 0 2px 7px rgba(35,16,4,.26); }
 
-  /* the plate is the set picker: the select covers it, invisible, and the chevron says so */
-  #brand .plate { position: relative; order: -1; pointer-events: auto; }
-  #brand .plate .logo { padding-right: 38px; }
-  #brand .plate .logo::after { content: ''; position: absolute; right: 16px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid #fff6e2; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  /* top left: menu, the set's name plate (which is the set picker), Build. One row. */
+  #ui > #brand { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); top: calc(var(--top) + var(--st)); display: flex; align-items: center; gap: 7px; pointer-events: none; }
+  #brand > * { pointer-events: auto; }
+  #brand .logo { font: 400 21px/1 var(--display); color: #fff6e2; padding: 8px 32px 8px 12px; transform: skewX(-8deg); border-radius: 4px; white-space: nowrap;
+    background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 0 0/7px 7px, var(--red); box-shadow: 0 0 0 2.5px var(--card), 0 4px 10px rgba(35,16,4,.30); }
+  #brand .logo span { color: #ffe07d; }
+  #brand .tag { display: none; }
+  #ui #btn-menu, #ui #btn-build { height: 38px; border: 0; }
+  #btn-menu { width: 38px; padding: 0; display: grid; place-items: center; }
+  #btn-menu .burger { width: 16px; height: 12px; background: linear-gradient(currentColor 0 0) top/100% 2px no-repeat, linear-gradient(currentColor 0 0) center/100% 2px no-repeat, linear-gradient(currentColor 0 0) bottom/100% 2px no-repeat; }
+  /* the select lies over the plate, invisible, and the chevron says so */
+  #brand .plate { position: relative; margin: 0 5px; }
+  #brand .plate .logo::after { content: ''; position: absolute; right: 13px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid #fff6e2; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
   #ui #brand .plate select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   #brand .plate:hover .logo { filter: brightness(1.08); }
   #brand .plate:has(select:focus-visible) .logo { outline: 3px solid #14203f; outline-offset: 3px; }
 
-  /* cameras: icons, and only the one in use says its name */
-  #cambar { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); top: calc(12px + var(--st)); display: flex; gap: 5px; align-items: center; }
+  /* top right: the camera says its name and folds; the rest is one strip of small icons */
+  #ui > #cambar { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); top: calc(var(--top) + var(--st)); display: flex; gap: 7px; align-items: flex-start; z-index: 6; pointer-events: none; }
+  #cambar > * { pointer-events: auto; }
+  #cams { position: relative; }
+  #ui #btn-cams, #ui #btn-tools { height: 38px; border: 0; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  #btn-cams svg, #btn-tools svg { width: 19px; height: 19px; flex: none; }
+  #btn-cams::after { content: ''; width: 6px; height: 6px; margin: -4px 1px 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #ui #btn-tools { display: none; }
+  #ui #btn-cams[aria-expanded="true"], #ui #btn-tools[aria-expanded="true"], #ui #btn-cars[aria-expanded="true"], #ui #btn-more[aria-expanded="true"], #ui #more-menu button[aria-pressed="true"] { background: var(--ink); color: #fff6e2; }
   .seg { display: flex; padding: 5px; gap: 2px; }
   .seg button { background: transparent; border-color: transparent; }
-  #cambar .seg button { height: 30px; min-width: 32px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
-  #cambar .seg svg { width: 18px; height: 18px; flex: none; }
-  #cambar .seg button span { display: none; }
+  #cambar .seg { position: absolute; right: 0; top: calc(100% + 6px); display: grid; gap: 3px; padding: 7px; width: 164px; }
+  #cambar .seg[hidden] { display: none; }
+  #cambar .seg button { height: 38px; padding: 0 10px; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+  #cambar .seg svg { width: 20px; height: 20px; flex: none; }
   #ui .seg button[aria-pressed="true"] { background: var(--ink); color: #fff6e2; }
-  #cambar .seg button[aria-pressed="true"] span { display: inline; }
   .iconbtn { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; }
   .iconbtn svg { width: 19px; height: 19px; }
+  #tools { display: flex; padding: 0 3px; }
+  #tools .iconbtn { width: 35px; background: none; border-color: transparent; box-shadow: none; }
 
-  /* garage: five blister chips down the edge; pointing at the strip slides the paperwork out */
-  #garage { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); top: calc(62px + var(--st)); width: 104px; transition: width .16s ease-out; z-index: 3; }
-  #garage:hover, #garage:focus-within { width: 262px; }
-  #garage .list { display: grid; gap: 4px; }
-  #btn-showroom { width: 100%; height: 26px; padding: 0; margin-top: 4px; font-size: 13px; background: var(--card); border-color: #14203f; }
-  .carrow { position: relative; display: flex; align-items: center; height: 46px; overflow: hidden; background: var(--card); border-radius: var(--r); box-shadow: inset 0 0 0 1.5px var(--line), 0 3px 8px rgba(35,16,4,.24); }
-  .carrow.followed { background: var(--flame); box-shadow: inset 0 0 0 2px var(--ink), 0 3px 8px rgba(35,16,4,.24); }
-  .carrow .who { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 0 0 5px; border: 0; background: none; text-align: left; text-transform: none; letter-spacing: .01em; }
+  /* the garage: a slim strip of the five castings. Point at it (or Tab to it, or tap CARS) and it
+     slides open with names, laps, the drop-in buttons, the showroom and the crash count. */
+  #ui > #garage { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); top: calc(var(--top) + 48px + var(--st)); width: 74px; padding: 4px; box-sizing: border-box; overflow: hidden; transition: width .16s ease-out; z-index: 3; }
+  #ui #garage .title { width: 100%; height: 26px; padding: 0 6px; border: 0; background: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; font: 800 13px/1 var(--label); letter-spacing: .05em; }
+  #garage .title .cr { display: none; font-weight: 700; color: var(--hi); letter-spacing: .02em; } #garage .title .cr .num { font-size: 15px; color: inherit; }
+  #garage .list { display: grid; gap: 3px; }
+  .carrow { position: relative; display: flex; align-items: center; height: 36px; overflow: hidden; border-radius: 3px; }
+  .carrow .who { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; text-align: left; text-transform: none; letter-spacing: .01em; }
   #ui .carrow .who:hover { background: none; }
-  .carrow .who:focus-visible, .carrow .act:focus-visible { outline-offset: -3px; box-shadow: none; }
-  .carrow .key { position: absolute; left: 5px; top: 5px; font: italic 800 13px/1 var(--label); }
-  .carrow .dot { position: absolute; left: 6px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; }
+  .carrow .who:focus-visible, .carrow .act:focus-visible, #garage .title:focus-visible { outline-offset: -3px; box-shadow: none; }
+  .carrow .key { position: absolute; left: 4px; top: 4px; font: italic 800 13px/1 var(--label); }
+  .carrow .dot { position: absolute; left: 4px; bottom: 5px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; box-sizing: border-box; }
   .carrow .dot.running { background: #2fa354; } .carrow .dot.crashed { background: var(--red); } .carrow .dot.stalled { background: var(--flame); }
   .carrow .dot.retrieving, .carrow .dot.incoming { background: #5a86f0; }
-  .carrow .thumb { width: 58px; height: 29px; flex: none; margin-left: 10px; }
-  .carrow.off .thumb { opacity: .5; }
-  .carrow .pic { flex: none; width: 62px; margin-left: 6px; display: block; }
-  .carrow .pic .thumb { display: block; width: 54px; height: 27px; margin-left: 6px; }
-  .carrow .short { display: block; margin-left: 11px; font: 700 11px/1 var(--label); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #garage:hover .short, #garage:focus-within .short { visibility: hidden; }
-  .carrow.lead { box-shadow: inset 0 0 0 2.5px var(--orange), 0 3px 8px rgba(35,16,4,.24); }
-  .carrow.lead.followed { box-shadow: inset 0 0 0 2px var(--ink), 0 3px 8px rgba(35,16,4,.24); }
-  #garage .title { font: 800 13px/1 var(--label); letter-spacing: .05em; text-transform: uppercase; background: var(--ink); color: #fff6e2; padding: 5px 8px; margin-bottom: 4px; border-radius: 3px; }
-  .carrow .info { opacity: 0; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; transition: opacity .1s; }
-  #garage:hover .info, #garage:focus-within .info { opacity: 1; }
+  .carrow .thumb { display: block; width: 50px; height: 25px; }
+  .carrow .pic { flex: none; margin-left: 14px; display: block; }
+  .carrow.off .thumb { opacity: .42; }
+  .carrow.lead { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .carrow.followed { background: var(--flame); box-shadow: inset 0 0 0 2px var(--ink); }
+  .carrow .info { visibility: hidden; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; }
   .carrow .name { font: 700 15px/1.1 var(--label); }
-  .carrow .meta { font: 600 12px/1.25 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .carrow .meta { font: 600 13px/1.2 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
   .carrow.followed .meta { color: #3f3617; }
-  .carrow .act { flex: none; width: 24px; height: 36px; margin-right: 5px; padding: 0; font: 800 17px/1 var(--label); }
-  #garage .head { display: flex; justify-content: flex-end; margin-top: 5px; }
-  #garage .head > span { background: var(--ink); color: #fff6e2; padding: 4px 8px; border-radius: 3px; white-space: nowrap; }
-  #garage .head .lbl { color: #fff6e2; } #garage .head .num { font-size: 16px; color: var(--flame); }
+  .carrow .act { flex: none; display: none; width: 30px; height: 30px; margin-right: 3px; padding: 0; font: 800 18px/1 var(--label); }
+  #btn-showroom { display: none; width: 100%; height: 34px; padding: 0; margin-top: 4px; }
+  #garage.open, #garage:focus-within { width: 268px; }
+  #garage.open .info, #garage:focus-within .info { visibility: visible; }
+  #garage.open .act, #garage:focus-within .act { display: block; }
+  #garage.open #btn-showroom, #garage:focus-within #btn-showroom { display: block; }
+  #garage.open .title .cr, #garage:focus-within .title .cr { display: inline; }
+  @media (hover: hover) {
+    #garage:hover { width: 268px; } #garage:hover .info { visibility: visible; } #garage:hover .act { display: block; } #garage:hover #btn-showroom { display: block; } #garage:hover .title .cr { display: inline; }
+  }
 
   .chip { display: inline-block; font: 700 12px/1 var(--label); letter-spacing: .03em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; background: var(--card-2); color: var(--text); }
   .chip.running { background: #1c6b35; color: #fff; }
@@ -164,37 +176,52 @@
   .chip.stalled { background: var(--flame); color: var(--ink); }
   .chip.retrieving, .chip.incoming { background: #24469f; color: #fff; }
 
-  /* power: the slide switch, four D cells, the foam. The rest of the meters open above it. */
-  #power { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); bottom: calc(var(--gut) + var(--sb)); padding: 10px 14px 10px 11px; display: flex; gap: 14px; align-items: center; }
-  #power .sw .lbl { margin-bottom: 5px; white-space: nowrap; color: var(--text); } #power .sw kbd { font-size: 10px; margin-left: 5px; }
-  .switch { width: 82px; height: 40px; border-radius: 5px; background: #3a2b26; border: 2px solid var(--ink); position: relative; padding: 0; }
-  #ui .switch:hover { background: #4a3831; }
-  .switch::before, .switch::after { position: absolute; top: 50%; transform: translateY(-50%); font: 800 13px var(--label); color: #f7edd8; }
-  .switch::before { content: 'OFF'; right: 10px; } .switch::after { content: 'ON'; left: 11px; color: var(--ink); opacity: 0; }
-  .switch i { position: absolute; top: 3px; left: 3px; width: 34px; height: 30px; border-radius: 3px; background: repeating-linear-gradient(90deg, transparent 0 4px, rgba(20,32,63,.35) 4px 5.5px) 9px 7px/17px 16px no-repeat, #f7edd8; transition: left .14s cubic-bezier(.3,1.4,.5,1); }
-  #ui .switch[aria-checked="true"] { background: var(--orange); }
-  .switch[aria-checked="true"] i { left: 41px; }
+  /* the dock: power on the left, the verbs in the middle, the speed tag on the right. It is a grid,
+     so its three parts can never lie on each other; 70-ui.js keeps --dock (its height) up to date
+     for whatever hangs above it. */
+  #ui > #dock { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); right: calc(var(--gut) + env(safe-area-inset-right, 0px)); bottom: calc(var(--gut) + var(--sb)); z-index: 3; pointer-events: none;
+    display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: end; gap: 10px; }
+  #dock .dl { position: relative; grid-column: 1; justify-self: start; } #dock #actions { grid-column: 2; } #dock .dr { position: relative; grid-column: 3; justify-self: end; }
+  #dock .dl > *, #dock .dr > *, #actions > * { pointer-events: auto; }
+
+  /* power: a spare battery to lean on (79-overdrive.js), the slide switch, four D cells. The meters
+     open above it. */
+  #power { position: relative; display: flex; align-items: flex-end; gap: 15px; padding: 9px 13px 10px 11px; }
+  #power .lbl { display: flex; align-items: center; height: 15px; margin-bottom: 5px; white-space: nowrap; color: var(--text); }
+  .switch { display: block; width: 84px; height: 36px; border-radius: 5px; background: #6d6350; border: 2px solid var(--ink); position: relative; padding: 0; }
+  #ui .switch:hover { background: #7d7260; }
+  .switch::before, .switch::after { position: absolute; top: 50%; transform: translateY(-50%); font: 800 14px/1 var(--label); color: #fff6e2; }
+  .switch::before { content: 'OFF'; right: 10px; } .switch::after { content: 'ON'; left: 12px; opacity: 0; }
+  .switch i { position: absolute; top: 3px; left: 3px; width: 34px; height: 26px; border-radius: 3px; background: repeating-linear-gradient(90deg, transparent 0 4px, rgba(20,32,63,.35) 4px 5.5px) 9px 6px/17px 14px no-repeat, #f7edd8; transition: left .14s cubic-bezier(.3,1.4,.5,1); }
+  #ui .switch[aria-checked="true"] { background: var(--ink); }
+  .switch[aria-checked="true"] i { left: 43px; }
   .switch[aria-checked="true"]::before { opacity: 0; } .switch[aria-checked="true"]::after { opacity: 1; }
-  #power::after { content: ''; position: absolute; right: 9px; top: 9px; width: 27px; height: 6px; background: radial-gradient(circle, #1794c9 2.4px, transparent 2.9px) 0 0/6px 6px no-repeat, radial-gradient(circle, #c4141c 2.4px, transparent 2.9px) 7px 0/6px 6px no-repeat, radial-gradient(circle, #ffc93c 2.4px, transparent 2.9px) 14px 0/6px 6px no-repeat, radial-gradient(circle, #14203f 2.4px, transparent 2.9px) 21px 0/6px 6px no-repeat; }
-  .gauge .lbl { white-space: nowrap; margin-bottom: 4px; }
+  .gauge .lbl { white-space: nowrap; }
   .gauge .bar { height: 5px; margin-top: 5px; background: var(--card-2); overflow: hidden; }
-  .gauge .bar i { display: block; height: 100%; width: 100%; background: var(--red); transform-origin: left; transform: scaleX(.5); }
-  .gauge.cells { width: 92px; } .gauge.foam { min-width: 76px; }
-  /* the battery reads as four cells with gaps between them */
-  .gauge.cells .bar { position: relative; height: 13px; border: 1.5px solid var(--ink); border-radius: 2px; background: #fffaf0; }
+  .gauge .bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(.5); }
+  .gauge.cells { width: 84px; }
+  .gauge.cells .num { font-size: 19px; } .gauge.cells .rd { height: 20px; }
+  /* the battery reads as four cells with gaps between them, and only turns red when that is news */
+  .gauge.cells .bar { position: relative; height: 13px; margin-top: 3px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 2px; background: #fffaf0; }
   .gauge.cells .bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1.5px), var(--ink) calc(25% - 1.5px) 25%); }
-  .gauge.cells .bar i { background: var(--orange); }
+  .gauge.cells .bar i { background: #5f7fae; } .gauge.cells.low .bar i { background: var(--red); } .gauge.cells.low .num { color: var(--hi); }
   #power .more { position: absolute; left: 0; bottom: calc(100% + 6px); padding: 11px 14px; display: flex; gap: 16px; visibility: hidden; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; z-index: 4; }
   #power:hover .more, #power:has(:focus-visible) .more { visibility: visible; opacity: 1; transform: none; }
-  #power .more .gauge { min-width: 56px; }
+  #power .more .lbl { color: var(--muted); } #power .more .gauge { min-width: 56px; }
 
-  #launch { position: absolute; left: var(--gut); bottom: calc(var(--gut) + 74px + var(--sb)); padding: 12px 14px; display: grid; gap: 8px; width: 264px; box-sizing: border-box; }
-  #launch .row { display: flex; align-items: center; gap: 10px; }
-  #launch input[type=range] { flex: 1; min-width: 0; accent-color: var(--red); }
+  /* the launcher: one line, and the rest of it when it is wanted */
+  #launch { position: absolute; left: 0; bottom: calc(100% + 8px); padding: 7px 8px 7px 11px; display: grid; gap: 9px; width: 264px; box-sizing: border-box; }
+  #launch .row { display: flex; align-items: center; gap: 9px; }
+  #launch .row:first-child .lbl { color: var(--text); }
+  #launch input[type=range] { flex: 1; min-width: 0; accent-color: var(--ink); }
   #launch output { font: italic 800 16px var(--label); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
-  #launch .check { gap: 5px; } #launch button { margin-left: auto; }
-  #launch .last { font: 600 13px var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
-  #race { position: absolute; left: var(--gut); top: calc(114px + var(--st)); width: 348px; box-sizing: border-box; padding: 13px 14px; display: grid; gap: 8px; max-height: calc(100% - 200px); overflow-y: auto; }
+  #launch .check { gap: 6px; } #launch #btn-fire { margin-left: auto; height: 32px; padding: 0 12px; }
+  #ui #launch #ln-more { width: 32px; height: 32px; padding: 0; } #ln-more::after { content: ''; display: block; width: 7px; height: 7px; margin: 3px auto 0; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg); }
+  #launch.open #ln-more::after { transform: rotate(225deg); margin-top: -4px; }
+  #launch:not(.open) .fold { display: none; }
+  #launch .last { font: 600 13px/1.2 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  #race { position: absolute; left: var(--gut); top: calc(var(--top) + 50px + var(--st)); width: 348px; box-sizing: border-box; padding: 13px 14px; display: grid; gap: 8px; max-height: calc(100% - var(--top) - 66px); overflow-y: auto; }
   #race .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   #race .tree { margin-left: auto; display: flex; gap: 4px; padding: 4px 5px; background: var(--ink); border-radius: 3px; }
   #race .lamp { width: 12px; height: 12px; border-radius: 50%; background: #46506d; }
@@ -204,26 +231,26 @@
   #race .board li { display: grid; grid-template-columns: 12px minmax(0, 1fr) 20px 58px auto; column-gap: 7px; align-items: center; font: 700 14px var(--label); padding: 4px 6px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   #race .board li.win { background: var(--flame); }
   #race .board .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ink); }
-  #race .board .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #race .board .ln, #race .board .v { color: var(--muted); font-size: 12px; } #race .board .win .ln, #race .board .win .v { color: #3f3617; }
-  #race .board .pb { font-size: 12px; color: var(--hi); }
+  #race .board .nm { white-space: nowrap; }
+  #race .board .ln, #race .board .v { color: var(--muted); font-size: 13px; } #race .board .win .ln, #race .board .win .v { color: #3f3617; }
+  #race .board .pb { font-size: 13px; color: var(--hi); }
   #race .board .loss { grid-column: 2 / -1; display: flex; height: 4px; }
   #race .board .loss i { display: block; height: 4px; }
   #race .why p { margin: 3px 0; font: 500 14px/1.35 var(--label); }
   #race .tour:empty, #race .why:empty, #race .board:empty { display: none; }
   #race .tour { font: 700 13px var(--label); color: var(--hi); }
-  #tuner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 2 * var(--gut))); box-sizing: border-box; padding: 18px 20px; display: grid; gap: 10px; z-index: 8; }
+  #ui > #tuner { position: absolute; inset: calc(var(--top) + 48px + var(--st)) 0 calc(var(--dock, 70px) + 24px) 0; margin: auto; height: fit-content; max-height: calc(100% - var(--dock, 70px) - 90px); overflow: auto; width: min(420px, calc(100% - 2 * var(--gut))); box-sizing: border-box; padding: 18px 20px; display: grid; gap: 10px; z-index: 8; }
   #tuner h3 { margin: 0; font: 400 24px var(--display); color: var(--red); transform: skewX(-6deg); }
   #tuner .close { position: absolute; right: 12px; top: 12px; }
   #tuner .hint { font: 500 13px/1.35 var(--label); color: var(--muted); }
-  #overlay { position: absolute; right: var(--gut); bottom: calc(var(--gut) + 96px + var(--sb)); width: 250px; padding: 12px 14px; display: grid; gap: 6px; }
+  #overlay { position: absolute; right: 0; bottom: calc(100% + 8px); width: 250px; padding: 12px 14px; box-sizing: border-box; display: grid; gap: 6px; }
   #overlay .row { display: flex; align-items: baseline; gap: 8px; }
   #overlay .num { font-size: 26px; }
   #overlay .ebar { display: flex; height: 12px; border: 1.5px solid var(--ink); background: #fffaf0; }
   #overlay .ebar i { display: block; height: 100%; }
-  #overlay .ekey { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 600 12px var(--label); color: var(--muted); }
+  #overlay .ekey { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 600 13px var(--label); color: var(--muted); }
   #overlay .ekey i { display: inline-block; width: 8px; height: 8px; border: 1px solid var(--ink); margin-right: 4px; }
-  body.building #garage, body.building #power, body.building #launch, body.building #race, body.building #actions, body.building #speedo, body.building #overlay, body.building #challenge, body.building #hint, body.building #cambar .seg { display: none !important; }
+  body.building #garage, body.building #dock, body.building #race, body.building #challenge, body.building #hint, body.building #cams { display: none !important; }
   #showroom { position: absolute; left: var(--gut); top: calc(114px + var(--st)); width: 360px; box-sizing: border-box; max-height: calc(100% - 130px); overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
   #showroom .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #showroom .row .close { margin-left: auto; }
@@ -236,7 +263,7 @@
   #showroom .specs dd { margin: 0; font-variant-numeric: tabular-nums; }
   #showroom .lbl2 { font: 700 13px var(--label); color: var(--muted); }
   #showroom input[type=color] { width: 44px; height: 28px; border: 0; background: none; padding: 0; }
-  body.showroom #ui > :not(#showroom):not(#brand):not(#toast) { display: none !important; }
+  body.showroom #ui > :not(#showroom):not(#brand):not(#toast):not(#trophy-toast) { display: none !important; }
   #builder { position: absolute; left: var(--gut); top: calc(114px + var(--st)); bottom: var(--gut); width: 440px; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
   #builder .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #builder .row.seg { padding: 0; }
@@ -256,46 +283,54 @@
   #builder .status p.warn { color: #97340a; }
   #builder input[type=text] { flex: 1; min-width: 120px; font: 600 13px ui-monospace, monospace; background: #fffaf0; color: var(--text); border: 1.5px solid var(--line); border-radius: 4px; padding: 6px 8px; }
   #builder .hint { font: 500 13px var(--label); color: var(--muted); }
-  #challenge { position: absolute; left: var(--gut); top: calc(114px + var(--st)); width: 300px; box-sizing: border-box; padding: 12px 14px; display: grid; gap: 6px; }
-  #challenge .row { display: flex; align-items: center; } #challenge .row button { margin-left: auto; }
-  #challenge p { margin: 0; font: 600 14px/1.3 var(--label); }
+
+  /* the set's challenge: a slim slip under the plate that opens when pointed at or under way */
+  #challenge { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); top: calc(var(--top) + 48px + var(--st)); max-width: 330px; box-sizing: border-box; padding: 5px 6px 5px 11px; display: grid; gap: 6px; z-index: 1; }
+  #challenge .row { display: flex; align-items: center; gap: 9px; font: 600 14px/1.2 var(--label); white-space: nowrap; } #challenge .row button { margin-left: auto; height: 32px; }
+  #challenge .lbl { color: var(--hi); }
+  #challenge p { margin: 0; font: 600 14px/1.3 var(--label); padding-right: 6px; }
+  #challenge .rec { padding-bottom: 4px; }
+  #challenge.live .sum { display: none; }
+  #challenge:not(.live) .st, #challenge:not(.live) .rec { display: none; }
+  @media (hover: hover) { #challenge:hover .st, #challenge:hover .rec { display: block; } }
+  #challenge:focus-within .st, #challenge:focus-within .rec { display: block; }
   #challenge .st.won { color: #1c6b35; } #challenge .st.lost { color: var(--hi); }
   #challenge .rec { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-  /* actions: four things you want now, everything else behind More */
-  #actions { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--gut) + var(--sb)); display: flex; gap: 5px; padding: 9px; }
-  #actions button { white-space: nowrap; height: 40px; padding: 0 13px; }
-  #btn-replay.fresh { border-color: var(--red); box-shadow: inset 0 -4px 0 var(--red); }
-  #ui #btn-more[aria-expanded="true"], #ui #more-menu button[aria-pressed="true"] { background: var(--ink); color: #fff6e2; }
-  #more-menu { position: absolute; right: 0; bottom: calc(100% + 6px); width: 190px; padding: 9px; display: grid; gap: 4px; z-index: 7; }
-  #more-menu button { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 10px; }
+  /* actions: START A HEAT is the sticker (78-run-ui.js puts it first); the other verbs share one
+     quiet strip, and what you want once a session is behind More */
+  #actions { position: relative; display: flex; align-items: flex-end; gap: 10px; }
+  #actions .verbs { display: flex; gap: 2px; padding: 5px; }
+  #actions .verbs button { display: flex; align-items: center; justify-content: center; white-space: nowrap; height: 40px; padding: 0 12px; background: none; border-color: transparent; }
+  #ui #actions .verbs button:hover { background: #fbf2de; }
+  #ui #actions .verbs button.hot { background: var(--ink); color: #fff6e2; }
+  #ui #btn-cars, #ui #actions .phone, #ui #actions .narrow { display: none; }
+  #ui #btn-replay.fresh, #ui #btn-replay2.fresh { box-shadow: inset 0 -3px 0 var(--red); }
+  #more-menu { position: absolute; right: 0; bottom: calc(100% + 8px); width: 206px; padding: 9px; display: grid; gap: 4px; z-index: 7; }
+  #more-menu button { display: flex; justify-content: space-between; align-items: center; height: 38px; padding: 0 11px; }
 
-  /* the readout is a price sticker, stuck on not quite straight */
-  #speedo { position: absolute; right: calc(var(--gut) + 2px + env(safe-area-inset-right, 0px)); bottom: calc(var(--gut) + 4px + var(--sb)); min-width: 148px; padding: 0 0 7px; text-align: right; transform: rotate(-2deg); overflow: hidden; pointer-events: none;
-    background: var(--flame); box-shadow: 0 0 0 3px var(--card), 0 5px 14px rgba(35,16,4,.32); }
-  #speedo .lbl { background: radial-gradient(circle, #8f0b12 30%, transparent 34%) 100% 0/6px 6px, var(--red); color: #fff6e2; padding: 5px 11px; text-align: left; white-space: nowrap; }
-  #speedo .big { font: italic 800 42px/.95 var(--label); padding: 5px 11px 0; font-variant-numeric: tabular-nums; }
-  #speedo .big small { font-size: 16px; font-style: normal; margin-left: 4px; }
-  #speedo .scale, #speedo .jumps { font: 700 13px/1.2 var(--label); padding: 0 11px; font-variant-numeric: tabular-nums; }
+  /* the speed tag: a small one, tied on not quite straight */
+  #speedo { min-width: 112px; padding: 7px 12px 8px; text-align: right; transform: rotate(-1.5deg); pointer-events: none !important; }
+  #speedo .lbl { color: var(--text); text-transform: none; letter-spacing: .01em; font-size: 14px; white-space: nowrap; }
+  #speedo .big { font: italic 800 30px/1 var(--label); margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #speedo .big small { font-size: 14px; font-style: normal; margin-left: 3px; }
+  #speedo .scale, #speedo .jumps { font: 600 13px/1.2 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #speedo .scale.say { white-space: normal; max-width: 150px; }
 
-  /* score popups are little cards too, so they read over orange track and red plastic alike */
-  #ui .hpop { background: #fff6e2; border: 2px solid #14203f; border-radius: 4px; padding: 4px 10px 5px; }
-  #ui .hpop b { font-size: 25px; color: #14203f; text-shadow: none; }
-  #ui .hpop i { font-size: 14px; letter-spacing: .04em; color: #c4141c; text-shadow: none; }
-
-  /* the crash banner sits under the heat gauge (which owns the first 140 px of the middle) */
-  #toast { position: absolute; left: 50%; top: calc(152px + var(--st)); transform: translateX(-50%) scale(.7) rotate(-4deg); opacity: 0; pointer-events: none; text-align: center; transition: opacity .12s, transform .2s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
-  /* #ui raises these above the fallback positions 77-heat-ui.js gives them */
-  #ui #toast { pointer-events: none; top: calc(max(var(--heat-b, 96px), 96px) + 44px); }
-  #ui #trophy-toast, #ui #replay-badge { top: auto; }
+  /* the crash banner hangs under the scoreboard, and gives way to the BURNT stamp */
+  #toast { position: absolute; left: 50%; top: calc(max(var(--heat-b, 96px), 96px) + 36px); transform: translateX(-50%) scale(.7) rotate(-4deg); opacity: 0; text-align: center; transition: opacity .12s, transform .2s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
+  #ui > #toast { pointer-events: none; }
   #toast.show { opacity: 1; transform: translateX(-50%) rotate(-4deg); }
-  #toast .word { font: 400 clamp(40px, 6vw, 70px)/1 var(--display); color: #fff6e2; background: var(--red); padding: 5px 26px 7px; transform: skewX(-8deg); white-space: nowrap; border-radius: 4px; box-shadow: 0 0 0 4px var(--card), 0 7px 18px rgba(35,16,4,.35); }
+  #ui:has(#heat-stamp.on) #toast { opacity: 0; transition: none; }
+  #toast .word { font: 400 clamp(34px, 4.4vw, 56px)/1 var(--display); color: #fff6e2; background: var(--red); padding: 5px 22px 7px; transform: skewX(-8deg); white-space: nowrap; border-radius: 4px; box-shadow: 0 0 0 4px var(--card), 0 7px 18px rgba(35,16,4,.35); }
   #toast.air .word { background: var(--flame); color: var(--ink); }
   #toast .who { position: relative; display: inline-block; margin-top: 1px; padding: 5px 11px; background: var(--ink); color: #fff6e2; font: 700 14px/1 var(--label); letter-spacing: .02em; border-radius: 3px; white-space: nowrap; }
   #toast .who:empty { display: none; }
 
-  #drawer { position: absolute; right: var(--gut); top: calc(62px + var(--st)); width: 310px; box-sizing: border-box; max-height: calc(100% - 180px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; z-index: 5; }
+  #drawer { position: absolute; right: var(--gut); top: calc(var(--top) + 48px + var(--st)); width: 310px; box-sizing: border-box; max-height: calc(100% - var(--top) - var(--dock, 70px) - 78px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; z-index: 5; }
   #drawer h3, #help h3 { margin: 0; font: 400 24px var(--display); color: var(--red); transform: skewX(-6deg); }
+  #ui #drawer .close, #ui #help .close, #ui #tuner .close, #ui #trophies .close { width: 36px; height: 36px; padding: 0 0 3px; font: 700 28px/1 var(--label); }
+  #drawer .close { position: absolute; right: 12px; top: 12px; }
   .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
   .field label { font: 700 14px var(--label); }
   .field output { font: italic 800 15px var(--label); color: var(--hi); font-variant-numeric: tabular-nums; }
@@ -304,22 +339,38 @@
   .check { display: flex; gap: 10px; align-items: center; font: 700 14px var(--label); }
   .check input { accent-color: var(--red); width: 16px; height: 16px; margin: 0; }
 
-  #help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100% - 2 * var(--gut))); box-sizing: border-box; max-height: calc(100% - 100px); overflow: auto; padding: 22px 26px; z-index: 8; }
+  /* help fits between the scoreboard and the dock: the pot is still cooking while you read */
+  #ui > #help { position: absolute; left: 0; right: 0; top: calc(max(var(--heat-b, 60px), 60px) + 14px); bottom: calc(var(--dock, 70px) + var(--gut) + 14px); margin: 0 auto auto; height: fit-content; max-height: calc(100% - max(var(--heat-b, 60px), 60px) - var(--dock, 70px) - var(--gut) - 28px); width: min(660px, calc(100% - 200px)); box-sizing: border-box; overflow: auto; padding: 20px 26px; z-index: 8; }
   #help p, #help li { font: 400 15px/1.5 var(--body); max-width: 62ch; }
   #help ul { padding-left: 18px; margin: 8px 0; }
   #help b { color: var(--hi); font-weight: 600; }
-  #help .close { position: absolute; right: 14px; top: 14px; }
+  #help .close { position: sticky; float: right; top: 0; }
   #help h4 { margin: 14px 0 4px; font: 800 14px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; }
-  #help p { margin: 6px 0; } #help li { margin: 3px 0; }
+  #help .btn-voice { margin-top: 14px; } #help p { margin: 6px 0; } #help li { margin: 3px 0; }
   #help .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px 12px; margin-top: 8px; font: 600 14px/1.2 var(--label); }
   #help .keys kbd { margin: 0 7px 0 0; min-width: 14px; background: #fffaf0; opacity: 1; }
 
-  #hint { position: absolute; left: 50%; bottom: calc(88px + var(--sb)); transform: translateX(-50%); padding: 6px 12px; font: 600 14px/1.2 var(--label); background: var(--ink); color: #fff6e2; border-radius: 3px; box-shadow: none; white-space: nowrap; pointer-events: none; }
+  /* a sheet takes the focus when it opens; the ring is for the things inside it */
+  #ui > :is(#drawer, #help, #tuner):focus { outline: none; }
+  #ui:has(> :is(#drawer, #trophies):not([hidden])) > #garage { display: none; }
+  /* a sheet in the middle has the middle to itself */
+  #ui:has(> :is(#help, #tuner):not([hidden])) > :is(#heat-pops, #heat-say, #toast), #ui:has(> :is(#drawer, #trophies, #help, #tuner):not([hidden])) > #run-card { visibility: hidden; }
+
+  /* what hangs above the dock */
+  #hint { position: absolute; left: 50%; bottom: calc(var(--dock, 70px) + var(--gut) + 12px + var(--sb)); transform: translateX(-50%); padding: 6px 12px; font: 600 14px/1.2 var(--label); background: var(--ink); color: #fff6e2; border-radius: 3px; box-shadow: none; white-space: nowrap; }
   #ui > #hint { pointer-events: none; }
-  #replay-badge { position: absolute; left: 50%; bottom: calc(88px + var(--sb)); transform: translateX(-50%); padding: 10px 16px; display: flex; gap: 8px; align-items: center; white-space: nowrap; z-index: 4; background: var(--ink); color: #fff6e2; }
-  #ui #replay-badge:hover { background: #22315a; }
+  #ui.live > #hint, #ui:has(#coach) > #hint, #ui:has(#more-menu:not([hidden])) > #hint { display: none; }
+  #ui > #replay-badge { position: absolute; left: 50%; bottom: calc(var(--dock, 70px) + var(--gut) + 12px + var(--sb)); transform: translateX(-50%); padding: 10px 16px; display: flex; gap: 8px; align-items: center; white-space: nowrap; z-index: 4; background: var(--ink); color: #fff6e2; }
+  #ui > #replay-badge:hover { background: #22315a; }
+  #ui:has(#replay-badge:not([hidden])) > #hint { display: none; }
   #replay-badge .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff4a3d; animation: blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .2; } }
+
+  /* a heat is ninety seconds long: the name plate and Build can wait. The space stays theirs. */
+  #ui.live #brand .plate, #ui.live #btn-build { visibility: hidden; }
+  /* the results of a heat own the screen: the dock, the gauge and the banners step out of the way */
+  #ui.done > :is(#dock, #garage, #heat, #heat-say, #heat-pops, #toast, #challenge, #hint) { visibility: hidden; pointer-events: none; }
+  #ui.done > :is(#dock, #garage, #heat) * { visibility: hidden; pointer-events: none; }
   /* ---------------------------------------------------------------- title screen */
   body.titled #ui, body.photo #ui { display: none; }
   #title { position: fixed; inset: 0; z-index: 30; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -370,7 +421,7 @@
   @media (max-width: 720px) { #title .fine { display: none; } }
 
   /* ---------------------------------------------------------------- trophies */
-  #trophies { position: absolute; right: var(--gut); top: calc(62px + var(--st)); width: 340px; box-sizing: border-box; max-height: calc(100% - 120px); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; z-index: 6; }
+  #trophies { position: absolute; right: var(--gut); top: calc(var(--top) + 48px + var(--st)); width: 340px; box-sizing: border-box; max-height: calc(100% - 120px); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; z-index: 6; }
   #trophies .row { display: flex; align-items: center; gap: 10px; }
   #trophies h3 { margin: 0; font: 400 24px var(--display); color: var(--red); transform: skewX(-6deg); }
   #trophies .close { margin-left: auto; }
@@ -383,11 +434,11 @@
   .trow b { font: 700 15px/1.1 var(--label); }
   .trow .how, #trophy-toast .how { font: 500 13px/1.3 var(--body); color: var(--muted); }
   .trow.got .how { color: #3f3617; }
-  /* bottom right, over the speed sticker: the middle belongs to the heat gauge and the crash banner */
-  #trophy-toast { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); bottom: calc(var(--gut) + 100px + var(--sb)); max-width: 290px; box-sizing: border-box; transform: translateX(30px); opacity: 0;
-    display: flex; gap: 12px; align-items: center; padding: 12px 16px 12px 13px; transition: opacity .2s, transform .25s cubic-bezier(.2,1.4,.4,1); z-index: 6; }
+  /* above the speed tag: the middle belongs to the scoreboard and the crash banner */
+  #trophy-toast { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); bottom: calc(var(--dock, 70px) + var(--gut) + 14px + var(--sb)); max-width: 290px; box-sizing: border-box; transform: translateX(30px); opacity: 0;
+    display: flex; gap: 12px; align-items: center; padding: 10px 16px 11px 13px; transition: opacity .15s, transform .25s cubic-bezier(.2,1.4,.4,1); z-index: 6; }
   #ui > #trophy-toast { pointer-events: none; }
-  #ui:has(#overlay:not([hidden])) #trophy-toast { bottom: calc(var(--gut) + 264px + var(--sb)); }
+  #ui:has(#overlay:not([hidden])) > #trophy-toast { right: calc(var(--gut) + 262px); }
   #trophy-toast.show { opacity: 1; transform: none; }
   #trophy-toast .cup { width: 36px; height: 36px; flex: none; }
   #trophy-toast b { font: italic 800 19px/1.15 var(--label); color: var(--hi); }
@@ -396,59 +447,87 @@
   #photobar { position: fixed; left: 50%; bottom: calc(var(--gut) + var(--sb)); transform: translateX(-50%); z-index: 20; display: flex; gap: 6px; align-items: center; padding: 9px 9px 9px 14px; white-space: nowrap; }
   #photobar.flash { box-shadow: 0 0 0 4px #fff; }
 
-  @media (max-width: 1240px) { #actions kbd { display: none; } #cambar .seg button[aria-pressed="true"] span { display: none; } }
-  @media (max-width: 1040px) { .gauge.foam { display: none; } #actions button { padding: 0 9px; } #brand .logo { font-size: 23px; } #ui #brand { width: 300px; } }
-  @media (max-width: 720px) {
-    :root { --gut: 8px; }
-    /* two short rows on top (100 px), then the heat gauge; at the bottom actions, cars, booster and speed */
-    #ui #brand { top: calc(8px + var(--st)); width: 200px; gap: 9px 5px; }
-    #brand .logo { font-size: 17px; padding: 9px 13px 9px 9px; max-width: 190px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
-    #brand .plate .logo { padding-right: 30px; } #brand .plate .logo::after { right: 12px; width: 7px; height: 7px; margin-top: -6px; }
-    #btn-build, #btn-menu .t { display: none; }
-    #btn-menu { padding: 0 11px; }
-    #brand select { width: 138px; font-size: 13px; }
-    #cambar { top: calc(6px + var(--st)); width: 176px; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
-    #cambar .seg { order: 9; padding: 3px; gap: 0; }
-    #cambar .seg button { min-width: 33px; padding: 0; height: 32px; }
-    .iconbtn { width: 39px; height: 39px; }
-    #hint, #photobar .lbl { display: none; }
-    #actions { left: var(--gut); right: var(--gut); transform: none; padding: 7px; gap: 4px; }
-    #actions > button { flex: 1 1 auto; padding: 0 4px; height: 44px; font-size: 13px; letter-spacing: 0; }
-    #more-menu button { height: 44px; }
-    #garage, #garage:hover, #garage:focus-within { top: auto; left: var(--gut); right: var(--gut); width: auto; bottom: calc(var(--gut) + 66px + var(--sb)); }
-    #garage .head, #btn-showroom { display: none; }
-    #garage .list { grid-template-columns: repeat(5, 1fr); }
-    .carrow { flex-direction: column; height: 72px; }
-    .carrow .who { width: 100%; justify-content: center; padding: 0; min-height: 38px; }
-    .carrow .info, .carrow .short, #garage .title, #power .sw .lbl { display: none; }
-    .carrow .pic { width: auto; margin: 0; }
-    .carrow .pic .thumb { width: 50px; height: 25px; margin: 6px 0 0 8px; }
-    .carrow .act { width: calc(100% - 8px); height: 26px; margin: 0 0 4px; }
-    .carrow .dot { bottom: auto; top: 22px; }
-    #power { bottom: calc(var(--gut) + 146px + var(--sb)); padding: 8px 11px 8px 8px; gap: 10px; }
-    .gauge.cells { width: 78px; }
-    #speedo { bottom: calc(var(--gut) + 149px + var(--sb)); min-width: 116px; padding-bottom: 5px; }
-    #speedo .big { font-size: 29px; padding-top: 3px; } #speedo .scale { font-size: 12px; } #speedo .jumps { display: none; }
-    #launch { bottom: calc(var(--gut) + 146px + var(--sb)); width: 232px; }
-    #power ~ #launch { bottom: calc(var(--gut) + 232px + var(--sb)); }
-    #overlay { bottom: calc(var(--gut) + 230px + var(--sb)); }
+  /* ---------------------------------------------------------------- smaller windows
+     1. under 1200: no key caps. 2. a tall narrow window: the dock is two rows. 3. a phone, either
+     way up: names and trays fold, thumbs get 44 px. */
+  @media (max-width: 1200px) { #dock kbd { display: none; } #actions .verbs button { padding: 0 10px; } #actions #more-menu kbd { display: inline-block; } }
+  @media (max-width: 1200px) { #speedo .jumps { white-space: normal; text-wrap: balance; max-width: 118px; margin-left: auto; } }
+  @media (max-width: 1040px) { #brand .logo { font-size: 18px; } #power { gap: 12px; } #btn-build { display: none; } #ui #actions .narrow { display: flex; } }
+  @media (max-width: 900px) and (min-height: 481px) {
+    #ui > #dock { grid-template-columns: 1fr auto; }
+    #dock .dr { grid-column: 2; grid-row: 1; } #dock #actions { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  }
+  @media (hover: none) {
+    /* a finger, not a pointer: every target is at least 44 px */
+    #ui #btn-menu, #ui #btn-build, #ui #btn-cams, #ui #btn-tools { height: 44px; min-width: 44px; } #tools .iconbtn { width: 44px; height: 44px; }
+    #brand .logo { padding-top: 11px; padding-bottom: 11px; } #brand .plate select { height: 44px; }
+    #cambar .seg button, #more-menu button, #actions .verbs button, #ui #garage .title, #btn-showroom { height: 44px; } #more-menu kbd { display: none !important; }
+    #garage .title { justify-content: center; } #garage.open .title { justify-content: space-between; }
+    .carrow { height: 44px; } .carrow .act { width: 44px; height: 44px; }
+    .switch { height: 44px; } .switch i { height: 34px; background-position: 9px 10px; }
+    #launch #btn-fire, #ui #launch #ln-more, #challenge .row button { height: 44px; min-width: 44px; } #launch .check, .check { min-height: 44px; } #launch input[type=range], .field input[type=range] { height: 44px; margin: 0; } select { min-height: 44px; }
+    #ui #drawer .close, #ui #help .close, #ui #tuner .close, #ui #trophies .close { width: 44px; height: 44px; } #help .btn-voice, #drawer button, #tuner button, #tuner input[type=color] { min-height: 44px; }
+    #ui > #garage, #challenge, #drawer, #trophies, #race { top: calc(var(--top) + 54px + var(--st)); }
+  }
+  @media (max-width: 720px), (max-height: 480px) {
+    :root { --gut: 8px; --top: 8px; }
+    #ui #actions .narrow { display: flex; }
+    #btn-build, #hint, #photobar .lbl { display: none; }
+    #ui > #brand { right: calc(var(--gut) + 102px + env(safe-area-inset-right, 0px)); }
+    #brand .plate { flex: 0 1 auto; min-width: 0; }
+    /* a long name takes two lines; it is never cut */
+    #brand .logo { display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 28px 0 10px; font-size: 16px; line-height: .98; white-space: normal; text-wrap: balance; } #brand .logo b { font-weight: 400; } #brand .plate .logo::after { right: 11px; }
+    #ui #btn-tools { display: flex; width: 44px; height: 44px; } #ui #btn-cams { width: 44px; height: 44px; padding: 0; } #btn-cams .t, #btn-cams::after { display: none; }
+    #tools { position: absolute; right: 0; top: calc(100% + 6px); display: none; padding: 7px; width: 176px; gap: 3px; background: var(--card); } #tools.open { display: grid; }
+    #tools .iconbtn { width: 100%; height: 44px; display: flex; align-items: center; justify-content: flex-start; gap: 11px; padding: 0 11px; }
+    #tools .iconbtn::after { content: attr(data-l); font: 700 15px/1 var(--label); }
+    #cambar .seg { right: -51px; }
+    /* the garage is a tray over the dock, called by CARS */
+    #ui > #garage { display: none; } #ui > #garage.open { display: block; top: auto; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); bottom: calc(var(--dock, 100px) + var(--gut) + 8px + var(--sb)); width: 286px; max-height: calc(100% - var(--dock, 100px) - 30px); overflow: auto; background: var(--card); z-index: 6; transition: none; }
+    #ui #garage.open .title { height: 32px; pointer-events: none; } .carrow { height: 44px; }
+    #ui #btn-cars, #ui #actions .phone { display: flex; } #btn-cars .n { margin-left: 5px; color: var(--hi); font-style: italic; } #btn-cars[aria-expanded="true"] .n { color: var(--flame); }
+    #btn-slow, #btn-replay { display: none !important; }
+    /* power is one row of thumb-sized things; the battery only speaks up when it is going flat */
+    #ui > #dock { gap: 7px; }
+    #power { padding: 5px; gap: 7px; align-items: center; } #power .lbl { display: none; } #power .more .lbl { display: flex; }
+    .switch { width: 94px; height: 44px; } .switch i { width: 26px; height: 34px; background-position: 4px 10px; } .switch[aria-checked="true"] i { left: 61px; }
+    .switch::before, .switch::after { white-space: pre; font-size: 13px; line-height: 1.05; } .switch::before { content: 'BOOSTER\A OFF'; right: 7px; } .switch::after { content: 'BOOSTER\A ON'; left: 9px; text-align: left; }
+    .gauge.cells { width: 50px; } .gauge.cells:not(.low) { display: none; }
+    #speedo { min-width: 0; padding: 5px 9px 6px; transform: none; } #speedo .scale:not(.say), #speedo .jumps { display: none; } #speedo .lbl { font-size: 13px; } #speedo .big { font-size: 24px; } #speedo .big small { font-size: 13px; }
+    #actions { gap: 7px; } #actions .verbs { flex: 1 1 auto; padding: 3px; gap: 0; } #actions .verbs button { flex: 1 1 auto; height: 44px; padding: 0 9px; letter-spacing: .02em; }
+    #more-menu { bottom: calc(var(--dock, 100px) + 6px); grid-template-columns: 1fr 1fr; width: min(340px, calc(100vw - 2 * var(--gut))); max-height: calc(100dvh - 90px); overflow-y: auto; box-sizing: border-box; }
+    #launch { width: 252px; } #overlay { bottom: calc(100% + 28px); }
+    /* one sheet at a time, over everything but the top row */
+    #drawer, #trophies { left: var(--gut); right: var(--gut); width: auto; max-width: 480px; margin-left: auto; top: calc(var(--top) + 52px + var(--st)); max-height: calc(100% - 68px); z-index: 8; }
+    #ui > #help { width: auto; max-width: 660px; } #ui > :is(#help, #tuner) { left: var(--gut); right: var(--gut); inset: calc(var(--top) + 52px + var(--st)) var(--gut) auto var(--gut); max-height: calc(100% - 68px); padding: 16px 18px; }
+    #ui:has(> :is(#drawer, #trophies, #help, #tuner):not([hidden])) > :is(#heat, #run, #heat-say, #heat-pops, #toast, #dock, #challenge, #race, #trophy-toast) { visibility: hidden; }
+    #ui:has(> :is(#drawer, #trophies, #help, #tuner):not([hidden])) > #dock * { visibility: hidden; }
+    #toast { top: calc(var(--heat-b, 130px) + 34px); } #toast .word { font-size: 32px; padding: 4px 15px 5px; } #toast .who { font-size: 13px; }
+    /* the challenge: one line under the gauge, only while it is under way; banners drop below it */
+    #challenge { display: none; } #challenge.live { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; top: calc(var(--heat-b, 130px) + 32px); left: var(--heat-x, 8px); width: var(--heat-w, 340px); max-width: none; padding: 4px 4px 4px 11px; } #challenge.live :is(.rec, .lbl) { display: none; }
+    #ui:has(#challenge.live) > :is(#toast, #trophy-toast) { top: calc(var(--heat-b, 130px) + 100px); }
     #builder { left: var(--gut); right: var(--gut); width: auto; top: auto; height: 58%; bottom: calc(var(--gut) + var(--sb)); }
     #builder .palette { grid-template-columns: 1fr; }
     #showroom { left: var(--gut); right: var(--gut); width: auto; top: auto; bottom: calc(var(--gut) + var(--sb)); max-height: 52%; }
-    /* the race and challenge cards take the booster's place above the cars */
-    #race { left: var(--gut); right: var(--gut); width: auto; top: auto; bottom: calc(var(--gut) + 146px + var(--sb)); max-height: 34%; }
-    #ui:has(#race) #speedo { display: none; }
-    #challenge { left: var(--gut); right: var(--gut); width: auto; top: auto; bottom: calc(var(--gut) + 238px + var(--sb)); }
-    #challenge p { font-size: 13px; }
-    #drawer, #trophies { left: var(--gut); right: var(--gut); width: auto; top: calc(100px + var(--st)); max-height: calc(100% - 190px); z-index: 8; }
-    #help { max-height: calc(100% - 40px); padding: 18px; }
-    #ui #toast { top: calc(max(var(--heat-b, 176px), 176px) + 44px); }
-    #toast .word { font-size: 40px; padding: 5px 18px 6px; } #toast .who { font-size: 12px; }
-    #trophy-toast { left: var(--gut); right: var(--gut); max-width: none; bottom: calc(var(--gut) + 238px + var(--sb)); }
-    #replay-badge { bottom: calc(var(--gut) + 238px + var(--sb)); }
   }
-  @media (max-height: 560px) and (min-width: 721px) { #garage .head, #btn-showroom { display: none; } .carrow { height: 40px; } }
-  @media (prefers-reduced-motion: reduce) { #toast, .switch i, #garage, #trophy-toast, #power .more { transition: none; } #replay-badge .dot { animation: none; } }
+  /* a phone held upright: the action row runs the full width */
+  @media (max-width: 720px) and (min-height: 481px) {
+    #dock #actions { justify-self: stretch; }
+    /* START is away during a heat, so the dock closes up to one row and the speed tag goes with it */
+    #ui.live > #dock { grid-template-columns: auto 1fr; } #ui.live > #dock .dr { display: none; } #ui.live > #dock #actions { grid-column: 2; grid-row: 1; }
+    #ui.live .switch { width: 58px; } #ui.live .switch i { width: 18px; background-position: 1px 10px; } #ui.live .switch[aria-checked="true"] i { left: 33px; } #ui.live .switch::before { content: 'OFF'; right: 5px; } #ui.live .switch::after { content: 'ON'; left: 8px; }
+    #ui.live #actions .verbs button { padding: 0 5px; letter-spacing: 0; }
+  }
+  /* the smallest phones: the speed is a number, and the sticker loses its clock */
+  @media (max-width: 480px) and (max-height: 700px) { #speedo { padding: 6px 9px; } #speedo .lbl { display: none; } #speedo .big { margin: 0; font-size: 22px; } }
+  @media (max-width: 380px) { #ui #actions #run-go .t { display: none; } #ui #actions #run-go { display: block; padding: 0 12px; } #ui #actions .verbs button { padding: 0 7px; } #ui.live #actions .verbs button { padding: 0 4px; min-width: 44px; } #ui.live #btn-cars .n { display: none; } }
+  @media (max-height: 480px) {
+    #ui > #dock { grid-template-columns: auto 1fr auto; } #dock #actions { justify-self: center; }
+    #ui #more-menu { grid-template-columns: repeat(3, 1fr); width: 480px; right: auto; left: 50%; transform: translateX(-50%); }
+    #ui > #brand { right: auto; } #ui.done #brand .plate { visibility: hidden; } #builder { left: var(--gut); right: auto; width: 400px; top: var(--gut); height: auto; }
+    #showroom { right: auto; width: 316px; top: var(--gut); max-height: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { #toast, .switch i, #garage, #trophy-toast, #power .more, button { transition: none !important; } #replay-badge .dot { animation: none; } }
 </style>
 <script type="importmap">
 {
