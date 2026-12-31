@@ -4,7 +4,7 @@
 (function (HW) {
   'use strict';
   let ctx = null, out = null, noise = null, broken = false;
-  const played = {};
+  const played = {}, VOL = 0.32;
   const safe = (f) => (...a) => { try { return f(...a); } catch (e) { broken = true; console.warn('[cues]', e && e.message); } };
   const ready = () => !broken && ctx && ctx.state === 'running' && !document.hidden && !(HW.audio && HW.audio.enabled === false);
 
@@ -12,7 +12,7 @@
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) { broken = true; return; }
-      ctx = new AC(); out = ctx.createGain(); out.gain.value = 0.32; out.connect(ctx.destination);
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = VOL; out.connect(ctx.destination);
       noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
       const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -46,9 +46,12 @@
   };
   const play = safe((k, x) => { if (!ready()) return; played[k] = (played[k] || 0) + 1; CUE[k](ctx.currentTime + 0.01, x); });
 
+  // from the start, ahead of the screens' own key handlers: Enter on START A HEAT stops there
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, wake, true);
+
   HW.cues = {
     init() {
-      for (const t of ['pointerdown', 'keydown']) addEventListener(t, wake, true);
+      HW.bus.on('sound', (e) => { if (out) out.gain.value = e.on ? VOL : 0; });    // a mute also cuts a bell short
       HW.bus.on('runCount', (e) => play(e.n > 0 ? 'beat' : 'go'));
       HW.bus.on('runTick', (e) => play('tick', e.left));
       HW.bus.on('runEnd', () => play('bell'));

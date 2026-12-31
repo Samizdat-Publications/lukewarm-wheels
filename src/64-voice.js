@@ -69,9 +69,12 @@
   });
   const later = (kind, ms) => { wait.push(setTimeout(() => say(kind), ms)); if (wait.length > 8) clearTimeout(wait.shift()); };
 
+  const hush = () => { for (const t of wait.splice(0)) clearTimeout(t); if (src) { try { src.stop(); } catch (e) { /* already over */ } } };
+  // from the start, ahead of the screens' own key handlers: Enter on START A HEAT stops there
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, wake, true);
+
   HW.voice = {
     init() {
-      for (const t of ['pointerdown', 'keydown']) addEventListener(t, wake, true);
       const b = (t, f) => HW.bus.on(t, safe((e) => f(e || {})));
       b('heat', (e) => { if (e.level > e.prev) later('lv' + e.level, e.level === 5 ? 1500 : 350); });   // the kettle goes first
       b('heatBank', (e) => { if (e.best && e.points > 1000) later('best', 700); else if (e.level >= 2) later('bank', 700); });
@@ -84,12 +87,13 @@
         later('m' + Math.max(0, Math.min(3, e.medal | 0)), 1900);
       });
       b('overdrive', (e) => { if (e.state === 'trip') later('trip', 500); });
+      b('sound', (e) => { if (!e.on) hush(); });               // mute means now, not at the end of the sentence
       // his only entrance: a moment after the first click, once the sound is allowed to start
       const greet = () => { removeEventListener('pointerdown', greet); later('hello', 1400); };
       addEventListener('pointerdown', greet);
     },
     say,
-    setEnabled(v) { enabled = !!v; try { localStorage.setItem('hw.voice', enabled ? '1' : '0'); } catch (e) { /* storage blocked */ } if (!enabled && src) { try { src.stop(); } catch (e) { /* over */ } } },
+    setEnabled(v) { enabled = !!v; try { localStorage.setItem('hw.voice', enabled ? '1' : '0'); } catch (e) { /* storage blocked */ } if (!enabled) hush(); },
     get enabled() { return enabled; },
     // a plain labelled switch for the help card
     button() {

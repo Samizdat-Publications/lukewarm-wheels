@@ -554,6 +554,7 @@
       enabled = !!on;
       if (!ctx || broken) return;
       set(N.master.gain, masterGain(), 0.04);
+      if (HW.bus) HW.bus.emit('sound', { on: enabled });      // the announcer and the cues have their own output
       if (enabled) { if (ctx.state !== 'running' && !document.hidden) quiet(ctx.resume()); }
       else setTimeout(() => { try { if (!enabled && ctx.state === 'running') quiet(ctx.suspend()); } catch (_) { /* ignore */ } }, 250);
     } catch (e) { fail(e); }

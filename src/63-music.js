@@ -333,11 +333,14 @@
     return { rmsDb: db(Math.sqrt(ss / d.length)), peakDb: db(pk) };
   });
 
+  // from the start, ahead of the screens' own key handlers: Enter on the title or on START A HEAT
+  // stops there, and a gesture nobody passed on is a band that never comes in
+  for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, onGesture, true);
+
   HW.music = {
     init: safe(() => {
       if (inited) return;
       inited = true; subscribe();
-      for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, onGesture, true);
       setInterval(() => { if (performance.now() - lastTick > 150) tick(); }, 200);
     }),
     update: () => { if (ctx && performance.now() - lastTick > 45) tick(); },
