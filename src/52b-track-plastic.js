@@ -119,8 +119,16 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   col = mix(col, col * vec3(1.10, 1.35, 1.7) + vec3(0.02, 0.012, 0.004), lwLip * (1.0 - lwFar * 0.5));
   col = mix(col, vec3(0.95, 0.46, 0.25), lwLip * lwS(0.35, 0.8, w1.g + w1.a) * 0.45 * lwFine);
   // the rolled ends of two pieces meet in a groove
-  float d = min(vPiece.x, vPiece.y), gap = 1.0 - lwS(0.015, 0.07, d);
-  col *= 1.0 - (0.82 * gap + 0.10 * (1.0 - lwS(0.05, 0.4, d))) * (1.0 - lwS(0.04, 0.16, lwPx));
+  // (from across the room it is thinner than a pixel, so it widens to one and pales by as much)
+  float d = min(vPiece.x, vPiece.y), gw = max(0.07, lwPx * 1.1), gap = (1.0 - lwS(gw * 0.2, gw, d)) * (0.07 / gw);
+  col *= 1.0 - (0.82 * gap + 0.10 * (1.0 - lwS(0.05, 0.4, d)) * (1.0 - lwS(0.04, 0.16, lwPx)));
+  // the outside has no lanes or walls to break it up. What does, at any distance: resin that never
+  // mixed quite evenly, a middle that sees less of the room than its edges, and the floor's own dark
+  float und = step(up, 0.001 - uChan.z), cx = clamp(across / half_, 0.0, 1.0), ck = seed * 40.0;
+  float cloud = sin(vProf.z * 0.17 + ck + 0.8 * sin(vProf.z * 0.071 + ck * 1.7)) * 0.6 + sin(vProf.z * 0.46 + vProf.w * 0.7 + ck * 2.3) * 0.4;
+  float high = cameraPosition.y - (vec4(vViewPosition, 0.0) * viewMatrix).y;
+  col *= 1.0 + vec3(0.045, 0.085, 0.10) * cloud * (0.35 + 0.65 * lwOut);
+  float outer = lwOut * (1.0 - 0.30 * und * (1.0 - cx * cx * cx)) * mix(0.62, 1.08, lwS(0.0, 42.0, high)) + (1.0 - lwOut);
   diffuseColor.rgb = col;
   // how much of the sky a point in the channel can see over its walls
   float hw = uChan.x, a1 = half_ - across, a2 = half_ + across;
@@ -134,9 +142,9 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   // (which ends have one is a flag, but it arrives interpolated: 2 can be 1.99999 on some pixels, so round it)
   float ends = floor(vPiece.w + 0.5), cs = mod(ends, 2.0) > 0.5 ? vPiece.x : 9.0, ce = ends > 1.5 ? vPiece.y : 9.0;
   float clip = lwOut * (1.0 - lwS(0.80, 1.45, min(cs, ce)));
-  lwOpen *= 1.0 - 0.72 * clip * clip;
+  lwOpen *= (1.0 - 0.72 * clip * clip) * outer;
   lwRough = 0.215 + 0.16 * (mo.b - 0.5) * lwFloor + 0.16 * fineS + 0.30 * scuff + 0.22 * w1.b * w1.b + 0.12 * w2.b + 0.28 * w1.a * lwIn
-    + 0.25 * corner + 0.07 * lwOut + 0.10 * mo.a * lwFloor;`;
+    + 0.25 * corner + (0.07 + 0.06 * cloud) * lwOut + 0.10 * mo.a * lwFloor;`;
 
   // relief: the moulding on the running surface, and the slow waver of a skin that cooled unevenly
   const RELIEF = `
@@ -227,7 +235,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
       HW.probe.use(sh);
     };
-    m.customProgramCacheKey = () => 'lw-track-7';
+    m.customProgramCacheKey = () => 'lw-track-8';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing
     m.userData.sync = () => { const c = HW.render.key.shadow.camera; u.uChan.value.w = 1 / (c.far - c.near); };
     return m;
