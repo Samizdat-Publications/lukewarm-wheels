@@ -19,8 +19,9 @@
       this.race = race;
       if (!race) return;
       const g = new T.Group();
-      const black = new T.MeshStandardMaterial({ color: 0x16171a, roughness: 0.55 });
-      const grey = new T.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.35, metalness: 0.6 });
+      const black = HW.plastic.solid({ color: 0x17181b, rough: 0.36, grain: [0.22, 0.22], wear: [0.1, 0.3, 0.2] });
+      const flapMat = HW.plastic.solid({ color: 0x17181b, rough: 0.34, grain: [0, 0], wear: [0.14, 0.4, 0.1], local: true });
+      const grey = new T.MeshStandardMaterial({ color: 0xa2a7ae, roughness: 0.32, metalness: 1 });
       const W = L.dims.W, wt = L.dims.wallT;
       // start gate: a flap across each lane just ahead of the held car, hinged at the floor
       this.flaps = []; this.nums = [];
@@ -31,16 +32,17 @@
         const q = HW.Q.fromBasis({ x: f.rx, y: f.ry, z: f.rz }, { x: f.ux, y: f.uy, z: f.uz }, { x: -f.tx, y: -f.ty, z: -f.tz });
         hinge.quaternion.set(q.x, q.y, q.z, q.w);
         const pivot = new T.Group(); hinge.add(pivot);
-        const flap = new T.Mesh(new T.BoxGeometry(W - 0.2, 1.6, 0.18), black);
+        const flap = new T.Mesh(new T.BoxGeometry(W - 0.2, 1.6, 0.18), flapMat);
         flap.position.set(0, 0.8, 0);
         pivot.add(flap);
         g.add(hinge);
         this.flaps.push(pivot);
         // lane number painted on the deck behind the car
         const b = tr.frame(1.4, {});
-        const num = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), new T.MeshBasicMaterial({ map: HW.tex.three(numberCanvas(this.flaps.length)), transparent: true, depthWrite: false }));
+        const num = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), new T.MeshStandardMaterial({ map: HW.tex.three(numberCanvas(this.flaps.length)), transparent: true, depthWrite: false, roughness: 0.45 }));
         num.position.set(b.px + b.ux * 0.02, b.py + b.uy * 0.02, b.pz + b.uz * 0.02);
         num.lookAt(num.position.x + b.ux, num.position.y + b.uy, num.position.z + b.uz);
+        num.receiveShadow = true;
         g.add(num);
         this.nums.push(num.material);
       }
@@ -85,6 +87,7 @@
         g.add(lamp);
         return m;
       });
+      HW.plastic.markAll(g);
       g.traverse((o) => { if (o.isMesh && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
       scene.add(g);
       this.group = g;

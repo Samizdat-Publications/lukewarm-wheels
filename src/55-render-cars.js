@@ -247,8 +247,10 @@
       this.fly(live, sim);
       this.ribbons(live);
       const fc = followed && followed.mode !== 'parked' ? followed : null;
-      this.marker.visible = !!fc && fc.mode !== 'track';
-      if (this.marker.visible) this.marker.position.set(fc.pos.x, 0.06, fc.pos.z);
+      // it helps to find a stray car from across the room; close up it would only be paint on the rug
+      const far = fc && fc.mode !== 'track' ? HW.math.clamp((HW.render.camera.position.distanceTo(fc.pos) - 45) / 45, 0, 1) : 0;
+      this.marker.visible = far > 0;
+      if (far > 0) { this.marker.position.set(fc.pos.x, 0.06, fc.pos.z); this.marker.material.opacity = 0.8 * far; }
     },
 
     // the contact shadow: on the running surface under a car on the track (it shrinks as the car

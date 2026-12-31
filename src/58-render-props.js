@@ -3,7 +3,6 @@
 // itself in 54-render-hub.js.) Everything here reads the layout the physics uses, so what
 // you see is what the cars hit.
 (function (HW) {
-  const TRACK_ORANGE = 0xec5c0a;
   const COND = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
   // Wood with a figure: long grain, cathedral arches, pores, a few knots, optional plank joints.
@@ -105,14 +104,15 @@
     build(scene, sim) {
       const T = window.THREE, X = window.THREEX, L = sim.layout;
       const g = new T.Group();
-      const red = HW.renderTrack.worn(new T.MeshPhysicalMaterial({ color: 0xba1019, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.4, specularIntensity: 0.4, envMapIntensity: 0.5 }), [0.3, 0.4, 0.1], [0.62, 0.27, 0.23]);
-      // the wear is looked up by world position, so a part that swings keeps a plain shell
-      const strike = new T.MeshPhysicalMaterial({ color: 0xba1019, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.4, specularIntensity: 0.4, envMapIntensity: 0.5 });
-      const blue = new T.MeshPhysicalMaterial({ color: HW.renderTrack.BLUE || 0x142f86, roughness: 0.42, clearcoat: 0.3 });
-      const black = new T.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6 });
-      const grey = new T.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.6 });
-      const orange = new T.MeshPhysicalMaterial({ color: TRACK_ORANGE, roughness: 0.38, clearcoat: 0.18 });
-      const yellow = new T.MeshPhysicalMaterial({ color: 0xffb80c, roughness: 0.38, clearcoat: 0.4 });
+      const PL = HW.plastic, RED = HW.renderHub.RED;
+      const red = PL.solid({ color: RED, rough: 0.27, grain: [0.24, 0.06], wear: [0.16, 0.4, 0.3], seed: 0.37 });
+      // the wear is looked up by world position, so a part that swings looks it up by its own
+      const strike = PL.solid({ color: RED, rough: 0.3, grain: [0, 0], wear: [0.2, 0.5, 0.1], local: true });
+      const blue = PL.solid({ color: HW.renderTrack.BLUE, rough: 0.36, grain: [0.26, 0.2], wear: [0.08, 0.35, 0.25], seed: 0.55 });
+      const black = PL.solid({ color: 0x1a1a1c, rough: 0.4, grain: [0.2, 0.2] });
+      const grey = new T.MeshStandardMaterial({ color: 0xa2a7ae, roughness: 0.32, metalness: 1 });
+      const orange = PL.solid({ color: HW.renderTrack.ORANGE, rough: 0.3, grain: [0.05, 0.05] });
+      const yellow = PL.solid({ color: 0xe9a312, rough: 0.27, grain: [0, 0], local: true });
       const place = (m, b) => { m.position.set(b.c[0], b.c[1], b.c[2]); if (b.q) m.quaternion.set(b.q.x, b.q.y, b.q.z, b.q.w); return m; };
 
       // furniture: the room the set is built through (37-furniture.js places it)
@@ -122,7 +122,7 @@
         tabletop: new T.MeshPhysicalMaterial(Object.assign({ roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.7 }, wood(5, 26, 40, 35, 5))),
         tableleg: new T.MeshPhysicalMaterial(Object.assign({ roughness: 0.52, clearcoat: 0.2 }, wood(6, 23, 34, 27, 1))),
         // milk paint over wood: the grain still reads through it
-        chair: HW.renderTrack.worn(new T.MeshPhysicalMaterial({ color: 0x55786a, roughness: 0.58, clearcoat: 0.12 }), [0.35, 1, 0.12], [0.42, 0.27, 0.14], [0.42, 0.72]),
+        chair: PL.painted(new T.MeshPhysicalMaterial({ color: 0x55786a, roughness: 0.58, clearcoat: 0.12 }), [0.35, 1, 0.12], [0.42, 0.27, 0.14], [0.42, 0.72]),
         cardboard: new T.MeshStandardMaterial({ map: HW.tex.three(cardCanvas()), roughness: 0.94 }),
         tape: new T.MeshPhysicalMaterial({ color: 0xb98a48, roughness: 0.3, clearcoat: 0.4 }),
         pages: new T.MeshStandardMaterial({ map: HW.tex.three(pagesCanvas()), roughness: 0.9 }),
@@ -200,15 +200,15 @@
       }
 
       // booster housings, decks and foam wheels
-      const boostMat = new T.MeshPhysicalMaterial({ map: HW.tex.three(boostCanvas()), transparent: true, roughness: 0.4, clearcoat: 0.3 });
+      const boostMat = new T.MeshPhysicalMaterial({ map: HW.tex.three(boostCanvas()), transparent: true, roughness: 0.3 });
       for (const b of L.solids || []) {
         if (b.kind === 'housing') {
           // red shell on a blue skirt, a screw in each outer corner, a sticker on the outer edge
           const hs = new T.Group(), top = b.h[1], S = HW.renderHub.foamKit().steel;
-          hs.add(new T.Mesh(new X.RoundedBoxGeometry(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 4, 0.25), red));
-          const skirt = new T.Mesh(new X.RoundedBoxGeometry(b.h[0] * 2 + 0.16, 0.34, b.h[2] * 2 + 0.16, 2, 0.1), blue); skirt.position.y = -top + 0.17; hs.add(skirt);
+          hs.add(new T.Mesh(PL.box(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 0.2, 4), red));
+          const skirt = new T.Mesh(PL.box(b.h[0] * 2 + 0.16, 0.34, b.h[2] * 2 + 0.16, 0.08), blue); skirt.position.y = -top + 0.17; hs.add(skirt);
           for (const ax of [-1, 1]) for (const az of [-1, 1]) {
-            const sc = new T.Mesh(new T.CylinderGeometry(0.2, 0.23, 0.08, 14), S); sc.position.set(ax * (b.h[0] - 0.45), top + 0.03, az * (b.h[2] - 0.45)); hs.add(sc);
+            const sc = new T.Mesh(PL.drum(0.2, 0.23, 0.08, 0.03, 16), S); sc.position.set(ax * (b.h[0] - 0.45), top + 0.03, az * (b.h[2] - 0.45)); hs.add(sc);
           }
           const tag = new T.Mesh(new T.PlaneGeometry(Math.min(3.8, b.h[0] * 1.5), Math.min(3.8, b.h[0] * 1.5) * 160 / 512), boostMat);
           tag.rotation.x = -Math.PI / 2; tag.position.set(0, top + 0.012, b.h[2] - 0.75); hs.add(tag);
@@ -237,31 +237,31 @@
         const q = HW.Q.fromBasis({ x: f.rx, y: f.ry, z: f.rz }, { x: f.ux, y: f.uy, z: f.uz }, { x: -f.tx, y: -f.ty, z: -f.tz });
         const grp = new T.Group();
         grp.position.set(f.px, f.py, f.pz); grp.quaternion.set(q.x, q.y, q.z, q.w);
-        const body = new T.Mesh(new X.RoundedBoxGeometry(5.4, 2.2, 6, 3, 0.3), red);        // the launcher box behind the lane
+        const body = new T.Mesh(PL.box(5.4, 2.2, 6, 0.24, 4), red);        // the launcher box behind the lane
         body.position.set(0, 1.0, 3.2);
-        const head = new T.Mesh(new X.RoundedBoxGeometry(2.4, 0.9, 0.6, 2, 0.12), black);  // pushes the car's tail
+        const head = new T.Mesh(PL.box(2.4, 0.9, 0.6, 0.12), black);  // pushes the car's tail
         head.position.set(0, 0.55, 0);
         const rod = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 7, 10), grey);
         rod.rotation.x = Math.PI / 2; rod.position.set(0, 0.8, 3.5);
-        const knob = new T.Mesh(new T.SphereGeometry(0.9, 16, 12), yellow);
+        const knob = new T.Mesh(new T.SphereGeometry(0.9, 28, 20), yellow);
         knob.position.set(0, 0.8, 7.2);
-        const collar = new T.Mesh(new T.CylinderGeometry(0.5, 0.62, 0.5, 18), blue); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.8, 6.4);
+        const collar = new T.Mesh(PL.drum(0.5, 0.62, 0.5, 0.07), blue); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.8, 6.4);
         const slider = new T.Group(); slider.add(head, rod, knob, collar);
-        const plinth = new T.Mesh(new X.RoundedBoxGeometry(5.7, 0.4, 6.3, 2, 0.12), blue); plinth.position.set(0, 0.1, 3.2);
+        const plinth = new T.Mesh(PL.box(5.7, 0.4, 6.3, 0.1), blue); plinth.position.set(0, 0.1, 3.2);
         const tag = new T.Mesh(new T.PlaneGeometry(4.2, 4.2 * 160 / 512), boostMat); tag.rotation.x = -Math.PI / 2; tag.position.set(0, 2.112, 4.6);
-        for (let k = 0; k < 4; k++) { const rb = new T.Mesh(new X.RoundedBoxGeometry(4.2, 0.16, 0.2, 2, 0.06), red); rb.position.set(0, 2.13, 1 + k * 0.55); grp.add(rb); }
+        for (let k = 0; k < 4; k++) { const rb = new T.Mesh(PL.box(4.2, 0.16, 0.2, 0.06), red); rb.position.set(0, 2.13, 1 + k * 0.55); grp.add(rb); }
         grp.add(body, plinth, tag, slider);
         g.add(grp);
         this.plungers.push({ ln, slider, restZ: -(ln.s - 3.5) });
       }
 
       // finish arches over every finish gate
-      const banner = new T.MeshBasicMaterial({ map: HW.tex.three(checkerCanvas('FINISH'), { srgb: true }), side: T.DoubleSide });
+      const banner = new T.MeshStandardMaterial({ map: HW.tex.three(checkerCanvas('FINISH'), { srgb: true }), side: T.DoubleSide, roughness: 0.5 });
       for (const tr of L.tracks) for (const gt of tr.gates) {
         if (gt.kind !== 'finish') continue;
         const f = tr.frame(gt.s, {}), w = L.dims.W / 2 + L.dims.wallT + 1.2, hgt = 7;
         for (const sg of [-1, 1]) {
-          const post = new T.Mesh(new X.RoundedBoxGeometry(0.7, hgt, 0.7, 2, 0.15), blue);
+          const post = new T.Mesh(PL.box(0.7, hgt, 0.7, 0.12), blue);
           post.position.set(f.px + f.rx * w * sg, f.py + hgt / 2 - 0.2, f.pz + f.rz * w * sg);
           g.add(post);
         }
@@ -279,8 +279,8 @@
         if (hz.type === 'hammer') {
           const f = hz.track.frame(hz.s, {}), w = L.dims.W / 2 + 3.2;
           for (const sg of [-1, 1]) {
-            const post = new T.Mesh(new X.RoundedBoxGeometry(0.8, p[1] + 0.6, 0.8, 2, 0.15), blue);
-            const foot = new T.Mesh(new X.RoundedBoxGeometry(2.6, 0.5, 4.2, 2, 0.18), blue);
+            const post = new T.Mesh(PL.box(0.8, p[1] + 0.6, 0.8, 0.12), blue);
+            const foot = new T.Mesh(PL.box(2.6, 0.5, 4.2, 0.13), blue);
             foot.position.set(p[0] + f.rx * w * sg, 0.27, p[2] + f.rz * w * sg); grp.add(foot);
             post.position.set(p[0] + f.rx * w * sg, (p[1] + 0.6) / 2, p[2] + f.rz * w * sg);
             grp.add(post);
@@ -290,20 +290,20 @@
           bar.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(f.rx, f.ry, f.rz));
           grp.add(bar);
         } else {
-          const hub = new T.Mesh(new T.CylinderGeometry(0.7, 0.9, p[1] + 0.8, 16), black);
+          const hub = new T.Mesh(PL.drum(0.7, 0.9, p[1] + 0.8, 0.1, 28), black);
           hub.position.set(p[0], (p[1] + 0.8) / 2, p[2]);
           grp.add(hub);
         }
         // the moving part, in the hazard box's own axes (a0 = axis, a1 = arm, a2)
         const mover = new T.Group();
-        const head = new T.Mesh(new X.RoundedBoxGeometry(hz.half[0] * 2, hz.half[1] * 2, hz.half[2] * 2, 2, 0.2), hz.type === 'hammer' ? strike : yellow);
+        const head = new T.Mesh(PL.box(hz.half[0] * 2, hz.half[1] * 2, hz.half[2] * 2, 0.18), hz.type === 'hammer' ? strike : yellow);
         mover.add(head);
         if (hz.type === 'hammer') {
           const arm = new T.Mesh(new T.BoxGeometry(0.35, hz.armLen - hz.half[1], 0.35), grey);
           arm.position.y = -(hz.armLen - hz.half[1]) / 2 - hz.half[1];
           mover.add(arm);
           // striking faces and a warning band round the head
-          const band = new T.Mesh(new X.RoundedBoxGeometry(hz.half[0] * 2 + 0.08, hz.half[1] * 0.5, hz.half[2] * 2 + 0.08, 2, 0.06), yellow);
+          const band = new T.Mesh(PL.box(hz.half[0] * 2 + 0.08, hz.half[1] * 0.5, hz.half[2] * 2 + 0.08, 0.05), yellow);
           mover.add(band);
         }
         grp.add(mover);
@@ -311,6 +311,7 @@
         this.hazards.push({ hz, mover });
       }
 
+      PL.markAll(g);
       g.traverse((o) => { if (o.isMesh && o.material !== banner) { o.castShadow = true; o.receiveShadow = true; } });
       scene.add(g);
       this.group = g;
