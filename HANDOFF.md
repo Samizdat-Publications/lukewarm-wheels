@@ -30,7 +30,7 @@ stickers). No dark glass panels.
 | `52` `54` `58` | translucent track, hub, props and furniture |
 | `53` `55` | cars (flake, clearcoat, cabins), toy helicopters that fetch crashed cars, ribbons, contact shadows |
 | `56-camera` | all cameras; writes `C.focusDist` (cm) and `C.aperture` every frame for the lens; `C.kick()` |
-| `57-fx` | one pooled particle batch, crash light, near-miss marks, confetti |
+| `57-fx`, `57a-fx-look` | one pooled particle batch, crash light, confetti, replay; `57a` holds its shaders, the smoke picture and the height map that sparks and flakes bounce on |
 | `63-music` + `63b-music-assets` | the soundtrack engine and its generated stems |
 | `70` `71` `73` + `index.html` | HUD, Race Day panel, title rail with blister cards and first-run coach |
 
@@ -69,8 +69,12 @@ Stewart: "Try to make it as photorealistic as possible and smooth out any bugs e
   carpet pile and a real room to reflect. The page is about 1.9 MB heavier. Boot waits for them.
 - **Lens and light** (`50-render-core`): the contact pass also carries colour from neighbours
   (`aoPass.uniforms.bounce`), the near blur is gentler, opening cameras are lower and closer.
-- **Sparks** (`57-fx`) are thin wires of light and write depth in a second mesh (`DEPTH_ONLY`), because
-  the lens blurs by depth and took them for the wall behind them. Anything thin and bright needs that.
+- **Sparks** (`57-fx`, `57a-fx-look`) are thin wires of light and write depth in a second mesh (`DEPTH_ONLY`),
+  because the lens blurs by depth and took them for the wall behind them. They leave none when a surface is
+  close behind, or the occlusion pass shades them black.
+- **Dust** is soft because it reads LAST frame's depth (the resolved copy, so no feedback loop). Cars that
+  moved since are passed in as capsules, or their old outline shows in the smoke. No depth texture on low:
+  there it fades by height above the ground instead.
 - **`50c-govern`** keeps the frame rate: resolution first (1, 0.86, 0.74, 0.62), then quality, and back
   up when there is room. A display capped at 30 or a slow processor gets full resolution back. It never
   saves anything; only the player's own choice in Settings is stored. Tested on simulated machines and
