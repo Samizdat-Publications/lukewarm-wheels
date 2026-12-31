@@ -52,7 +52,7 @@
       front: (tex) => HW.surf.dress(phys({ map: tex, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 'box-front', {
         pars: 'float rub; vec4 w6;',
         color: `w6 = texture2D(uWear, vSt * vec2(44.0, 27.5) / 24.0); vec2 ed = min(vSt, 1.0 - vSt) * vec2(44.0, 27.5); float nr = min(ed.x, ed.y), cr = length(max(vec2(2.2) - ed, 0.0));
-          rub = smoothstep(0.55, 0.0, nr - 0.7 * sN(vSt * vec2(80.0, 50.0)) * w6.b - 0.25 * sN(vSt * 200.0)) * 0.9 + 0.8 * smoothstep(1.7, 2.7, cr + sN(vSt * 60.0) * 0.8);
+          rub = smoothstep(0.30, 0.0, nr - 0.65 * smoothstep(0.45, 0.9, sN(vSt * vec2(34.0, 21.0))) * w6.b - 0.12 * sN(vSt * 200.0)) * 0.8 + 0.8 * smoothstep(1.7, 2.7, cr + sN(vSt * 60.0) * 0.8);
           // one hard crease where it was stood on
           float cz = abs(vSt.x * 44.0 - 37.0 + (vSt.y * 27.5 - 27.5) * 0.42); rub = max(rub, smoothstep(0.10, 0.0, cz) * step(17.0, vSt.y * 27.5) * 0.75);
           diffuseColor.rgb *= 0.92 + 0.1 * sN(vSt * 9.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.37, 0.27), clamp(rub, 0.0, 0.85)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.32, 0.27), 0.30 * w6.g + 0.08 * w6.b);`,
