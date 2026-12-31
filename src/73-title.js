@@ -299,9 +299,6 @@
       if (HW.trophies) { const c = HW.trophies.count(); T.trophyLine.textContent = c.got + ' of ' + c.all + ' trophies'; }
       const C = HW.cam;
       T.camBefore = C.mode;
-      // the opening swoop would fly on behind the title and take its view: keep it for Play
-      T.swoop = C.mode === 'orbit' && !!C.intro;
-      if (T.swoop) { C.endIntro(false); C.frameSet(); }
       T.poseBefore = C.mode === 'orbit' ? { p: C.camera.position.clone(), t: C.controls.target.clone(), spin: C.controls.autoRotate } : null;
       if (C.mode !== 'orbit') C.setMode('orbit');
       T.pose(); T.frame(1);
@@ -319,7 +316,6 @@
       const C = HW.cam;
       // glide from the title's framing to the one the player had
       if (T.camBefore && T.camBefore !== 'orbit') HW.ui.setCam(T.camBefore);
-      else if (T.swoop) { T.swoop = false; C.blend = null; C.frameSet(); C.controls.autoRotate = true; C.startIntro(); }
       else if (T.poseBefore) { C.startBlend(); C.camera.position.copy(T.poseBefore.p); C.controls.target.copy(T.poseBefore.t); C.controls.autoRotate = T.poseBefore.spin; C.controls.update(); }
       if (still()) T.frame(0);
       else {
