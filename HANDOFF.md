@@ -85,48 +85,88 @@ Stewart: "Try to make it as photorealistic as possible and smooth out any bugs e
 - **Set 1's text no longer names the maker or the original set.** The real car names (Porsche 959, Ford
   GT-90) are still shown.
 
+**Added in the second half of that session** (everything below is on the branch, nothing is deployed):
+
+- **Reflections (`50d-probe`).** The cars mirror a photographed bright loft (`HW.scans.room()`). Floors,
+  table, track and hub used to as well, which made shaded boards look foggy and track floors pink. Now
+  the finished room is photographed once at boot into a 256 px cube map, and those materials look their
+  gloss up in it (`HW.probe.use(shader)` in `onBeforeCompile`), corrected for where each point stands.
+  The same call keeps the cool edge light off faces that look up. Soft light still comes from the loft.
+- **Plastic.** `52b-track-plastic` (track: moulding, wear, light through thin edges, one colour bleed)
+  and `52c-solid-plastic` (hub, towers, spare parts). Ribs under the track are shaded flat once they
+  are thinner than a pixel, or they break into dashes.
+- **Cars** (`53*`, `55`): rebuilt bodies and paint. The shadow under a car is bent to the floor
+  (`bend` attribute, from `trackDynamics.seat`); a flat one ended in a straight cut inside loops.
+- **Room** (`51b` to `51j`): kitchen and living room rebuilt from one kit (`51d`) with shared
+  photographed surfaces (`51e`). `51g` hides the plain boards `58-render-props` makes for the table and
+  chair, by child order: 58 should offer a proper hook.
+- **Crash** (`57-fx`, `57a-fx-look`): soft lit dust, thin sparks that cool, paint chips, a short flash.
+- **Lens**: foreground blur is a veil over what is behind it. Long sets are shot at a smaller opening.
+- **Cameras**: chase keeps the car low and the road ahead clear; Race Day keeps the gate clear of its
+  panel; an upright phone looks further down on the set.
+- **Track Builder**: closing a run could fold the track to a 0.2 cm bend (three of the six featured
+  tracks). `33-track-build` `trimmed()` now cuts a straight to length instead, custom sets only.
+- **Pausing** goes through `HW.main.hold(who, on)`: each panel lets go of its own hold only.
+- **Interface**: a bust says what was lost, once; NOT BANKED is always on screen; BANK says why it is off.
+- Set cards are new pictures (`62-thumbs`). The logo is a hot water bottle on wheels (`50b-logo`).
+
+**Last stretch of the same day**
+- **Lens**: near blur gathers what hangs in front and what lies behind in two piles; in one pile a blurred
+  edge over a blurred background showed a line (after). It also fades in with its own size.
+- **Shadows** take 13 taps held still. Nine taps turned per pixel wove a cloth pattern into paint and track.
+- **Soft light has a side**: `HW.probe.use` dims it on faces turned from the window. Rooms pass
+  `glossOnly`, since their shade is baked. Every `inRoom` surface but the posters now uses the probe: the
+  loft photo is endlessly far off, so its window edge ran straight across the kitchen (after).
+- **`52d-rug-contact`**: wool tufts round the hub and every foot, dyed from the rug (`HW.world.rugPixels`).
+- **Rug**: stripe edges wander with the tufts, fringe varies, dust fades rather than shrink to a pixel (after).
+- **Showroom** renders through the game's lens: `R.render(dt, { scene, camera, focusDist, aperture })`.
+- **Opening views**: a set can own one (`view.open` in `35-sets`: Race Day, Drop & Jump). A camera leaning
+  after the followed car was tried and dropped: it cut the loop and near track out of the Kitchen.
+- **Interface**: points stickers climb off the crossing; a burn takes down a cheer or trophy that had just
+  gone up; larger multiplier (after). FIRE is the loud button when loaded. Dry crash and miss banners.
+- In a still, a button can be caught mid fade: `look.mjs` freezes the game, not CSS transitions.
+
+**Drawing cost, all passes, 1600x900, 2 s in** (calls / triangles): Criss Cross 233 / 563k, Kitchen
+286 / 866k, Drop & Jump 132 / 405k, Loop & Leap 224 / 565k, Race Day 318 / 760k. At the start of that
+session Criss Cross was 230 / 478k and Kitchen 369 / 857k.
+
 ### Where the look stands (critic scores, honest)
 
-Three critics looked at stills only, never at the game moving, and scored 1 to 10. The target is 9.5.
+Fresh critics each round, 14 stills, no hint of what had changed. **The 9.5 Stewart asked for was not
+reached.**
 
-| critic | before | round 1 | round 2 |
-|---|---|---|---|
-| art director | 4.0 (mean of six) | 6.5 | **7.2** (lighting 7.4, materials 6.9, composition 6.8, environment 7.7, cars 6.4, cohesion 8.1) |
-| toy photographer | 3.0 | 6.5 | **6.8** (scale 7, depth of field 6.5, grounding 6.5, plastic and paint 6.5, wear 5.5, background 7.5) |
-| ui and feel | not scored; a game designer gave 3.7 | 6.6 | **7.4** (hierarchy 7.2, legibility 7, charm 8.6, effects 6.4, clarity 6.9, title screen 8.4) |
+| round | photorealism | art direction |
+|---|---|---|
+| first sprint | 6.8 (toy photographer) | 7.2 (art director), 7.4 (interface) |
+| 2, commit `929f87d` | 5.8 | 7 |
+| 3 | 5.5 | 7 |
+| 4 | 6 | 7 |
+| 5, commit `6c835e1` | **6.5** | **7** |
 
-**What the last round still faults, worst first (start here):**
+The first sprint's scores came from other critics on other pictures, so do not compare them with the
+rest. Everything in "Last stretch" marked (after) was done after round 5 and has not been scored.
+Round 5 by picture, photorealism: crash 7.5; title, Criss Cross, onboard 7; chase, loops, showroom,
+phone, floor close-up 6.5; kitchen, kitchen chase, Drop & Jump, Race Day 6; hub close-up 5.5. By area,
+art direction: title 8; composition, interface, crash 7; showroom, phone 6.5.
 
-1. [8, toy photographer] The nearest and largest subject is out of focus: the hub front wall, foam wheels and green car are all mushy while the box art and duck behind are nearly as sharp. No plane in the frame is crisp, so it reads as a missed focus pull. *Where:* cc-close.png, green car at right and the whole red hub front. *Fix:* Lock focus to the nearest car or booster wheel in close views, and stop down until the car's full length is sharp, letting only the box and room fall off.
-2. [8, ui and feel] The phone interface buries the game. Score, heat button, three overlapping score popups and a translucent trophy toast all pile on the track, so the toy is a thin strip and the popup text collides with the toast text. *Where:* phone.png, centre band from the score panel down to the PUSH battery. *Fix:* Reserve the middle 45 percent of the screen for the track: fold battery, motor and booster into one slim row, shrink START A HEAT to a chip beside the menu, show one popup at a time (merge the rest into a running total), and dock an opaque toast under the score panel.
-3. [8, art director] The interface buries the game on phone: score pop-ups stack on each other, the trophy toast covers them and the hub, and panels fill most of the screen, so the track is a small strip and no car can be made out. *Where:* phone.png, centre (the +134, +114, +173 tags under the 'Paint Not Included' toast) and the lower half. *Fix:* Show one score pop-up at a time, dock the toast directly under the score panel, collapse the motor, battery and heat cards into one slim row, and frame the track to fill the freed middle band.
-4. [7.5, art director] The opening views do not show the product. Cars are specks or absent, the empty rug or bare floor takes the largest area, and the frames read as level overviews, not a macro car commercial. *Where:* drop.png (dark rug across the lower centre), kitchen.png (bare floor, left and centre), leap.png (one green sliver behind the tower). *Fix:* Open each set low and close with a longer lens, a hero car large in the foreground third on the track, and the rest of the set receding out of focus; pull back to the overview afterwards.
-5. [7, toy photographer] The opening views are lit and framed like a room, not a macro set: a high, wide camera with almost everything sharp, cars a few pixels long or not findable, and large empty areas of rug or floor. *Where:* kitchen.png whole frame; leap.png and drop.png foreground rug; race.png. *Fix:* Drop the opening camera to near track height, move in until a car fills at least a tenth of the frame width in the foreground, and add foreground and far blur.
-6. [7, toy photographer] Orange track is a nearly flat, saturated fill with little specular shape, no translucency at the thin edges and little visible wear. It looks like painted card rather than moulded polypropylene. *Where:* chase.png, the track under and above the car; also kitchen.png and race.png lanes. *Fix:* Add a broad soft window reflection with roughness variation, warm light transmission at the side rails, and fine lengthwise wheel scuffs on the running surface.
-7. [7, ui and feel] Too many panels compete at the same weight. About ten cream boxes ring the frame, and orange marks START A HEAT, ADD CAR, the booster switch and the selected car, the same orange as the track, so no single next action wins. *Where:* hud.png, all four edges; the START A HEAT card also covers the logo on the box art. *Fix:* Keep solid orange for one primary action per state (START A HEAT when idle, BANK during a heat), make ADD CAR and the switch cream or navy, and collapse the car list and motor panel to slim tabs until hovered.
-8. [7, art director] The hub close-up has no sharp subject. The green car, wheels and front hub wall are all blurred while the duck and box behind compete for attention, and a large blank red wall fills the foreground. *Where:* cc-close.png, green car at right and the red wall at lower centre. *Fix:* Lock focus to the nearest car or front booster wheel, narrow the blur falloff so the whole car stays crisp, and raise or shift the camera so the hub wall takes under a fifth of the frame.
-9. [6.8, art director] The car does not hold up at hero size: faceted body silhouette, flat black window with no glass depth, broad smeared highlights in place of crisp reflections, and hard jagged edges. It sits against a flat, untextured orange track. *Where:* chase.png, green car, its rear edge and canopy, and the track surface around it. *Fix:* Smooth the body normals and bevel the edges, give the paint a clearcoat with a sharp window-shaped reflection, add tinted glass over a visible interior, and put fine scratches and roughness variation on the track.
-10. [6, toy photographer] The hero car does not hold up at close range: faceted body highlights, a flat black opaque window, thin drawn-on panel lines and jagged edges along the silhouette. It has no chips or paint edge wear. *Where:* chase.png, green car rear deck, canopy and left edge. *Fix:* Smooth the body normals, give the glass a tinted reflective material with an interior behind it, use a clearcoat with fine flake, and chip the paint to bare metal on fender edges.
-11. [6, toy photographer] Interface cards cover the action: score pops stack on each other and the translucent trophy toast lies over them, making the text unreadable and hiding the track. The track itself fills only a small band of the screen. *Where:* phone.png, centre, +134, +114, +173 and the Paint Not Included toast. *Fix:* Show one score pop at a time on phones, make the toast opaque and dock it under the top score panel, and frame the track larger in the clear area.
-12. [6, ui and feel] Effects are thin and detached from their cause. Sparks are sparse identical orange slivers floating over empty carpet, smoke is a faint grey smudge, and the near-miss moment is only a small grey-white label. *Where:* cc-wide.png lower left; title.png left of the hub; hud.png spark tick behind the yellow car and the +113 tag. *Fix:* Emit sparks from the contact point with a hot white core, varied length and a brief light on the track, and give the score popup an opaque printed starburst in yellow or red that scales with the points.
-13. [6, ui and feel] The close hub view has no clear focal subject. The nearest third is blurred red plastic, the green car is soft and half hidden by a wall, and the background box art is as sharp as anything else. *Where:* cc-close.png, foreground hub walls and the green car at right. *Fix:* Lock focus to the nearest car or wheel in the hub, narrow the foreground blur, and raise the camera slightly so the lane wall no longer cuts the car.
-14. [6, ui and feel] Opening views do not show the action. Cars are specks or missing, and large areas of dark rug or bare floor fill the frame, so the player cannot tell where cars start or what the stunt is. *Where:* leap.png (one green sliver behind a tower), drop.png (empty centre rug), kitchen.png (cars unreadable), race.png (no cars visible on the gate). *Fix:* Open each set closer and lower on its signature moment (loop, gap, spiral, start gate) with at least one car large and lit in the near third, then pull back to the wide view.
-15. [6, art director] Golden hour is uneven. The kitchen has a real sun patch, but the rug sets sit in a flat navy mid-tone with muddy shadow bars, and there is little warm rim light on track or cars. *Where:* drop.png and race.png, rug centre; cc-wide.png, foreground rug. *Fix:* Aim the key light so a warm pool lands on the hub or launch ramp in each set, add a low back rim light on track edges and cars, and lift the rug's lit value so sun and shade separate clearly.
-16. [5.5, art director] Large background surfaces look unfinished next to the props: plain brown wall, sofa cushions like smooth moulded plastic, blank cabinet fronts, and a window view of overlapping flat discs. *Where:* chase.png upper right wall; leap.png and drop.png sofa and left cabinet; kitchen.png window at top left. *Fix:* Add leather grain, seams and creases to the sofa, wood grain and edge wear to the cabinet, wallpaper or a light gradient to the bare wall, and replace the window discs with a soft blurred garden image.
-17. [5, toy photographer] Contact is weak: track supports and props sit on the rug and floor with only a faint dark line, the rug pile does not press down, and the thin signal pole ends on the boards with almost no contact shadow. *Where:* drop.png tower bases on the rug; race.png pole foot at bottom centre; leap.png red launcher at lower left. *Fix:* Add tight, dark contact occlusion under every base and a small rug pile displacement or darkening around each footprint.
-18. [5, ui and feel] Small type and thumbnails fall below comfortable reading size. Car names truncate, car art is tiny, and icon-only camera buttons do not explain themselves. *Where:* hud.png and race.png right column (Chevy Sto..., 5 rows) and top-right icon strip; phone.png title truncated to Criss Cross Cala.... *Fix:* Use short authored names instead of ellipses, enlarge car art to fill each row and drop the separate status dot, set a 13 px minimum, and label camera icons on hover and first use.
+**Faults still open, worst first**
+1. Cars are small in the wide views (Kitchen most of all) and none is large on the title.
+2. Orange track is nearly one flat colour in full sun. It wants a window sheen that slides along a curve.
+3. Chase view: blank wall in loops, the pot panel over the road ahead, little sense of speed.
+4. The crash still is tidy: cars upright, the hub post in the way, few sparks.
+5. Showroom: murky backdrop, flat flank, plain wheel menu, second blurb reads like a catalogue.
+6. Contact is weak under the showroom tyre and the kitchen's cardboard tunnel.
+7. Car glass is a matte film with no clear reflection. Sparks are all alike.
+8. Tower lattice turns to noise far away; the kitchen plinth is nearly black.
+9. The motor panel changes sides between sets. All four Race Day cars pay 200.
 
-**Fixed since that score, not scored again:** on a phone, one score popup at a time, and the trophy toast
-hangs under the gauge. Still open there: panels fill the lower half of the screen.
-
-Round 2 judged one set of stills after the fixes; the critics were new and were not told the earlier
-scores. `cc-close.png` was a camera placed by `tools/look.mjs`, which sets the focus itself, so its
-missed focus is the tool's fault, not the game's.
+**Leave alone** (praised every round): logo, hanging set cards, heat gauge and its burnt state, the low
+sun with window bars, robot, duck, set box, hub plastic up close, background blur, the dry writing.
 
 ### Not checked, so do not assume
-- **Frame rate on a real GPU.** This was all built on a software renderer. On Criss Cross the scene
-  went from 308 to 362 draw calls and from 202k to 514k triangles, with a longer pass chain. Measure on the
-  laptop and on a phone first; `config.quality` still has the lower tiers.
+- **Frame rate on a real GPU.** This was all built on a software renderer, so it has never been
+  measured. Triangles are more than twice v1's and the pass chain is longer. Measure on the laptop and on a phone
+  first; the quality setting has the lower tiers, and `50c-govern` steps down by itself.
 - **Nobody has listened to the music or the announcer.** Timing, key and level were checked by
   numbers (every stem within 0.1 ms of the drums). Listen for the brass at its loop point.
 - Nobody has played it by hand: heat pay, medal targets and overdrive were tuned on bots.
