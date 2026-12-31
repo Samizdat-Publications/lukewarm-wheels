@@ -250,6 +250,7 @@
         }
         const blur = (src, sx, sz) => { let a = src; for (const [st, r] of [[1, Math.max(1, Math.round(sx / cx))], [N, Math.max(1, Math.round(sz / cz))]]) for (let pass = 0; pass < 2; pass++) { const out = new Float32Array(N * N); for (let l = 0; l < N; l++) { const o0 = st === 1 ? l * N : l; let s = 0; for (let i = -r; i < N; i++) { if (i + r < N) s += a[o0 + (i + r) * st]; if (i - r - 1 >= 0) s -= a[o0 + (i - r - 1) * st]; if (i >= 0) out[o0 + i * st] = s / (2 * r + 1); } } a = out; } return a; };
         const t = blur(H.map((h) => Math.exp(-Math.max(0, h - y) / 0.45)), 0.3, 0.3), w = blur(H.map((h) => Math.exp(-Math.max(0, h - y) / 2.6)), m * 0.36, m * 0.36), A = new Uint8Array(N * N), k1 = o.tight == null ? 0.95 : o.tight, k2 = o.wide == null ? 0.72 : o.wide;
+        if (o.thin) { let q = 0.1; for (const v of w) q = Math.max(q, v); for (let i = 0; i < N * N; i++) w[i] /= q; }   // a leg shades the floor by its height, not by its small foot
         for (let i = 0; i < N * N; i++) { const x = i % N, z = (i / N) | 0, rim = step(0, 5, Math.min(x, z, N - 1 - x, N - 1 - z)); A[i] = 255 * rim * (1 - (1 - k1 * Math.min(1, t[i] * 1.5)) * (1 - k2 * w[i])); }
         const id = (K.tiles = K.tiles || []).push(A) - 1, g = new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]); g.rotateX(-Math.PI / 2);
         const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, (id % 4 + (u.getX(i) * (N - 2) + 1) / N) / 4, ((id >> 2) + ((1 - u.getY(i)) * (N - 2) + 1) / N) / 4);
@@ -264,6 +265,7 @@
 
       finish(group, mats, cast = true) {
         for (const k in bins) {
+          if (k === 'ghost') continue;                               // stand-ins: only there to throw a contact shade
           let nv = 0, ni = 0; for (const g of bins[k]) { nv += g.attributes.position.count; ni += g.index.count; }
           const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C4 = new Uint16Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0;
           for (const g of bins[k]) { const a = g.attributes, ix = g.index.array; P.set(a.position.array, v * 3); N.set(a.normal.array, v * 3); U.set(a.uv.array, v * 2); C4.set(a.color.array, v * 4); for (let q = 0; q < ix.length; q++) I[i++] = ix[q] + v; v += a.position.count; }

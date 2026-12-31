@@ -11,6 +11,23 @@
     vec3 hump(vec3 N, vec2 dh){ vec3 P = -vViewPosition, a = dFdx(P), b = dFdy(P), r1 = cross(b, N), r2 = cross(N, a); float d = dot(a, r1);
       vec3 g = (dh.x * r1 + dh.y * r2) * sign(d) / max(abs(d), 1e-9); float l = length(g); return normalize(N - g * min(1.0, 0.9 / max(l, 1e-6))); }
     vec3 hump(vec3 N, float h){ return hump(N, vec2(dFdx(h), dFdy(h))); }`;
+  // Sunlight thrown back up off the floor: how much of the lit window pattern (hwGobo, 50) lies
+  // under a point, blurred more the higher it is. Falls on what faces down, and a little on the rest
+  const BOUNCE = `
+    vec3 upGlow(vec3 p, vec3 n){
+      float dn = max(0.0, 0.10 - n.y) / 1.10, lit = 0.35, gl = 0.0, hi = smoothstep(60.0, 160.0, p.y);
+      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+        if (hwGobo.w > 0.0) {
+          vec2 q = (p.xz - hwGobo.xy) / hwGobo.z; float w = 16.0 + 0.62 * p.y / hwGobo.z, s = abs(mod(q.y + q.x * 0.7368 + 80.0, 160.0) - 80.0);
+          lit = smoothstep(-56.0 - w, -56.0 + w, q.x) * (1.0 - smoothstep(62.0 - w, 62.0 + w, q.x)) * mix(1.0 - smoothstep(57.0 - w, 57.0 + w, s), 0.68, smoothstep(30.0, 90.0, w));
+          // and the shape of the window itself, mirrored by the varnish and softened on its way up
+          vec2 f = p.xz - vec2(0.6333, -0.4667) * p.y, g = (f - hwGobo.xy) / hwGobo.z, e = abs(f - vec2(0.0, 6.0)) - vec2(95.0, 75.0); float u = abs(mod(g.y + g.x * 0.7368 + 80.0, 160.0) - 80.0);
+          gl = hi * smoothstep(-70.0, -42.0, g.x) * (1.0 - smoothstep(48.0, 76.0, g.x)) * (1.0 - smoothstep(44.0, 70.0, u)) * (1.0 - 0.45 * (1.0 - smoothstep(3.0, 17.0, abs(g.x + 17.0)))) * (1.0 - 0.35 * (1.0 - smoothstep(3.0, 15.0, abs(u - 19.0)))) * smoothstep(-6.0, 16.0, max(e.x, e.y));
+        }
+      #endif
+      vec2 r = abs(p.xz - vec2(0.0, 6.0)) - vec2(95.0, 75.0); float rug = 1.0 - smoothstep(-14.0, 14.0, max(r.x, r.y));
+      return dn * (mix(mix(vec3(1.0, 0.60, 0.33), vec3(0.42, 0.40, 0.46), rug), vec3(0.90, 0.78, 0.60), hi) * (0.10 + lit) / (1.0 + p.y * p.y / 26000.0) + vec3(0.30, 0.225, 0.14) * gl);
+    }`;
   // how open to the room, and to the low sun, a point inside the bookcase is
   const SHELF = `
     uniform vec4 uCase, uLamp, uRoom, uPane; uniform vec3 uLo, uHi, uSun;
@@ -65,7 +82,7 @@
       const lights = window.THREE.ShaderChunk.lights_fragment_begin.replace('hwWindow( geometryPosition )', 'hwWindow( geometryPosition ) * sunK');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vP, vN0; varying vec2 vSt; uniform sampler2D uWear;')
-        .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${NOISE}${p.inRoom ? SHELF : ''}\n${p.pars || ''}`)
+        .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${NOISE}${BOUNCE}${p.inRoom ? SHELF : ''}\n${p.pars || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           float bake = ${p.plain ? '1.0' : 'vColor.a'}, openK = 1.0, sunK = 1.0; vec3 aN = abs(vN0) / max(length(vN0), 1e-4); vec3 px3 = fwidth(vP); float far = smoothstep(0.10, 0.42, max(px3.x, max(px3.y, px3.z))); float edge = smoothstep(0.02, 0.3, 1.0 - max(aN.x, max(aN.y, aN.z)));
           vec4 wr = texture2D(uWear, vSt / ${(p.wear || 21).toFixed(1)});
@@ -81,6 +98,7 @@
         .replace('#include <lights_fragment_begin>', lights)
         .replace('#include <aomap_fragment>', `
           float ak = bake * openK, gl = 1.0;
+          reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * ${(p.up || 1.5).toFixed(2)} * upGlow((vec4(geometryPosition, 0.0) * viewMatrix).xyz + cameraPosition, inverseTransformDirection(normal, viewMatrix));
           ${p.inRoom ? 'vec3 mr = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix) * vec3(uRoom.x, 1.0, uRoom.w); gl = glint(vP, mr) * mouth(vP, mr);' : ''}
           gl *= mix(1.0, smoothstep(0.03, 0.2, dot(nonPerturbedNormal, geometryViewDir)), far);   // a sliver seen edge on is no mirror
           reflectedLight.indirectDiffuse *= pow(vec3(ak), vec3(0.92, 1.0, 1.07)); reflectedLight.indirectSpecular *= ak * ak * gl * (1.0 - 0.85 * edge * far);
@@ -104,7 +122,7 @@
   // varnished boards from a scan of veneer. scan: walnut or oak; size: what one repeat covers
   function wood(key, scan, size, inRoom, o) {
     return dress(phys({ roughness: 0.5, clearcoat: o.coat, clearcoatRoughness: 0.2, specularIntensity: 0.7 }), key, {
-      inRoom, wear: 27, uniforms: { uWood: { value: HW.scans.tex(scan, { srgb: true, aniso: 8 }) } }, pars: 'uniform sampler2D uWood; float wLum, wEdge; vec2 wUv;',
+      inRoom, wear: 27, uniforms: Object.assign({ uWood: { value: HW.scans.tex(scan, { srgb: true, aniso: 8 }) } }, o.tag ? { uTag: { value: once('tag', () => HW.prints.tag()) } } : {}), pars: 'uniform sampler2D uWood; float wLum, wEdge, raw; vec2 wUv;' + (o.tag ? 'uniform sampler2D uTag;' : ''),
       color: `wUv = vSt / vec2(${size[0].toFixed(1)}, ${size[1].toFixed(1)});
         vec3 wd = texture2D(uWood, wUv).rgb; wLum = dot(wd, vec3(0.33));
         diffuseColor.rgb *= wd * ${o.gain.toFixed(2)};
@@ -115,10 +133,14 @@
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.7 + vec3(0.030, 0.017, 0.008), wEdge * ${o.worn.toFixed(2)});
         diffuseColor.rgb += vec3(0.05, 0.034, 0.02) * wr.g * 0.18;
         // dust settles on whatever faces up
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.26, 0.21), smoothstep(0.7, 1.0, vN0.y) * (0.05 + 0.06 * wr.a));`,
-      rough: 'roughnessFactor = clamp(0.42 + 0.9 * (0.16 - wLum) + 0.16 * wr.b + 0.2 * wEdge, 0.25, 0.9);',
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.26, 0.21), smoothstep(0.7, 1.0, vN0.y) * (0.05 + 0.06 * wr.a));
+        raw = smoothstep(0.6, 0.9, -vN0.y);                          // nobody varnishes the underside
+        ${o.tag ? `// uv far to the left is the maker's label or a pencil mark, cut out of its own small picture
+        vec4 tg = texture2D(uTag, vSt + vec2(200.0, 0.0));
+        if (vSt.x < -100.0) { if (tg.a < 0.45) discard; diffuseColor.rgb = tg.rgb * mix(0.55, 1.0, smoothstep(0.1, 0.8, bake)); wLum = 0.1; wEdge = 0.0; raw = 1.0; }` : ''}`,
+      rough: 'roughnessFactor = clamp(0.42 + 0.9 * (0.16 - wLum) + 0.16 * wr.b + 0.2 * wEdge + 0.35 * raw, 0.25, 0.95);',
       normal: 'vec2 wx = dFdx(wUv), wy = dFdy(wUv); normal = hump(normal, vec2(texture2D(uWood, wUv + wx).g, texture2D(uWood, wUv + wy).g) * 0.05 - texture2D(uWood, wUv).g * 0.05);',
-      coat: 'material.clearcoatRoughness = clamp(0.13 + 0.16 * sN(vSt * 0.045) + 0.34 * wr.b * wr.b + 0.22 * wr.g + 0.3 * wr.a, 0.07, 0.8); material.clearcoat *= 1.0 - 0.75 * wEdge;',
+      coat: 'material.clearcoatRoughness = clamp(0.13 + 0.16 * sN(vSt * 0.045) + 0.34 * wr.b * wr.b + 0.22 * wr.g + 0.3 * wr.a, 0.07, 0.8); material.clearcoat *= (1.0 - 0.75 * wEdge) * (1.0 - raw);',
     });
   }
 
@@ -149,7 +171,7 @@
     wood: () => wood('walnut', 'walnut', [40, 20], true, { gain: 1.0, coat: 0.42, worn: 0.75 }),
     oak: () => wood('oak-room', 'oak', [91.5, 22.9], true, { gain: 0.95, coat: 0.45, worn: 0.4 }),
     beech: () => wood('beech-toy', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.22, worn: 0.2 }),
-    table: () => wood('oak-table', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.26, worn: 0.45 }),
+    table: () => wood('oak-table', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.26, worn: 0.45, tag: true }),
 
     // full-grain leather with twenty years of sitting on it
     leather: () => dress(phys({ roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.42, specularIntensity: 0.7 }), 'leather', {
@@ -204,9 +226,40 @@
       rough: 'roughnessFactor = 0.92 - 0.30 * ink;',
       normal: 'normal = hump(normal, ink * 0.012 + 0.02 * exp(-jo * 3.0) + 0.006 * sN(vSt * 9.0));',
     }),
+    // distempered plaster. Overhead it shows its age: the laths grin through as faint stripes, roller
+    // laps, old hairline cracks that have been filled, and one tea-coloured ring from a leak upstairs
     plaster: () => dress(std({ roughness: 0.95 }), 'plaster', {
-      inRoom: true, color: 'diffuseColor.rgb *= 0.90 + 0.14 * sN(vSt * 0.02) + 0.05 * sN(vSt * 0.3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.07), 0.10 * wr.b); diffuseColor.rgb *= mix(vec3(0.6, 0.5, 0.4), vec3(1.0), smoothstep(0.1, 0.9, bake));',
-      normal: 'normal = hump(normal, 0.05 * sN(vSt * 0.9) + 0.02 * sN(vSt * 3.1));',
+      inRoom: true, up: 3.4, pars: 'float crk;',
+      color: `diffuseColor.rgb *= 0.90 + 0.14 * sN(vSt * 0.02) + 0.05 * sN(vSt * 0.3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.07), 0.10 * wr.b); diffuseColor.rgb *= mix(vec3(0.6, 0.5, 0.4), vec3(1.0), smoothstep(0.1, 0.9, bake));
+        crk = 0.0;
+        if (vN0.y < -0.9) {
+          vec2 c = vP.xz, cw = c + 7.0 * vec2(sN(c * 0.045), sN(c.yx * 0.045 + 9.0)) + 1.6 * vec2(sN(c * 0.31), sN(c.yx * 0.31 + 4.0)); float pw = fwidth(c.x) + fwidth(c.y);
+          // cracks run where a slow noise crosses its middle, and only over part of the ceiling
+          float n1 = sN(cw * 0.0072 + 3.3) - 0.5, d1 = abs(n1) / max(length(vec2(dFdx(n1), dFdy(n1))), 1e-7) * pw * 0.5, where = smoothstep(0.42, 0.66, sN(c * 0.011 + 21.0));
+          float n2 = sN(cw.yx * 0.013 + 47.0) - 0.5, d2 = abs(n2) / max(length(vec2(dFdx(n2), dFdy(n2))), 1e-7) * pw * 0.5, wh2 = smoothstep(0.55, 0.72, sN(c * 0.013 + 60.0));
+          float w = 0.16 + pw * 0.5; crk = clamp((1.0 - smoothstep(w, w * 2.2, d1)) * where + (1.0 - smoothstep(w, w * 2.2, d2)) * wh2 * 0.7, 0.0, 1.0) * clamp(0.5 / w, 0.25, 1.0);
+          float fill = max((1.0 - smoothstep(1.5, 5.0, d1)) * where, (1.0 - smoothstep(1.5, 4.0, d2)) * wh2);
+          diffuseColor.rgb *= 1.0 + 0.09 * fill * sN(c * 0.6);
+          // the joists stay warmer and cleaner than the plaster between them; the roller went the other way
+          diffuseColor.rgb *= 0.975 + 0.04 * smoothstep(0.24, 0.44, abs(fract(c.x / 40.6 + 0.10 * sN(c * 0.012)) - 0.5)) * sN(c * vec2(0.02, 0.006) + 5.0) + 0.05 * (sN(vec2(floor(c.y / 23.0 + 0.10 * sN(c * vec2(0.09, 0.02))), 5.0)) - 0.5);
+          // soot over the years gathers above the lamp and in the far corners
+          float sq = sN(c * 0.009 + 71.0) * 0.6 + 0.4 * sN(c * 0.034); diffuseColor.rgb *= mix(vec3(0.88, 0.85, 0.78), vec3(1.03, 1.03, 1.0), smoothstep(0.22, 0.72, sq));
+          vec2 lk = c - vec2(uPane.x + (uPane.x > 10.0 ? -150.0 : 150.0), uPane.z - 104.0); float a = atan(lk.y, lk.x), rr = length(lk) + 6.0 * sN(vec2(a * 2.2, 1.0)) + 4.0 * sN(vec2(a * 6.0, 7.0));
+          float ring = exp(-pow((rr - 34.0) / 1.5, 2.0)) + 0.55 * exp(-pow((rr - 25.0) / 1.2, 2.0)) * sN(lk * 0.09) + 0.22 * (1.0 - smoothstep(20.0, 34.0, rr));
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.50, 0.30), clamp(ring, 0.0, 1.0) * 0.55);
+          diffuseColor.rgb *= 1.0 - 0.62 * crk;
+        } else if (uCase.x > 1e3 && vP.y > 88.0 && vP.y < 214.0) {
+          // the kitchen is papered: a sprig between pairs of thin lines, hung in drops, rubbed thin
+          float fw = max(fwidth(vSt.x), fwidth(vSt.y)), id = floor(vSt.x / 13.25), lx = vSt.x - (id + 0.5) * 13.25, aa = 0.10 + fw * 0.6;
+          vec2 q = vec2(lx, mod(vSt.y + mod(id, 2.0) * 8.5, 17.0) - 8.5); q.x -= 0.45 * sin(q.y * 0.7);
+          float ln = 1.0 - smoothstep(0.10, 0.10 + aa, abs(abs(abs(lx) - 6.1) - 0.32)), sp = (1.0 - smoothstep(0.09, 0.09 + aa, abs(q.x))) * step(abs(q.y + 0.4), 3.4), dot3 = 0.0; vec2 a = vec2(abs(q.x), q.y);
+          for (int i = 0; i < 3; i++) { vec2 l = a - vec2(1.35, -1.9 + 1.9 * float(i)); l = vec2(l.x * 0.82 + l.y * 0.57, l.y * 0.82 - l.x * 0.57) / vec2(1.5 - 0.22 * float(i), 0.52); sp = max(sp, 1.0 - smoothstep(1.0 - aa, 1.0 + aa, length(l))); }
+          dot3 = 1.0 - smoothstep(0.75, 0.75 + aa, length(q - vec2(0.0, 3.7)));
+          float worn = (0.62 + 0.38 * sN(vSt * 0.33)) * (0.75 + 0.25 * sN(vSt * 0.028 + 4.0)) * clamp(1.1 / (0.6 + fw), 0.35, 1.0);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.64, 0.52), sp * worn); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.86, 0.50, 0.38), max(dot3, 0.6 * ln) * worn);
+          float dr = floor(vSt.x / 53.0), jo = min(vSt.x - dr * 53.0, 53.0 - vSt.x + dr * 53.0); diffuseColor.rgb *= (0.955 + 0.08 * sH(vec2(dr, 3.0))) * (1.0 - 0.3 * (1.0 - smoothstep(0.05, 0.08 + fw, jo)) * clamp(0.2 / fw, 0.0, 1.0));
+        }`,
+      normal: 'normal = hump(normal, 0.05 * sN(vSt * 0.9) + 0.02 * sN(vSt * 3.1) - 0.03 * crk);',
     }),
 
     // moulded things: bakelite, glaze, plastic. Gloss dulls where it is handled
@@ -248,9 +301,10 @@
   };
   function flat(kind, opacity) {
     const T = window.THREE, m = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true, opacity, polygonOffset: kind === 1, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const tile = HW.surf.tiles;                                      // the kit that has just baked them
     m.customProgramCacheKey = () => 'flat-' + kind;
     m.onBeforeCompile = (s) => {
-      if (kind === 2) s.uniforms.uTile = { value: HW.surf.tiles };
+      if (kind === 2) s.uniforms.uTile = { value: tile };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSt = uv;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt; uniform sampler2D uTile;')
         .replace('#include <color_fragment>', kind === 2 ? 'diffuseColor = vec4(0.004, 0.003, 0.005, texture2D(uTile, vSt).r);' : 'vec2 fe = smoothstep(vec2(0.0), vec2(0.42), 0.5 - abs(vSt - 0.5)); diffuseColor = vec4(vec3(0.006, 0.004, 0.003), opacity * vColor.a * fe.x * fe.y);');

@@ -95,6 +95,13 @@
     K.at(K.size[0] - 0.4, 178, 150, -Math.PI / 2).lathe([[17, 0], [17.4, 1], [17.2, 3.6], [16.2, 4.4], [15.2, 4], [15, 2.8]], 0, 0, 0, 0x7c3024, { bin: 'gloss', rx: Math.PI / 2, n: 48 }).cyl(15.2, 15.2, 0.4, 0, 0, 2.6, 0xcfc6ac, { bin: 'gloss', rx: Math.PI / 2, n: 40 }).shade(48, 48, 2, -4, 0.2, { wall: true });
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; K.box(i % 3 ? 0.5 : 1, i % 3 ? 2 : 3, 0.2, Math.sin(a) * 12.6, Math.cos(a) * 12.6, 2.9, 0x1c1814, { r: 0, rz: -a }); } for (const [a, l, w] of [[2.2, 8, 1], [0.35, 12, 0.7]]) K.box(w, l, 0.2, Math.sin(a) * l * 0.42, Math.cos(a) * l * 0.42, 3.2, 0x1c1814, { r: 0, rz: -a }); K.cyl(0.9, 0.9, 0.6, 0, 0, 3.3, BRASS, { bin: 'metal', rx: Math.PI / 2, n: 14 }).at(0, 0, 0);
 
+    // ---- a small shelf of canisters beside the clock, and three good plates hung up by the door
+    { const X = K.size[0], Z = K.size[1];
+      K.at(X - 0.4, 136, 236, -Math.PI / 2).box(78, 2.2, 15, 0, 0, 7.5, 0xe0d2c0, { bin: 'oak', r: 0.5 }).shade(92, 26, 2, -10, 0.12, { wall: true }); for (const a of [-1, 1]) K.box(1.8, 13, 11, a * 28, -7.4, 5.5, 0x7f866c, { bin: 'paint', r: 0.7 });
+      [[0x7c3024, -24, 17], [0xb9a878, -9, 14.4], [0x3d5c50, 4.6, 12], [0x31506e, 16.4, 9.8]].forEach(([c, a, h]) => K.lathe([[0.1, 0], [h * 0.34, 0], [h * 0.36, 0.5], [h * 0.36, h * 0.8], [h * 0.38, h * 0.82], [h * 0.38, h * 0.93], [h * 0.3, h], [0.1, h]], a, 1.1, 7.6, c, { bin: 'gloss', n: 22 }));
+      for (const [a, y, r, c] of [[-122, 163, 13, 0x31506e], [-88, 150, 10.5, 0x7c3024], [-122, 128, 10.5, 0x3f6a55]]) K.at(X * 0.45 + a, y, Z - 0.5, Math.PI).lathe([[0.1, 0.6], [r * 0.6, 0.7], [r * 0.7, 1.5], [r * 0.84, 2.06], [r * 0.93, 2.3], [r, 2.35], [r * 0.98, 2], [r * 0.5, 0]].reverse(), 0, 0, 0, 0xd9cfb4, { bin: 'gloss', n: 24, rx: Math.PI / 2, tint: china(r, rgb(c)) }).shade(r * 2.9, r * 2.9, 1.5, -3, 0.12, { wall: true });
+      K.at(0, 0, 0); }
+
     // ---- the fridge: pressed steel, stove enamel, a chrome latch, and the gallery
     const rx = x0 + run + 43, enam = 0xa89c80; K.shade(104, 96, rx, F + 0.12, 36).box(72, 8, 58, rx, 4 + F, 31, 0x0c0b0a, { r: 0, ao: 0.3 });
     const slab = (h, y) => { const s = K.cushion(76, h, 11, 4.4, 3.4, (p, m, e) => (m[2] > 0.5 ? 0.9 * (1 - Math.pow(p[0] / 38, 2)) * Math.min(1, e / 9) : 0)); K.occ(s, (x, yy, z) => 0.5 + 0.5 * K.step(-5, -1, z)); K.add(s, rx, y, 61, enam, { bin: 'gloss' }); };
@@ -107,24 +114,59 @@
     // a breadbin and a stack of cookbooks live on top
     HW.shelfHero(K, 'jar', rx + 20, 169.5, 30, 1.1, flip); K.add(K.cushion(38, 20, 26, 7, 3, () => 0), rx - 12, 179.4, 30, 0xb9a878, { bin: 'gloss' }).ball(1.5, rx - 12, 178, 43.6, 0x2b1a10, { bin: 'gloss', n: 14 });
   };
+  const F0 = -0.45;
   function stave2(K, rng, d, len, z) { for (let i = 0; i < 5; i++) { const c = 0.78 + rng() * 0.2; K.box(d / 5 - 0.03, 3.8, len, (i + 0.5) * d / 5, TOP - 1.9, z, new window.THREE.Color(c, c * 0.97, c * 0.93), { bin: 'oak', g: 2, r: i === 4 ? 0.8 : 0.05 }); } }
+
+  // What the cars see from below: the side nobody finishes. Raw boards, an apron between the legs,
+  // glue blocks across the corners, a screw in each, the maker's label. K.base is the seat or the
+  // top; x, z = leg centres, y = its underside, r = half a leg, col = paint (null for oak)
+  function underneath(K, x, z, y, r, dep, n, col) {
+    const T = window.THREE, rng = K.rng, P = HW.prints, pale = () => { const v = 1.12 + rng() * 0.3; return new T.Color(v, v * 0.93, v * 0.80); }, W = 2 * x + 1, D = 2 * z / n;
+    for (let k = 0; k < n; k++) {                                    // boards, dark where they meet and toward the apron
+      const zc = -z + (k + 0.5) * D, u0 = rng() * 90, v0 = rng() * 90, g = K.sheet(n > 4 ? 24 : 12, 2, [W, D], (u, v) => [(u - 0.5) * W, 0.03 * K.noise(u * 6, k, 2), zc + (v - 0.5) * (D - 0.07)]), u = g.attributes.uv;
+      for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) + u0, u.getY(i) + v0);
+      K.occ(g, (a, b, c) => 0.45 + 0.47 * K.step(0, 7, Math.min(x - Math.abs(a), z - Math.abs(c)))); K.add(g, 0, y - 0.1, 0, pale(), { bin: 'top' });
+    }
+    const wood = col == null ? 0xe8dccb : col, bin = col == null ? 'top' : 'chair';
+    for (const s of [-1, 1]) for (const a of [0, 1]) {               // the apron: finished outside, raw inside
+      const L = 2 * (a ? z : x) - 2 * r + 0.6, ry = a ? Math.PI / 2 : 0, put = (g, o, yy, c, q) => (a ? K.add(g, s * (x + o), yy, 0, c, q) : K.add(g, 0, yy, s * (z + o), c, q));
+      put(K.bev(L, dep, 1.7, 0.16, 0, rng() * 90, rng() * 90), 0, y - dep / 2, wood, { bin, ry, ao: 0.8 });
+      const back = a ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? Math.PI : 0), raw = K.sheet(1, 1, [L, dep], (u, v) => [(u - 0.5) * L, v * (dep - 0.22), 0]), ru = raw.attributes.uv, o0 = rng() * 90; for (let i = 0; i < 4; i++) ru.setXY(i, ru.getX(i) + o0, ru.getY(i) + s * 7 + 20); put(raw, -0.89, y - dep + 0.16, pale(), { bin: 'top', ry: back, ao: 0.72 });
+      if (col != null) {                                             // where the brush lapped over the edge, and one run
+        const run = 0.2 + rng() * 0.6, g = K.sheet(56, 1, [L, 1], (u, v) => [(u - 0.5) * L, v * (0.35 + 0.5 * (0.5 + 0.5 * K.noise(u * 9, s, a)) + 0.4 * (0.5 + 0.5 * K.noise(u * 34, s, a + 3)) + 1.1 * Math.exp(-Math.pow((u - run) * L / 0.35, 2))), 0]);
+        put(g, -0.92, y - dep + 0.14, col, { bin, ry: back, ao: 0.8 });
+      }
+    }
+    for (const s of [-1, 1]) for (const t of [-1, 1]) {              // glue blocks, a bead of old glue round each, a screw
+      const bx = s * (x - 3.1), bz = t * (z - 3.1), ry = s * t * Math.PI / 4;
+      K.box(8.4, 2.4, 2.1, bx, y - 1.3, bz, pale(), { bin: 'top', ry, r: 0.12, g: 0, ao: 0.85 }).box(8.8, 0.3, 2.7, bx, y - 0.2, bz, 0xa8602a, { bin: 'top', ry, r: 0, ao: 0.6 });
+      K.cyl(0.46, 0.46, 0.12, bx, y - 2.53, bz, 0x8f8d88, { bin: 'top', n: 10 }).box(0.8, 0.05, 0.13, bx, y - 2.6, bz, 0x14110e, { bin: 'top', ry: ry + 0.6, r: 0 });
+    }
+    const stick = (w, h, r2, px, pz, ry) => { K.add(new T.PlaneGeometry(w, h).rotateX(Math.PI / 2), px, y - 0.17, pz, 0xffffff, { bin: 'top', ry, ao: 0.9 }); const q = P.uv(P.TAG, r2); K.lastUv([q[0] - 200, q[1], q[2] - 200, q[3]], 'top'); };
+    return stick;
+  }
 
   // The table and chair. 58 builds one child of its group per furniture solid, in order; the plain
   // boards are hidden and joinery of the same outline stands in their place.
   HW.kitchenTable = function () {
     const T = window.THREE, L = HW.dressing.layout, G = HW.renderProps && HW.renderProps.group; if (!G || !L) return;
     const solids = (L.solids || []).filter((b) => b.furniture); if (!solids.some((b) => b.look === 'tabletop')) return;
-    const K = HW.propKit(HW.rng(77)), rng = K.rng, seat = [], q = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
+    const K = HW.propKit(HW.rng(77)), rng = K.rng, q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), floorAt = (x, z) => (Math.abs(x) < 95 && Math.abs(z - 6) < 75 ? 0 : F0), SH = 0.09;
     solids.forEach((b, i) => {
       const o = G.children[i], h = b.h; if (!o || !['tabletop', 'tableleg', 'chair'].includes(b.look)) return;
       if (Math.hypot(o.position.x - b.c[0], o.position.y - b.c[1], o.position.z - b.c[2]) > 0.01) return;      // not the one we think
       o.visible = false;
-      if (b.q) q.set(b.q.x, b.q.y, b.q.z, b.q.w); else q.identity(); K.base.compose(new T.Vector3(b.c[0], b.c[1], b.c[2]), q, one);
+      K.at(0, 0, 0); if (b.q) q.set(b.q.x, b.q.y, b.q.z, b.q.w); else q.identity(); K.base.compose(new T.Vector3(b.c[0], b.c[1], b.c[2]), q, one);
+      // the physics floor is the top of the rug; off the rug the boards are lower, so feet reach down
+      const fl = floorAt(b.c[0], b.c[2]), drop = -fl;
       const c = () => { const v = 0.78 + rng() * 0.24; return new T.Color(v, v * (0.95 + rng() * 0.04), v * (0.88 + rng() * 0.05)); };
       if (b.look === 'tabletop') {                                   // six boards between breadboard ends
         const e = 9, n = 6, w = h[2] * 2 / n; for (let k = 0; k < n; k++) K.box(h[0] * 2 - e * 2 - 0.06, h[1] * 2, w - 0.05, 0, 0, -h[2] + (k + 0.5) * w, c(), { bin: 'top', r: k === 0 || k === n - 1 ? 0.35 : 0.1, g: 0 }); for (const s of [-1, 1]) K.box(e - 0.05, h[1] * 2, h[2] * 2, s * (h[0] - e / 2), 0, 0, c(), { bin: 'top', r: 0.45, g: 2 });
         for (const s of [-1, 1]) for (const z of [-0.7, 0, 0.7]) K.cyl(0.42, 0.42, 0.02, s * (h[0] - e / 2), h[1] + 0.005, z * h[2], 0x6a4a30, { bin: 'top', n: 12 });
-      } else if (b.look === 'tableleg') { const g = K.bev(h[0] * 2, h[1] * 2, h[2] * 2, 0.45, 1, rng() * 80, rng() * 40), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const k = 1 - 0.28 * K.step(0.86, -1, p.getY(j) / h[1]); p.setX(j, p.getX(j) * k); p.setZ(j, p.getZ(j) * k); } K.add(g, 0, 0, 0, c(), { bin: 'top', ao: (x, y) => 0.55 + 0.45 * K.step(0, 7, y) }); }
+        const x = h[0] - 4, z = h[2] - 4, st = underneath(K, x, z, -h[1], 2.4, 4.2, 6, null); st(9, 7.2, HW.prints.TAG.top, 35, 14, 0.3);
+        for (const s of [-1, 1]) K.box(3.4, 1.7, 2 * z - 3, s * 19, -h[1] - 0.9, 0, 0xffeed4, { bin: 'top', r: 0.14, g: 2, ao: 0.85 });
+        for (const [gx, gz, gr] of [[44, -9, 0.9], [41.6, -6, 0.7], [-8, 24, 0.8]]) K.ball(gr, gx, -h[1] - 0.2, gz, gr > 0.8 ? 0xb8807c : 0x9aa392, { bin: 'crumb', n: 9, sy: 0.5 });   // gum
+      } else if (b.look === 'tableleg') { const g = K.bev(h[0] * 2, h[1] * 2 + drop, h[2] * 2, 0.45, 1, rng() * 80, rng() * 40), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const k = 1 - 0.28 * K.step(0.86, -1, p.getY(j) / h[1]); p.setX(j, p.getX(j) * k); p.setZ(j, p.getZ(j) * k); } K.add(g, 0, -drop / 2, 0, c(), { bin: 'top', ao: (x, y) => 0.55 + 0.45 * K.step(0, 7, y) }); K.contact(fl + SH, { margin: 6.5, reach: 6, wide: 0.74, tight: 1, thin: true }); }
       else {
         const thin = h[0] < h[2] ? 0 : 2, W2 = h[2 - thin], P = 0x5f8071, C = (o2) => Object.assign({ bin: 'chair' }, o2), t = h[thin] * 2;
         if (h[1] > 8 && W2 > 8) {                                     // the back: posts with turned finials, a bowed crest, five spindles
@@ -132,10 +174,20 @@
           for (const s of [-1, 1]) put(3, h[1] * 2 - 0.4, t * 0.92, s * (W2 - 1.5), -0.2, 0, 0.9, 1);
           put(2 * W2 - 3, h[1] * 0.34, t * 0.6, 0, h[1] * 0.78, 0, 0.7, thin ? 0 : 2); put(2 * W2 - 3, h[1] * 0.14, t * 0.6, 0, -h[1] * 0.42, 0, 0.6, thin ? 0 : 2);
           for (let k = 0; k < 5; k++) { const a = (k - 2) * (2 * W2 - 8) / 5; K.lathe([[0.5, -h[1] * 0.40], [0.55, -h[1] * 0.3], [0.85, 0], [0.55, h[1] * 0.45], [0.5, h[1] * 0.64]], thin ? a : 0, 0, thin ? 0 : a, P, C({ n: 14 })); }
-        } else if (h[1] > 3 * Math.max(h[0], h[2])) { const r = Math.min(h[0], h[2]) * 0.98, H = h[1]; K.lathe([[r * 0.62, -H], [r * 0.7, -H + 0.4], [r * 0.8, -H * 0.7], [r * 0.92, -H * 0.35], [r * 0.72, -H * 0.31], [r * 0.72, -H * 0.28], [r, -H * 0.24], [r, -H * 0.18], [r * 0.7, -H * 0.13], [r, 0], [r * 0.95, H * 0.5], [r * 0.75, H * 0.62], [r, H * 0.66], [r, H]], 0, 0, 0, P, C({ n: 22, ao: (x, y) => 0.55 + 0.45 * K.step(0, 7, y) })); }
-        else { const g = K.cushion(h[0] * 2, h[1] * 2, h[2] * 2, Math.min(h[0], h[1], h[2]) * 0.8, 2.2, (p, n) => (n[1] > 0.6 ? -Math.max(0, 1.0 * (1 - Math.pow(p[0] / h[0], 2)) * (1 - Math.pow(p[2] / h[2], 2))) * Math.min(1, h[1] * 0.4) : 0)); K.occ(g, (x, y, z, nx, ny) => (ny < -0.5 ? 0.4 : 1)); K.add(g, 0, 0, 0, P, C()); }
+        } else if (h[1] > 3 * Math.max(h[0], h[2])) { const r = Math.min(h[0], h[2]) * 0.98, H = h[1]; K.lathe([[0.05, -H - drop], [r * 0.6, -H - drop], [r * 0.66, -H - drop + 0.2], [r * 0.7, -H + 0.4], [r * 0.8, -H * 0.7], [r * 0.92, -H * 0.35], [r * 0.72, -H * 0.31], [r * 0.72, -H * 0.28], [r, -H * 0.24], [r, -H * 0.18], [r * 0.7, -H * 0.13], [r, 0], [r * 0.95, H * 0.5], [r * 0.75, H * 0.62], [r, H * 0.66], [r, H]], 0, 0, 0, P, C({ n: 22, ao: (x, y) => 0.55 + 0.45 * K.step(0, 7, y) })); K.contact(fl + SH, { margin: 6.5, reach: 6, wide: 0.74, tight: 1, thin: true }); }
+        else { const g = K.cushion(h[0] * 2, h[1] * 2, h[2] * 2, Math.min(h[0], h[1], h[2]) * 0.8, 2.2, (p, n) => (n[1] > 0.6 ? -Math.max(0, 1.0 * (1 - Math.pow(p[0] / h[0], 2)) * (1 - Math.pow(p[2] / h[2], 2))) * Math.min(1, h[1] * 0.4) : 0)); K.occ(g, (x, y, z, nx, ny) => (ny < -0.5 ? 0.7 : 1)); K.add(g, 0, 0, 0, P, C());
+          const l = h[0] - 2.2, st = underneath(K, l, l, -h[1], 1.6, 4.4, 4, P); st(11, 8, HW.prints.TAG.label, -3, 6.5, 0.05); st(6.5, 5.2, HW.prints.TAG.four, 9, -8.5, -0.5); for (const s of [-1, 1]) K.box(0.9, 0.05, 0.08, -3 + s * 4.6, -h[1] - 0.2, 6.5 + s * 3, 0x9a9890, { bin: 'top', r: 0, ry: 0.4 * s }); }
       }
     });
+    // what 58 draws and this file only grounds: the lowest book of each stack (stretched the last few
+    // millimetres down to the boards), the box over the straight, the mug
+    let card = 0; const ghost = (b, dn, r) => { if (b.q) q.set(b.q.x, b.q.y, b.q.z, b.q.w); else q.identity(); K.base.compose(new T.Vector3(b.c[0], b.c[1], b.c[2]), q, one); K.box(b.h[0] * 2 * r, b.h[1] * 2 + dn, b.h[2] * 2 * r, 0, -dn / 2, 0, 0, { bin: 'ghost', r: 0 }); };
+    solids.forEach((b, i) => {
+      const o = G.children[i], lo = b.c[1] - b.h[1]; if (b.look === 'mug') { K.at(0, 0, 0); ghost(b, 0, 0.8); K.contact(lo + 0.03, { margin: 4, wide: 0.6 }); return; } if (b.look !== 'book' || lo > 0.01) return;
+      const fl = floorAt(b.c[0], b.c[2]), t = b.h[1] * 2; K.at(0, 0, 0); ghost(b, -fl, 0.97); K.contact(fl + SH, { margin: 6, wide: 0.8, tight: 0.7 });
+      if (fl < 0 && o && Math.abs(o.position.y - b.c[1]) < 0.01) { o.scale.y = (t - fl) / t; o.position.y += fl / 2; }
+    });
+    K.at(0, 0, 0); for (const b of solids) if (b.look === 'cardboard') { ghost(b, 0, 1); if (b.label) K.box(b.h[0] * 2, 0.1, b.h[2] * 2, 0, 2.4 - b.c[1], 0, 0, { bin: 'ghost', r: 0 }); card = b; } if (card) K.contact(floorAt(card.c[0], card.c[2]) + SH, { margin: 7, wide: 0.8, tight: 0.9, thin: true });
     // breakfast things, in the largest clear spot on the table: a plate with crusts, knife, jam
     const tb = solids.find((b) => b.look === 'tabletop'), ty = tb.c[1] + tb.h[1], pts = [], mg = solids.filter((b) => b !== tb && b.c[1] > ty - 4); let best = null, bd = 0;
     for (const tr of L.tracks || [L]) { const P = (tr.path || tr).P, N = (tr.path || tr).N; if (P) for (let i = 0; i < N; i += 6) if (P.y[i] > ty - 6 && P.y[i] < ty + 14) pts.push([P.x[i], P.z[i], 3]); } for (const b of mg) pts.push([b.c[0], b.c[2], Math.max(b.h[0], b.h[2])]); for (const b of L.solids || []) if (!b.furniture && b.c && b.h && b.c[1] + b.h[1] > ty && b.c[1] - b.h[1] < ty + 14 && b.h[0] < 60) pts.push([b.c[0], b.c[2], Math.hypot(b.h[0], b.h[2])]);
