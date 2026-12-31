@@ -380,7 +380,9 @@
         const cx = r.left + r.width / 2;
         x = Math.max(12, Math.min(innerWidth - w - 12, cx - w / 2)); px = Math.max(16, Math.min(w - 16, cx - x));
         const say = r.top < innerHeight * 0.4 && (see(['#heat-say']) || see(['#heat']));   // clear of the gauge and its caption
-        if (r.top > innerHeight * 0.4) { y = r.top - hh - gap; cls = 'above'; } else { y = Math.max(r.bottom, say && s !== STEPS[0] ? say.bottom : 0) + gap; cls = 'below'; }
+        // on a phone the bottom panels stack: go above all of them, not onto the row over the button
+        const dock = innerWidth <= 720 && see(['#dock']);
+        if (r.top > innerHeight * 0.4) { y = Math.min(r.top, dock ? dock.top : r.top) - hh - gap; cls = 'above'; } else { y = Math.max(r.bottom, say && s !== STEPS[0] ? say.bottom : 0) + gap; cls = 'below'; }
       }
       const key = [x | 0, y | 0, cls, px | 0].join();
       if (key === coach.key) return;
