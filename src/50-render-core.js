@@ -172,15 +172,17 @@ void main(){
     float r = sqrt((float(i) + spin) / float(TAPS)) * maxC, an = float(i) * 2.39996 + spin * 6.2832;
     vec4 t = texture2D(tPre, vUv + vec2(cos(an) / aspect, sin(an)) * r);
     t.rgb = min(t.rgb, vec3(4.0));
-    // something behind this pixel may not blur wider than this pixel does
-    float reach = t.a > c0.a ? min(abs(t.a), own * 1.5) : abs(t.a);
+    // something behind this pixel may not blur wider than this pixel does; but a pixel blurred in
+    // front of the focus is a veil, and what is behind it shows through over the whole of its disc
+    float reach = t.a > c0.a ? (c0.a < 0.0 ? own : min(abs(t.a), own * 1.5)) : abs(t.a);
     float k = smoothstep(r - maxC * 0.12, r + maxC * 0.04, reach);
-    near += t.a < 0.0 && t.a < c0.a - 0.001 ? k : 0.0;
+    // how much of this pixel the veil covers: each tap spreads its light over its own disc
+    near += t.a < 0.0 && t.a < c0.a - 0.001 ? k * (maxC * maxC) / (t.a * t.a) : 0.0;
     float l = max(t.r, max(t.g, t.b));
     k *= 1.0 + 1.5 * smoothstep(1.0, 4.0, l);
     sum += t.rgb * k; w += k;
   }
-  gl_FragColor = vec4(sum / w, clamp(near * 2.2 / float(TAPS), 0.0, 1.0));
+  gl_FragColor = vec4(sum / w, clamp(near / float(TAPS), 0.0, 1.0));
 }`;
   // half size, so nine taps here cost less than four at full size did
   const SOFT_FS = `

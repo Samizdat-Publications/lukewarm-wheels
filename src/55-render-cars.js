@@ -133,7 +133,9 @@
       vertexShader: `attribute vec4 aTan; attribute vec4 aCol; varying vec4 vC; varying float vS;
         void main() { vec4 mv = viewMatrix * vec4(position, 1.0); vec3 t = (viewMatrix * vec4(aTan.xyz, 0.0)).xyz;
           vec3 sd = cross(t, mv.xyz); float l = length(sd); sd = l > 1e-4 ? sd / l : vec3(0.0);
-          mv.xyz += sd * aTan.w; vS = sign(aTan.w); vC = aCol; gl_Position = projectionMatrix * mv; }`,
+          mv.xyz += sd * aTan.w; vS = sign(aTan.w); vC = aCol;
+          // seen from behind, along its own length, a trail would pile up into two solid bars
+          vC.a *= smoothstep(0.12, 0.55, l / max(1e-4, length(t) * length(mv.xyz))); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `varying vec4 vC; varying float vS;
         void main() { float e = 1.0 - vS * vS; gl_FragColor = vec4(vC.rgb, vC.a * e * e);
           #include <tonemapping_fragment>
@@ -183,8 +185,11 @@
         im.data[(y * 128 + x) * 4 + 3] = 205 * a + (250 - 205 * a) * k * 0.9;
       }
       bx.putImageData(im, 0, 0);
-      const plane = new T.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
+      // bent along its length to follow the floor: a flat one dips under it in a loop and ends in a cut
+      const plane = new T.PlaneGeometry(1, 1, 1, 10); plane.rotateX(-Math.PI / 2);
+      this.bend = new T.InstancedBufferAttribute(new Float32Array(this.items.length + FEET), 1); plane.setAttribute('bend', this.bend);
       this.blobs = new T.InstancedMesh(plane, new T.MeshBasicMaterial({ map: HW.tex.three(blob), color: 0x140a08, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.items.length + FEET);
+      this.blobs.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float bend;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += bend * position.z * position.z;'); };
       this.blobs.frustumCulled = false; this.blobs.renderOrder = 2; this.blobs.isLine2 = true; this.blobs.raycast = () => {};
       root.add(this.blobs);
       this.feetOf = null;
@@ -280,6 +285,9 @@
       const k = on ? Math.max(0, 1 - lift / 12) : 0;
       _c.s.set(c.wid * 1.75 * k, 1, c.len * 1.3 * k);
       this.blobs.setMatrixAt(i, _c.m.compose(_c.p, _c.q, _c.s));
+      // the seat is the rise of the floor over half a wheelbase; the plane is 1.3 car lengths long
+      const seat = HW.replay && HW.replay.active ? c._replaySeat || 0 : HW.trackDynamics.seat(c), z = c.len * 1.3 / (c.entry.wheelbaseCm / 2);
+      this.bend.array[i] = seat * z * z; this.bend.needsUpdate = true;
     },
 
     // a soft shadow on the floor under every standing trestle, so it does not look pasted on

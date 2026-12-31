@@ -291,6 +291,8 @@
         from.x = sx * (wx > wz ? long : side); from.z = sz * (wx > wz ? side : long); pitch = 0.235;
       }
       from.y = Math.min(from.y * 0.8, flat * pitch);
+      // upright on a phone the width decides the distance: look further down on it, to use the height
+      if (aspect() < 0.9) from.y = flat * Math.max(pitch, 0.66);
       from.normalize();
       const right = new T.Vector3(from.z, 0, -from.x).normalize(), up = new T.Vector3().crossVectors(from, right), v = new T.Vector3();
       const ty = Math.tan(fit(38) * Math.PI / 360), tx = ty * aspect();
@@ -509,7 +511,7 @@
         const go = car.v < 0 ? -1 : 1;
         C.onTrack(tr, car.s - go * (10.6 + fast * 1.6), 3.9, D.pos, D.up);
         let n = 0; while (n++ < 5 && boxRoom(D.pos.x, D.pos.y, D.pos.z) < 0.4) D.pos.addScaledVector(D.up, 0.8);
-        C.onTrack(tr, car.s + go * 2.6, 1.2, D.look, null);
+        C.onTrack(tr, car.s + go * 2.6, 2.3, D.look, null);      // the car low in the frame, the road ahead above it
         // on the flat, lean only part of the way with the banking; in a loop, go all the way round
         const flat = M.clamp((D.up.y - 0.35) / 0.4, 0, 1) * 0.45; D.up.y += flat; D.up.normalize(); H.up.copy(D.up);
         D.turn = 90;
@@ -627,7 +629,7 @@
           // focus a third of the way in, as a photographer would: the near end of the track stays crisp
           const b = sim.layout.bounds, p = cam.position, out = (i, v) => Math.max(b.lo[i] - v, 0, v - b.hi[i]);
           const near = Math.hypot(out(0, p.x), out(1, p.y), out(2, p.z));
-          focus = M.lerp(C.heroDist(cam, sim), Math.min(whole, Math.max(40, near * 1.42)), wide); ap = M.lerp(0.42, 0.52, wide); pull = 9;
+          focus = M.lerp(C.heroDist(cam, sim), Math.min(whole, Math.max(40, near * 1.42)), wide); ap = M.lerp(0.42, 0.52 * M.clamp(62 / b.radius, 0.45, 1), wide); pull = 9;      // a long set needs a smaller opening
         } else {
           X.m.lookAt(des.pos, des.look, des.up); X.q.setFromRotationMatrix(X.m);
           const fov = fit(des.fov); let k = damp(6, dt);
