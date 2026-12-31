@@ -313,7 +313,7 @@
       if (!FX.mesh) return;
       const main = HW.main || {}, rp = HW.replay;
       if (rp.active) {
-        dt *= rp.speed;
+        dt *= rp.stopped() ? 0 : rp.speed;
         // the replay shows the hit again as it passes the moment of impact
         const h = FX.lastHit;
         if (h && rp.t >= h.t && FX.rpT < h.t) FX.crash(h, true);
@@ -384,7 +384,7 @@
     },
     available(sim) { return sim.record.buf.length > 90; },
     start(sim, secs = 5, speed = 0.4) {
-      if (RP.active || !RP.available(sim)) return;
+      if (RP.active || !RP.available(sim) || HW.showroom.active || HW.builderUI.panel) return;
       const buf = sim.record.buf;
       const end = buf[buf.length - 1].t;
       // centre on the last crash if it is recent enough, otherwise the last few seconds
@@ -394,7 +394,7 @@
       RP.frames = buf.filter((f) => f.t >= t0 && f.t <= t1);
       RP.t = t0; RP.t0 = t0; RP.t1 = t1; RP.speed = speed; RP.active = true;
       RP.saved = { mode: HW.cam.mode, car: HW.cam.car, crashCam: HW.cam.crashCam };
-      HW.main.paused = true;
+      HW.main.hold('replay', true);
       HW.cam.crashCam = false;
       RP.focus = RP.lastCrash && RP.lastCrash.t >= t0 ? RP.lastCrash.pos : null;
       RP.focusR = RP.focus ? RP.lastCrash.r || 22 : 60;
@@ -404,7 +404,7 @@
     stop() {
       if (!RP.active) return;
       RP.active = false;
-      HW.main.paused = false;
+      HW.main.hold('replay', false);
       // put every car back where the paused sim really has it
       const sim = HW.sim;
       for (const car of sim.cars) {
@@ -413,13 +413,14 @@
         else if (car.mode === 'parked') car.pos.y = -1000;
       }
       HW.cam.crashCam = RP.saved.crashCam;
-      HW.cam.setMode(RP.saved.mode, RP.saved.car);
+      if (!(HW.title && HW.title.isOpen)) HW.cam.setMode(RP.saved.mode, RP.saved.car);     // the title has its own view
       HW.bus.emit('replay', { on: false });
     },
+    stopped() { return !!(HW.photo && HW.photo.frozen); },     // photo mode's Freeze stops a replay too
     // write the interpolated frame into the cars' poses (the sim is paused; its next step
     // recomputes every pose from its own state, so nothing needs restoring)
     update(dt, sim) {
-      if (!RP.active) return;
+      if (!RP.active || RP.stopped()) return;
       RP.t += dt * RP.speed;
       if (RP.t >= RP.t1) { RP.stop(); return; }
       const F = RP.frames;
@@ -436,11 +437,12 @@
       });
       sim.power.state.wheelAngle = a.foam + (b.foam - a.foam) * u;
     },
-    // camera for the replay: a slow arc around the crash (or the hub), low and close
+    // camera for the replay: a slow arc around the crash, low and close; with no crash to look
+    // at, the whole set as it was framed at the start, drifting a little
     camera(dt) {
-      const T = window.THREE;
+      const T = window.THREE, age = RP.t - RP.t0, H = HW.cam.home;
+      if (!RP.focus && H) return { pos: H.pos.clone().sub(H.target).applyAxisAngle(new T.Vector3(0, 1, 0), age * 0.02).add(H.target), look: H.target.clone(), up: new T.Vector3(0, 1, 0), fov: 38, near: 0.5 };
       const p = RP.focus || { x: 0, y: 5, z: 0 };
-      const age = RP.t - RP.t0;
       const a = 0.6 + age * 0.35;
       const r = RP.focusR || 60;
       return { pos: new T.Vector3(p.x + Math.sin(a) * r, p.y + (RP.focus ? 4 + r * 0.25 : 30), p.z + Math.cos(a) * r), look: new T.Vector3(p.x, p.y + 1, p.z), up: new T.Vector3(0, 1, 0), fov: 36, near: 0.2 };
