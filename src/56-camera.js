@@ -475,7 +475,14 @@
         const e = car.entry, t = C.clock * 9, k = C.calm ? 0 : fast * 0.035;
         D.pos.copy(X.a).addScaledVector(X.u, e.heightCm * 1.16 + 0.55 + wob(t, 1) * k).addScaledVector(X.f, -e.lengthCm * 0.12);
         D.look.copy(D.pos).addScaledVector(X.f, 20).addScaledVector(X.u, -2 + wob(t, 7) * k * 5);
-        D.up.copy(X.u); D.focus.copy(D.pos).addScaledVector(X.f, 26); D.fov = 66 + fast * 12; D.near = 0.05; D.rigid = true; D.ap = 0.15;
+        // a lens this small has nearly everything sharp; what blur there is leaves the car ahead alone
+        let ahead = 20;
+        for (const o of HW.sim.cars) {
+          if (o === car || o.mode === 'parked') continue;
+          D.tmp.set(o.pos.x, o.pos.y, o.pos.z).sub(D.pos); const d = D.tmp.length();
+          if (d < 45 && D.tmp.dot(X.f) > d * 0.8) ahead = Math.min(ahead, Math.max(6, d));
+        }
+        D.up.copy(X.u); D.focus.copy(D.pos).addScaledVector(X.f, ahead); D.fov = 66 + fast * 12; D.near = 0.05; D.rigid = true; D.ap = 0.07; D.pull = 8;
         return D;
       }
       // chase: the car is carried rigidly, only the DIRECTION behind it is lazy. (Lagging the
