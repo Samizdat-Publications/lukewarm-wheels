@@ -256,7 +256,7 @@
       C.controls.zoomSpeed = 0.8; C.controls.rotateSpeed = 0.75;
       C.calm = calm();
       // a slow turntable until the viewer takes the camera
-      C.controls.autoRotate = !C.calm; C.controls.autoRotateSpeed = 0.35;
+      C.controls.autoRotate = !C.calm && !C.view.open; C.controls.autoRotateSpeed = 0.35;      // a start line is watched from a tripod
       C.controls.addEventListener('start', () => { C.controls.autoRotate = false; });
       C.blend = null;
       C.tmp = { p: v3(), q: new T.Quaternion(), m: new T.Matrix4(), look: v3(), up: new T.Vector3(0, 1, 0), f: v3(), u: v3(), a: v3(), e: new T.Euler() };
@@ -281,6 +281,13 @@
       const L = HW.sim && HW.sim.layout, T = window.THREE;
       if (!L || !L.bounds) return;
       geometry(L);
+      const own = C.view.open;
+      if (own) {                                             // the set knows its own best view
+        const [p, q] = aspect() < 0.9 && own.tall ? own.tall : [own.from, own.at];
+        C.home = { pos: new T.Vector3(...p), target: new T.Vector3(...q) };
+        C.camera.position.copy(C.home.pos); C.controls.target.copy(C.home.target); C.camera.lookAt(C.home.target);
+        return;
+      }
       const b = L.bounds, t = new T.Vector3(b.centre[0], b.centre[1] * 0.6, b.centre[2]);
       const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); let pitch = 0.35;
       // square on, a long thin set is a ribbon across a room: look down it from one corner, low,
@@ -334,7 +341,7 @@
       if (blend) { C.startBlend(); C.orb.p.copy(C.home.pos); C.camera.lookAt(C.controls.target); }
     },
 
-    reopen() { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = !C.calm; if (!C.calm) C.startIntro(); },
+    reopen() { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = !C.calm && !C.view.open; if (!C.calm) C.startIntro(); },
 
     // shake: strength 0..1, weaker with distance from pos (an {x,y,z} or an array)
     kick(strength, pos) {
