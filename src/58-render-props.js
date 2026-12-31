@@ -199,7 +199,8 @@
         g.add(place(m, b));
       }
 
-      // booster housings, decks and foam wheels
+      // booster housings, decks and foam wheels. The housings never move: joined, one mesh a material
+      const still = new T.Group();
       const boostMat = new T.MeshPhysicalMaterial({ map: HW.tex.three(boostCanvas()), transparent: true, roughness: 0.3 });
       for (const b of L.solids || []) {
         if (b.kind === 'housing') {
@@ -212,11 +213,12 @@
           }
           const tag = new T.Mesh(new T.PlaneGeometry(Math.min(3.8, b.h[0] * 1.5), Math.min(3.8, b.h[0] * 1.5) * 160 / 512), boostMat);
           tag.rotation.x = -Math.PI / 2; tag.position.set(0, top + 0.012, b.h[2] - 0.75); hs.add(tag);
-          g.add(place(hs, b));
+          still.add(place(hs, b));
         } else if (b.kind === 'boosterDeck') {
-          g.add(place(new T.Mesh(new T.BoxGeometry(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2), orange), b));
+          still.add(place(new T.Mesh(new T.BoxGeometry(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2), orange), b));
         }
       }
+      if (still.children.length) g.add(HW.renderTrack.bake(still));
       this.wheels = [];
       for (const w of L.wheels) {
         if (!w.track) continue;                                   // hub wheels belong to the hub

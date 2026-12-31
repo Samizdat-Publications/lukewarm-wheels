@@ -13,6 +13,9 @@
   // Our key's shadow radius. It doubles as the mark that tells the shader which shadow light is
   // the sun: the showroom has its own key (radius 5) and must not get a window pattern on it.
   const SUN_RADIUS = 3.5;
+  // On low the map is four times as coarse and no later pass smooths the speckle a turning sample
+  // pattern leaves, so the edge is kept tight and sampled the same way at every pixel.
+  const SUN_RADIUS_LOW = 2.4;
 
   // The window is a function in the light shader, not a mesh: each lit point is slid down the sun
   // direction to the floor and tested against the window's outline. That gives penumbrae of any
@@ -43,6 +46,8 @@ float hwWindow(vec3 vp){
     const C = T.ShaderChunk;
     if (C.shadowmap_pars_fragment.includes('hwGobo')) return;
     C.shadowmap_pars_fragment = C.shadowmap_pars_fragment + '\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0' + GOBO_GLSL + '#endif\n';
+    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;',
+      'float phi = shadowRadius < 3.0 ? 0.6 : interleavedGradientNoise( gl_FragCoord.xy ) * PI2;');
     C.lights_fragment_begin = C.lights_fragment_begin.replace(
       /(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/,
       '$1\n\t\tif ( directionalLightShadow.shadowRadius < 4.0 ) directLight.color *= hwWindow( geometryPosition );');
@@ -372,6 +377,7 @@ void main(){
         },
       };
       R.key.shadow.mapSize.set(q.shadow, q.shadow);
+      R.key.shadow.radius = q.shadow > 1024 ? SUN_RADIUS : SUN_RADIUS_LOW;
       if (R.key.shadow.map) { R.key.shadow.map.dispose(); R.key.shadow.map = null; }
     },
 

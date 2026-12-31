@@ -18,7 +18,7 @@
   };
   const store = (area, k, v) => { try { if (v === undefined) return window[area].getItem(k); window[area].setItem(k, v); } catch (e) { /* storage blocked */ } return null; };
   const still = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const phone = () => innerWidth <= 720;
+  const phone = () => innerWidth <= 720 && innerHeight >= innerWidth;     // held upright; on its side it gets the wide layout
 
   // one dry line and a card colour for each pack
   const PACK = {
@@ -60,7 +60,7 @@
   #title .shelf { position: absolute; left: 0; right: 0; bottom: 0; }
   #title .shelfbar { display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 3.6vw, 60px); margin-bottom: 2px; }
   #title .shelfbar h2 { margin: 0; font: 700 17px/1 var(--label); letter-spacing: .02em; color: #fff3d8; text-shadow: 0 1px 6px rgba(20,6,0,.9); }
-  @media (min-width: 721px) { #title .shelfbar { justify-content: flex-end; } #title .shelfbar h2 { display: none; } /* a paper tag on a string over the rail */
+  @media (min-width: 721px), (orientation: landscape) { #title .shelfbar { justify-content: flex-end; } #title .shelfbar h2 { display: none; } /* a paper tag on a string over the rail */
     #title .shelfbar .txt { position: relative; z-index: 1; margin-bottom: 0; min-height: 38px; padding: 8px 16px 8px 32px; border-radius: 6px 6px 6px 18px; transform: rotate(-1.5deg); }
     #title .shelfbar .txt::before { content: ''; position: absolute; left: 12px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #241009; box-shadow: 0 0 0 2px #e8b04a; } }
   /* the rail: a steel bar the packs hang from, drawn behind the scroller */
@@ -94,7 +94,7 @@
     @keyframes tl-hang { from { transform: translateY(60%) rotate(5deg); opacity: 0; } }
   }
   @media (prefers-reduced-motion: reduce) { #title * { transition: none !important; } }
-  @media (max-width: 720px) {
+  @media (max-width: 720px) and (orientation: portrait) {
     #title .shade { background: linear-gradient(180deg, rgba(24,9,3,.5) 0%, rgba(24,9,3,.1) 30%, rgba(24,9,3,0) 44%, rgba(20,8,3,.35) 58%, rgba(20,8,3,.9) 100%); }
     #title .head { position: static; width: auto; }
     /* between the top buttons and the shelf (430px tall), and never over the set's two loops */
@@ -116,7 +116,8 @@
     #title .pack { height: 158px; } #title .pack .tg { display: none; } #title .pack .nm { padding-bottom: 9px; }
     #title .head { width: min(36vw, 62vh); }
   }
-  @media (max-height: 430px) and (min-width: 721px) { #title .head { top: 10px; width: 44vh; } #title .cta { margin-top: 8px; } }
+  @media (max-height: 430px) and (orientation: landscape) { #title .head { top: 10px; width: 44vh; } #title .cta { margin-top: 8px; } }
+  @media (max-height: 430px) and (max-width: 720px) and (orientation: landscape) { #title .side .opt, #title .shelfbar { display: none; } #title .shelf .bar { top: 12px; } #title .cta { gap: 10px; } #title #title-go { padding: 9px 48px 10px 18px; } #title .pack { flex: 0 0 176px; height: 144px; } }
   #coach { position: absolute; z-index: 12; width: max-content; max-width: min(270px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 12px; border-radius: 10px; background: #fff3d6; color: #35100a; box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 -4px 0 #ffb21c; font: 700 17px/1.15 var(--label); transition: opacity .2s; }
   #coach::after { content: ''; position: absolute; left: var(--px, 50%); margin-left: -9px; border: 9px solid transparent; }
   #coach.above::after { top: 100%; border-top-color: #ffb21c; border-bottom: 0; }
@@ -281,7 +282,9 @@
       const dx = c[0] - o[0], dy = c[1] - o[1], dz = c[2] - o[2];
       const flat = Math.hypot(dx, dz) || 1, d = Math.hypot(dx, dy, dz) * (phone() ? 1.1 : 1.03), el = 0.4;
       C.blend = null;
-      C.camera.position.set(o[0] + dx / flat * d * Math.cos(el), o[1] + d * Math.sin(el), o[2] + dz / flat * d * Math.cos(el));
+      // started a little way round, so the toy's own box (with the same name on it) is not behind the badge
+      const az = Math.atan2(dx / flat, dz / flat) + (phone() ? 0 : 1.15), r = d * Math.cos(el);
+      C.camera.position.set(o[0] + Math.sin(az) * r, o[1] + d * Math.sin(el), o[2] + Math.cos(az) * r);
       C.controls.target.set(o[0], o[1], o[2]);
       C.controls.autoRotate = !still();
       C.controls.update();

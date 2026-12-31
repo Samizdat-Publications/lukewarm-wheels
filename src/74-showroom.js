@@ -65,7 +65,7 @@
       const T = window.THREE, X = window.THREEX;
       const sc = new T.Scene();
       sc.environment = HW.render.scene.environment;
-      sc.environmentIntensity = 0.45;
+      sc.environmentIntensity = 0.7;
       // key from above the viewer's shoulder (the camera stands at +x +z), so the shadow falls on the plinth in view
       const key = new T.DirectionalLight(0xfff1e0, 2.8); key.position.set(-8, 30, 10); key.castShadow = true;
       Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 5, far: 60 });
@@ -74,12 +74,20 @@
       const rim = new T.DirectionalLight(0xdfe8ff, 1.3); rim.position.set(-10, 9, -18);
       const fill = new T.HemisphereLight(0xc9d6ff, 0x3a2414, 0.45);
       sc.add(key, rim, fill);
-      // the plinth: warm card stock (light enough to show the car's shadow) with an orange ring
-      const plinth = new T.Group();
-      const top = new T.Mesh(new T.CylinderGeometry(9, 9.4, 1.2, 96), new T.MeshPhysicalMaterial({ color: 0x9a8a6a, roughness: 0.85 }));
-      top.scale.set(0.9, 1, 0.9); top.position.y = -0.6; top.receiveShadow = true;
-      const ring = new T.Mesh(new T.TorusGeometry(9.25, 0.18, 12, 128), new T.MeshStandardMaterial({ color: 0xff6a13, emissive: 0xff4a00, emissiveIntensity: 0.6, roughness: 0.4 }));
-      ring.scale.set(0.9, 0.9, 1); ring.rotation.x = Math.PI / 2; ring.position.y = -0.02;
+      // a product shot: an oak turntable with a brass rim, the photographed room out of focus behind
+      const room = HW.scans && HW.scans.room();
+      if (room) { sc.background = room; sc.backgroundBlurriness = 0.3; sc.backgroundIntensity = 0.62; }
+      const plinth = new T.Group(), R = 8.4, pts = [[0, 0], [R - 0.3, 0]];
+      for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; pts.push([R - 0.3 + Math.sin(t) * 0.3, -0.3 + Math.cos(t) * 0.3]); }
+      pts.push([R, -1.5], [R - 0.2, -1.7], [0, -1.7]);
+      const g = new T.LatheGeometry(pts.map((q) => new T.Vector2(q[0], q[1])).reverse(), 128), P = g.attributes.position, uv = g.attributes.uv;
+      const cm = HW.scans ? HW.scans.cm('oak') : [40, 40];      // the car stands here at twice its size, so the wood does too
+      for (let k = 0; k < P.count; k++) uv.setXY(k, P.getX(k) / cm[0] / 2 + 0.31, (P.getZ(k) + P.getY(k)) / cm[1] / 2 + 0.17);
+      const oak = new T.MeshPhysicalMaterial({ color: 0xc9a878, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.35, side: T.DoubleSide });
+      if (HW.scans) oak.map = HW.scans.tex('oak', { srgb: true });
+      const top = new T.Mesh(g, oak); top.receiveShadow = true;
+      const ring = new T.Mesh(new T.TorusGeometry(R + 0.02, 0.09, 12, 160), new T.MeshStandardMaterial({ color: 0xb98d4a, metalness: 1, roughness: 0.28 }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = -0.85;
       plinth.add(top, ring);
       sc.add(plinth);
       S.plinth = plinth;
@@ -94,8 +102,9 @@
       cv.addEventListener('wheel', (e) => { if (!S.active) return; S.dist = HW.math.clamp(S.dist * (1 + Math.sign(e.deltaY) * 0.08), 22, 80); e.preventDefault(); }, { passive: false });
     },
 
-    // the card behind the car: navy stock, a sunburst behind the car, halftone at the edges
+    // without the photographs, a card behind the car: navy stock, a sunburst behind the car, halftone at the edges
     card(w, hh, cx, cy) {
+      if (S.scene.background && S.scene.background.isDataTexture) return;      // the photographed room is there
       const key = [w, hh, cx].join();
       if (S.cardKey === key) return;
       S.cardKey = key;
@@ -142,17 +151,28 @@
       // the car stands on the plinth, scaled up so a 7 cm casting fills the frame
       S.model.scale.setScalar(2);
       S.model.position.set(0, 0, 0);
+      S.model.updateMatrixWorld(true);
+      S.model.position.y = -new window.THREE.Box3().setFromObject(S.model).min.y;      // tyres on the wood, whatever wheels it wears
       S.plinth.add(S.model);
-      // a soft contact shadow under the car, as a product shot has
+      // where light cannot get in: softly under the whole car, tight and dark under each tyre
+      const T = window.THREE, e = car.entry, bw = e.widthCm * 2 * 1.7, bl = e.lengthCm * 2 * 1.3, N = 256;
       if (!S.blob) {
-        const T = window.THREE, c = HW.tex.canvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 6, 64, 64, 64);
-        g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.55, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-        x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-        S.blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: HW.tex.three(c), transparent: true, depthWrite: false }));
-        S.blob.rotation.x = -Math.PI / 2; S.blob.position.y = 0.03; S.blob.renderOrder = 1;
+        S.blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: HW.tex.three(HW.tex.canvas(N, N)), transparent: true, depthWrite: false }));
+        S.blob.rotation.x = -Math.PI / 2; S.blob.position.y = 0.02; S.blob.renderOrder = 1;
         S.plinth.add(S.blob);
       }
-      S.blob.scale.set(car.entry.widthCm * 2 * 2.2, car.entry.lengthCm * 2 * 1.4, 1);
+      const x = S.blob.material.map.image.getContext('2d'), sx = N / bw, sy = N / bl;
+      x.clearRect(0, 0, N, N);
+      const spot = (cx, cz, rx, rz, a) => {
+        x.save(); x.translate(N / 2 + cx * sx, N / 2 + cz * sy); x.scale(rx * sx, rz * sy);
+        const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+        g.addColorStop(0, `rgba(12,6,2,${a})`); g.addColorStop(0.45, `rgba(12,6,2,${a * 0.72})`); g.addColorStop(1, 'rgba(12,6,2,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore();
+      };
+      spot(0, 0, bw * 0.48, bl * 0.48, 0.62);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) spot(a * e.trackCm, b * e.wheelbaseCm, 0.95, 1.15, 0.9);
+      S.blob.material.map.needsUpdate = true;
+      S.blob.scale.set(bw, bl, 1);
       S.spin = S.spin || 0.25;
       S.fill(car);
     },
@@ -212,6 +232,25 @@
       S.wheels.value = t.wheels || e.wheelCode; S.paint.value = t.paint || e.color;
     },
 
+    // drawn into a smoothed picture first: the game's own renderer has no anti-aliasing of its own
+    develop(gl, cam) {
+      const T = window.THREE, q = gl.getDrawingBufferSize(S.size || (S.size = new T.Vector2()));
+      if (!S.rt) {
+        S.rt = new T.WebGLRenderTarget(q.x, q.y, { type: T.HalfFloatType, samples: 4 });
+        S.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: S.rt.texture } },
+          vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+          fragmentShader: `uniform sampler2D t; varying vec2 v; void main() {
+            vec2 c = v - 0.5; gl_FragColor = vec4(texture2D(t, v).rgb * (1.0 - 0.75 * dot(c, c)), 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }` }));
+        S.quad.frustumCulled = false; S.flat = new T.Camera();
+      }
+      if (S.rt.width !== q.x || S.rt.height !== q.y) S.rt.setSize(q.x, q.y);
+      gl.setRenderTarget(S.rt); gl.clear(); gl.render(S.scene, cam);
+      gl.setRenderTarget(null); gl.render(S.quad, S.flat);
+    },
+
     // ---------------------------------------------------------------- per frame (sim paused)
     frame(dt) {
       const R = HW.render, cv = R.renderer.domElement;
@@ -227,7 +266,7 @@
       a.lookAt(0, 1.2, 0);
       a.setViewOffset(w, hh, -sx, sy, w, hh);
       S.card(w, hh, w / 2 + sx, hh / 2 - sy);
-      R.renderer.render(S.scene, a);
+      S.develop(R.renderer, a);
     },
   });
 })(window.HW);
