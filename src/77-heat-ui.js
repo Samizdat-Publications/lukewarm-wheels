@@ -148,8 +148,8 @@
       ${z}${ticks}
       <g class="needle"><path d="M48.3 50 L49.4 15 L50.6 15 L51.7 50 Z" fill="#c4160c"/><path d="M48.6 47 L51.4 47 L51 57 L49 57 Z" fill="#8c0f08"/></g>
       <circle cx="50" cy="47" r="5.4" fill="#2b1a16"/><circle cx="48.7" cy="45.5" r="1.8" fill="#8a6a5c"/>
-      <rect class="badge" x="35" y="55" width="30" height="16" rx="8" fill="#14203f" stroke="#f7edd8" stroke-width="1.2"/>
-      <text class="mult" x="50" y="67" text-anchor="middle" style="font:700 13.5px var(--label)" fill="#ffd873">x1</text>
+      <rect class="badge" x="30" y="52" width="40" height="20" rx="10" fill="#14203f" stroke="#f7edd8" stroke-width="1.2"/>
+      <text class="mult" x="50" y="67" text-anchor="middle" style="font:700 17px var(--label)" fill="#ffd873">x1</text>
     </svg>`;
   }
 
@@ -198,7 +198,8 @@
       // a burn: the card chars on the spot and says what went, once. A crash call is already up, or
       // for a big pot that went some other way (a hammer, a car on the floor) there is one now
       on('heatBust', (e) => {
-        U.clear(1.7); U.dress(0); U.kick('bust', 460); U.el.classList.add('burnt'); U.hold = 1.9; U.flash = 'BURNT';
+        U.clear(1.7); U.dress(0); U.kick('bust', 460);
+        if (HW.ui.callT > 0 && !HW.ui.calling()) HW.ui.callT = 0.01;      // no cheer hangs over a loss U.el.classList.add('burnt'); U.hold = 1.9; U.flash = 'BURNT';
         U.set('name', U.name, 'BURNT'); U.set('pot', U.potEl, '-' + fmt(e.lost)); U.set('safe', U.safe, 'IT WAS NOT BANKED');
         if (e.level > 1 && !HW.ui.calling()) { HW.ui.flash('UP IN SMOKE!', LOST[e.level]); U.say.classList.remove('show'); U.sayT = 0; }
         else U.tell('', LOST[e.level], 2.2, '', true);
@@ -394,7 +395,9 @@
         U.v.set(p.pos.x, p.pos.y, p.pos.z).project(cam);
         if (u >= 1 || U.v.z > 1) { p.t = -1; p.el.className = 'hpop'; continue; }
         // above the spot by the tail's length, so the car stays in view under it
-        const lap = p.lap, up = (lap ? 26 : p.big ? 60 : 47) * U.z, lift = still ? 0 : (lap ? 16 : 14) * (1 - (1 - u) * (1 - u));
+        // (it slaps on, then climbs well clear: most are earned on the crossing, the one spot to watch)
+        const lap = p.lap, g0 = Math.max(0, Math.min(1, (p.t - 0.2) / 0.32)), climb = lap ? 0 : Math.min(120, Ht * 0.12) * (still ? 1 : g0 * g0 * (3 - 2 * g0));
+        const up = (lap ? 26 : p.big ? 60 : 47) * U.z + climb, lift = still ? 0 : (lap ? 16 : 14) * (1 - (1 - u) * (1 - u));
         const sx = (U.v.x + 1) / 2 * W, sy = (1 - U.v.y) / 2 * Ht;
         // a new one takes the first free place beside its spot; with none free, or if the camera
         // slides two together later, the older one is peeled off early

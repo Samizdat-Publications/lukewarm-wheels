@@ -6,7 +6,7 @@
 // that. Each point corrects for where it stands (the ray is followed to the room's walls), so the
 // window's glow on the boards moves with the camera as a real one does.
 //
-//   HW.probe.use(shader)       in a material's onBeforeCompile: gloss comes from the probe
+//   HW.probe.use(shader, glossOnly)   in a material's onBeforeCompile: gloss comes from the probe
 //   HW.probe.take(room, at)    photograph the room from above `at`; until then the loft stands in
 //
 // Only gloss changes. The soft light in the shade still comes from the loft, which lit it so far.
@@ -29,7 +29,7 @@
 `;
 
   HW.probe = {
-    use(sh) {
+    use(sh, glossOnly) {
       const T = window.THREE;
       if (!U.hwProbeAt.value) { U.hwProbeAt.value = new T.Vector4(0, 0, 0, 0); U.hwProbeLo.value = new T.Vector3(); U.hwProbeHi.value = new T.Vector3(); }
       if (!U.hwProbe.value) U.hwProbe.value = HW.render.scene.environment;
@@ -45,8 +45,9 @@
         .replace('#include <envmap_physical_pars_fragment>', '#include <envmap_physical_pars_fragment>\n' + PARS)
         .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace(/getIBLRadiance\(/g, 'hwRoomGloss(')
           // the soft light in the shade is the window's: it has a bright side and a dark one, or a
-          // tower in the shade is one flat blue
-          .replace(/iblIrradiance \+= getIBLIrradiance\( geometryNormal \);/, 'iblIrradiance += getIBLIrradiance( geometryNormal ) * ( hwProbeAt.w > 0.0 ? mix( 0.42, 1.24, 0.5 + 0.5 * dot( ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz, vec3( -0.79, 0.27, 0.55 ) ) ) : 1.0 );'));
+          // tower in the shade is one flat blue (walls carry their own baked shade: gloss only)
+          .replace(glossOnly ? '' : 'iblIrradiance += getIBLIrradiance( geometryNormal );', glossOnly ? '' :
+            'iblIrradiance += getIBLIrradiance( geometryNormal ) * ( hwProbeAt.w > 0.0 ? mix( 0.42, 1.24, 0.5 + 0.5 * dot( ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz, vec3( -0.79, 0.27, 0.55 ) ) ) : 1.0 );'));
     },
 
     take(room, centre) {

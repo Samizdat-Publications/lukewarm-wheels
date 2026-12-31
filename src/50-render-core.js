@@ -168,7 +168,9 @@ void main(){
   // the disc turns and breathes per pixel; the noise is even over any 3x3 texels, which is just
   // what SOFT_FS averages. Glints are held to 4 so no single tap can print a dot
   float spin = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-  vec3 sum = min(c0.rgb, vec3(4.0)); float w = 1.0, near = 0.0, own = abs(c0.a);
+  // two piles: this pixel's own layer with what is behind it, and any veil hanging in front of both.
+  // In one pile a wide veil outweighs the layer it hangs over, and its edge shows as a line
+  vec3 sum = min(c0.rgb, vec3(4.0)), veil = vec3(0.0); float w = 1.0, wv = 1e-4, near = 0.0, own = abs(c0.a);
   for (int i = 0; i < TAPS; i++) {
     float r = sqrt((float(i) + spin) / float(TAPS)) * maxC, an = float(i) * 2.39996 + spin * 6.2832;
     vec4 t = texture2D(tPre, vUv + vec2(cos(an) / aspect, sin(an)) * r);
@@ -180,12 +182,15 @@ void main(){
     // how much of this pixel the veil covers: each tap spreads its light over its own disc
     // (and a veil a pixel or two wide is hardly one: it comes in with its own size, or the focus
     // would end in a line drawn across the carpet)
-    near += t.a < 0.0 && t.a < c0.a - 0.001 ? k * (maxC * maxC) / (t.a * t.a) * smoothstep(1.0, 6.0, -t.a * high) : 0.0;
+    float front = t.a < 0.0 ? smoothstep(0.0006, 0.0018, c0.a - t.a) : 0.0;
+    near += front * k * (maxC * maxC) / max(t.a * t.a, 1e-7) * smoothstep(1.0, 6.0, -t.a * high);
     float l = max(t.r, max(t.g, t.b));
     k *= 1.0 + 1.5 * smoothstep(1.0, 4.0, l);
-    sum += t.rgb * k; w += k;
+    sum += t.rgb * k * (1.0 - front); w += k * (1.0 - front);
+    veil += t.rgb * k * front; wv += k * front;
   }
-  gl_FragColor = vec4(sum / w, clamp(near / float(TAPS), 0.0, 1.0));
+  near = clamp(near / float(TAPS), 0.0, 1.0);
+  gl_FragColor = vec4(mix(sum / w, veil / wv, wv > 0.01 ? near : 0.0), near);
 }`;
   // half size, so nine taps here cost less than four at full size did
   const SOFT_FS = `
@@ -199,7 +204,7 @@ void main(){
 uniform sampler2D tPre, tBlur; uniform float high; varying vec2 vUv;
 void main(){
   vec4 a = texture2D(tPre, vUv), b = texture2D(tBlur, vUv);
-  float k = max(smoothstep(0.7, 3.6, abs(a.a) * high), b.a);
+  float k = max(smoothstep(0.7, 3.6, abs(a.a) * high), smoothstep(0.0, 0.3, b.a));      // the veil is laid in already
   gl_FragColor = vec4(mix(a.rgb, b.rgb, k), 1.0);
 }`;
 

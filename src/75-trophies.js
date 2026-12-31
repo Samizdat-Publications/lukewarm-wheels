@@ -147,7 +147,7 @@
       // heat: a hard crash ends a run of near misses even when the pot was too small to report
       on('heatBank', (e) => { Y.earn('bank1'); if (e.level >= 3) Y.earn('bankHot'); if (e.level >= 5) Y.earn('bankBoil'); });
       on('nearMiss', (e) => { if (e.gap < 1) Y.earn('paint'); if (++Y.nearRun >= 5) Y.earn('five'); });
-      on('heatBust', (e) => { Y.nearRun = 0; if (e.lost > 5000) Y.earn('burnt'); });
+      on('heatBust', (e) => { Y.nearRun = 0; Y.wait(); if (e.lost > 5000) Y.earn('burnt'); });
       on('crash', (e) => {
         const H = HW.heat, lim = H && (Array.isArray(H.T.hardHit) ? H.T.hardHit[H.level] : H.T.hardHit);
         if (!(e.speed <= lim)) Y.nearRun = 0;
@@ -194,18 +194,25 @@
       HW.bus.emit('trophy', { id, name: t[1] });
       if (Y.isOpen) Y.render();
     },
+    // a prize that has only just gone up when the pot burns comes down and is given again later
+    wait() {
+      if (!Y.cur || !Y.toastEl.classList.contains('show') || performance.now() - Y.curAt > 2000) return;
+      clearTimeout(Y.timer); Y.toastEl.classList.remove('show');
+      Y.queue = [Y.cur].concat(Y.queue || []); Y.cur = null;
+      Y.timer = setTimeout(() => Y.next(), 400);
+    },
     // one toast at a time; several earned together wait their turn
     next() {
       // good news waits until the burnt card has been read
       const H = HW.heatUI;
-      if (H && H.hold > 0 && H.el.classList.contains('burnt') && Y.queue && Y.queue.length) { Y.showing = true; setTimeout(() => Y.next(), 400); return; }
+      if (H && H.hold > 0 && H.el.classList.contains('burnt') && Y.queue && Y.queue.length) { Y.showing = true; Y.timer = setTimeout(() => Y.next(), 400); return; }
       const t = Y.queue && Y.queue.shift();
       if (!t || !Y.toastEl) { Y.showing = false; return; }
       Y.showing = true;
       Y.toastEl.innerHTML = '';
       Y.toastEl.append(h('span', { class: 'cup', html: CUP }), h('div', {}, h('div', { class: 'lbl', text: 'Trophy · ' + Y.count().got + ' / ' + LIST.length }), h('b', { text: t[1] }), h('div', { class: 'how', text: t[2] })));
-      Y.toastEl.classList.add('show');
-      setTimeout(() => { Y.toastEl.classList.remove('show'); setTimeout(() => Y.next(), 350); }, 3200);
+      Y.toastEl.classList.add('show'); Y.cur = t; Y.curAt = performance.now();
+      Y.timer = setTimeout(() => { Y.toastEl.classList.remove('show'); Y.timer = setTimeout(() => Y.next(), 350); }, 3200);
     },
     toggle(force) {
       if (!Y.panel) return;

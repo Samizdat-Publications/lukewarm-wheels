@@ -209,7 +209,11 @@
           float camD = distance(cameraPosition, vRoomPos);
           float nearK = 1.0 - smoothstep(40.0, 80.0, camD);
           ${layer ? 'if (nearK <= 0.0) discard;' : ''}
-          float cut = texture2D(uCut, vMapUv).r;
+          // a stripe is dyed tuft by tuft: its edge wanders with them, a millimetre or two either way
+          vec2 mdx = dFdx(vMapUv), mdy = dFdy(vMapUv), wob = vec2(rNoise(vRoomPos.xz * 1.25), rNoise(vRoomPos.zx * 1.25 + 17.0)) - 0.5;
+          wob = wob * 0.20 + (vec2(rNoise(vRoomPos.xz * 3.7 + 5.0), rNoise(vRoomPos.zx * 3.7 + 31.0)) - 0.5) * 0.30;
+          vec2 mapAt = vMapUv + wob / vec2(${RW.toFixed(1)}, ${RH.toFixed(1)});
+          float cut = textureGrad(uCut, mapAt, mdx, mdy).r;
           vec2 pp = vRoomPos.xz / ${SCAN.toFixed(1)}, pdx = dFdx(pp), pdy = dFdy(pp);
           float pick = rNoise(vRoomPos.xz * 0.055) * 7.0;
           wool = pileAt(pp, pdx, pdy, pick);
@@ -217,7 +221,7 @@
           ${layer ? `// a tuft's edge is a brush of fibres: fray it, or the layers show as contour lines
           float fray = rHash(floor(vRoomPos.xz * 95.0) + uH * 7.0) + rHash(gl_FragCoord.xy + uH * 31.0) - 1.0;
           if (tall * nearK < uH + fray * 0.085) discard;` : ''}
-          #include <map_fragment>
+          diffuseColor *= textureGrad(map, mapAt, mdx, mdy);
           // the yarn's own light and shade, darker at the roots, with slow drifts of dye
           float shade = wool.r * 2.55;
           shade = mix(shade, 1.0, 0.18) * mix(0.62, 1.16, smoothstep(0.05, 0.75, tall));
@@ -306,7 +310,7 @@
       o.rotation.set(0, (right ? 0 : Math.PI) + (rng() - 0.5) * 0.34, 0);
       o.scale.set(0.86 + rng() * 0.26, 1, 0.85 + rng() * 0.4);
       o.updateMatrix(); im.setMatrixAt(i, o.matrix);
-      im.setColorAt(i, tint.setScalar(0.86 + rng() * 0.16));
+      im.setColorAt(i, tint.setRGB(1, 0.97 + rng() * 0.05, 0.92 + rng() * 0.1).multiplyScalar(0.66 + rng() * 0.36));
     }
     im.receiveShadow = true;
     group.add(im);
@@ -354,11 +358,11 @@
           float fwd = 0.35 + 0.65 * pow(clamp(dot(normalize(p - cameraPosition), normalize(vec3(-95.0, 150.0, 70.0))) * 0.5 + 0.5, 0.0, 1.0), 2.0);
           float tw = 0.55 + 0.45 * sin(uT * (0.8 + aRnd.z * 1.7) + aRnd.x * 50.0);
           float sz = size * uPx / dist;
-          vA = beam * fwd * tw * 2.4 / (1.0 + 9.0 * coc * coc) * smoothstep(3.0, 9.0, dist) * min(1.0, sz / 1.5);
-          gl_PointSize = clamp(sz, 1.5, 34.0);
+          vA = beam * fwd * tw * 2.4 / (1.0 + 9.0 * coc * coc) * smoothstep(3.0, 9.0, dist) * min(1.0, sz * sz / 7.0);      // a far mote fades: it never becomes one lit pixel
+          gl_PointSize = clamp(sz, 3.4, 34.0);
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vA * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.004) discard; gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a, a); }`,
+      fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vA * (1.0 - smoothstep(0.1, 1.0, r)); if (a < 0.004) discard; gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a, a); }`,
     });
     const pts = new T.Points(g, m);
     pts.frustumCulled = false; pts.renderOrder = 5;

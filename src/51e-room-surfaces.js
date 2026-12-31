@@ -108,7 +108,9 @@
           #endif
           ${p.inRoom ? `vec3 lv = uLamp.xyz - vP; float l2 = dot(lv, lv); lv /= sqrt(l2);
           reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * vec3(1.0, 0.60, 0.27) * uLamp.w * openK * mix(0.4, 1.0, bake) * max(0.0, dot(lv, vN0) * 0.8 + 0.2) * (0.3 + 0.7 * smoothstep(0.35, 0.9, abs(lv.y))) * 900.0 / (l2 + 500.0);` : ''}`);
-      if (p.probe) HW.probe.use(s);      // gloss from the room that is there, not from the bright loft
+      // gloss from the room that is there: the loft is endlessly far off, so the edge of its window ran
+      // straight down a cupboard door and on over the tiles behind. Posters keep it: glass wants a window
+      if (p.probe || (p.inRoom && p.probe !== false)) HW.probe.use(s, !p.probe);
     };
     return m;
   }
@@ -287,7 +289,7 @@
     }),
     // posters under glass (v above the strip) and the lithographed fronts and globe below it
     print: () => dress(phys({ roughness: 0.75, clearcoat: 1, clearcoatRoughness: 0.05 }), 'print', {
-      inRoom: true, uniforms: { uArt: { value: once('posters', () => HW.prints.posters()) } }, pars: 'uniform sampler2D uArt;',
+      inRoom: true, probe: false, uniforms: { uArt: { value: once('posters', () => HW.prints.posters()) } }, pars: 'uniform sampler2D uArt;',
       color: `diffuseColor.rgb *= texture2D(uArt, vSt).rgb; vec4 w3 = texture2D(uWear, vec2(vP.x + vP.z, vP.y) / 41.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.02, 0.96, 0.82) + 0.01, sN(vP.xy * 0.05 + vP.z)); diffuseColor.rgb *= mix(vec3(0.5), vec3(1.0), smoothstep(0.1, 0.9, bake));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.31, 0.27), 0.045 + 0.03 * w3.b + 0.025 * w3.a);`,
