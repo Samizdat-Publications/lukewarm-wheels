@@ -37,7 +37,8 @@
     return c;
   }
 
-  const SINK = { box: 0.1, track: 0.06, drawing: 0, leaflet: 0, cells: 0.14, blocks: 0.12, juice: 0.13, dino: 0.15, duck: 0.16, robot: 0.13 };   // how far each settles into the pile
+  const SINK = { box: 0.1, track: 0.02, drawing: 0, leaflet: 0, cells: 0.14, blocks: 0.12, juice: 0.13, dino: 0.15, duck: 0.16, robot: 0.13 };   // how far each settles into the pile
+  const FLAT = { track: 17, drawing: 17, leaflet: 12 };                 // low and wide: half in the wool and half off it would show
   const SH = 0.09;                                                   // the contact shade's height: just clear of the rug's pile tips (0.05)
   let fresh = false;
 
@@ -80,7 +81,7 @@
           if (c[4] < 62 + r) continue;                                                             // in the lens
           const s = Math.sqrt((c[3] - ta) * (c[3] - ta) + (c[4] - tb) * (c[4] - tb)); if (s >= bs) continue;
           const ex = Math.abs(c[0]) - RUG[0], ez = Math.abs(c[1] - RUG[2]) - RUG[1], e = Math.max(ex, ez);
-          if (Math.abs(e) < r && what !== 'box' && Math.abs(e) < 9) continue;                         // no straddling the rug edge
+          if (what !== 'box' && Math.abs(e) < Math.min(r, FLAT[what] || 9)) continue;                 // no straddling the rug edge
           if (placed.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < p[2] + r + 2)) continue;
           best = c; bs = s; best.on = e < 0; best.e = e;
         }

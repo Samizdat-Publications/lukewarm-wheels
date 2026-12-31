@@ -78,24 +78,25 @@
       K.add(K.sheet(4, 6, [4.8, 9], (u, v) => [-3 + (u - 0.5) * 4.8, h - 1.5 - v * 7 + 0, -d / 2 - 0.45]), 0, 0, 0, 0xb39058, { bin: 'plastic' });
       for (const [a, l] of [[-10, 0.05], [7, -0.09]]) for (const [bw, bh, o] of [[4, 0.3, 0], [0.36, 1.05, 2], [0.36, 1.05, -2]]) K.box(bw, 27, bh, a + o, h - 7, -0.4 + (o ? 0.3 : 0), 0xd94a0a, { bin: 'plastic', r: 0.1, rz: l, rx: -0.03, ao: (x, y) => 0.25 + 0.75 * K.step(h - 6, h + 1, y) });
     },
-    // three lengths of spare track, flung down, with two blue connectors
+    // three lengths of spare track, flung down, with two blue connectors; the floors must face up,
+    // or you look through them at undersides that lie below the wool and the contact shade
     track(K) {
-      const T = window.THREE, strip = (x, y, z, ry, L, bend) => { const pr = [[-2.1, 0.95], [-1.82, 0.95], [-1.8, 0.28], [1.8, 0.28], [1.82, 0.95], [2.1, 0.95], [2.1, 0], [-2.1, 0], [-2.1, 0.95]]; for (let i = 0; i < 8; i++) K.add(K.sheet(1, 14, [4, L], (u, v) => { const a = pr[i], b = pr[i + 1], px = a[0] + (b[0] - a[0]) * (1 - u), py = a[1] + (b[1] - a[1]) * (1 - u), s = (v - 0.5) * L; return [px, py + bend * (4 * (v - 0.5) * (v - 0.5)) * 1.2, -s]; }), x, y, z, 0xd94a0a, { bin: 'plastic', ry }); for (const e of [-1, 1]) K.box(4.2, 0.3, 0.05, x + Math.sin(ry) * e * L / 2, y + 0.14 + bend * 1.2, z + Math.cos(ry) * e * L / 2, 0xd94a0a, { bin: 'plastic', r: 0, ry }); };
+      const T = window.THREE, strip = (x, y, z, ry, L, bend) => { const pr = [[-2.1, 0.95], [-1.82, 0.95], [-1.8, 0.28], [1.8, 0.28], [1.82, 0.95], [2.1, 0.95], [2.1, 0], [-2.1, 0], [-2.1, 0.95]]; for (let i = 0; i < 8; i++) K.add(K.sheet(1, 14, [4, L], (u, v) => { const a = pr[i], b = pr[i + 1], px = a[0] + (b[0] - a[0]) * u, py = a[1] + (b[1] - a[1]) * u, s = (v - 0.5) * L; return [px, py + bend * (4 * (v - 0.5) * (v - 0.5)) * 1.2, -s]; }), x, y, z, 0xd94a0a, { bin: 'plastic', ry }); for (const e of [-1, 1]) K.box(4.2, 0.3, 0.05, x + Math.sin(ry) * e * L / 2, y + 0.14 + bend * 1.2, z + Math.cos(ry) * e * L / 2, 0xd94a0a, { bin: 'plastic', r: 0, ry }); for (const e of [-1, 1]) for (const l of [-1, 1]) K.box(0.28, 0.95, 0.05, x + Math.sin(ry) * e * L / 2 + Math.cos(ry) * l * 1.96, y + 0.475 + bend * 1.2, z + Math.cos(ry) * e * L / 2 - Math.sin(ry) * l * 1.96, 0xd94a0a, { bin: 'plastic', r: 0, ry }); };
       strip(-3.4, 0, 0, 0.12, 30, 0.12); strip(3.5, 0, 1.5, -0.1, 30, 0.3); strip(0.5, 1.25, 0, 0.75, 22, 0.2);
-      for (const [x, z, ry] of [[9.4, 9, 0.6], [-10, -8, -0.9]]) K.box(2.4, 0.34, 5, x, 0.17, z, 0x2a3d63, { bin: 'plastic', ry, r: 0.12 }).box(0.5, 0.18, 1, x, 0.42, z, 0x2a3d63, { bin: 'plastic', ry, r: 0.05 });
+      for (const [x, z, ry] of [[9.4, 9, 0.6], [-10, -8, -0.9]]) K.box(2.4, 0.34, 5, x, 0.17, z, 0x173a94, { bin: 'plastic', ry, r: 0.12 }).box(0.5, 0.18, 1, x, 0.42, z, 0x173a94, { bin: 'plastic', ry, r: 0.05 });
     },
     crayon(K, x, y, z, ry, col, L, roll = 0, tip = 1) {
       const T = window.THREE, r = 0.43, C = new T.Color(col), pale = C.clone().lerp(new T.Color(0xefe6d2), 0.16), rect = uv(TOY().sleeve), at = (s) => [x + Math.sin(ry) * s, y, z + Math.cos(ry) * s], o = { rx: Math.PI / 2, ry: 0, order: 'YXZ', bin: 'wax', n: 18 };
       const put = (g, s, c, b) => { const q = at(s); K.add(g, q[0], q[1], q[2], c, { bin: b, rx: Math.PI / 2, ry, order: 'YXZ' }); };
       const wax = K.scale(new T.LatheGeometry([[0, -L / 2], [r * 0.9, -L / 2 + 0.02], [r * 0.97, -L / 2 + 0.1], [r * 0.97, L / 2 - 1.0], [r * 0.8, L / 2 - 0.92], [r * (0.34 + 0.2 * (1 - tip)), L / 2 - 0.18 * tip], [r * 0.24, L / 2 - 0.06 * tip], [0, L / 2]].map((p) => new T.Vector2(p[0], p[1])), 18), 2.7, L); put(wax, 0, col, 'wax');
-      const sl = L - 2.3, g = new T.CylinderGeometry(r * 1.035, r * 1.035, sl, 18, 1, true), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, K.mix(rect[0], rect[2], u.getY(i)), K.mix(rect[1], rect[3], ((u.getX(i) + roll) % 1.0001))); put(g, -0.45, pale, 'print');
+      const sl = L - 2.3, g = new T.CylinderGeometry(r * 1.035, r * 1.035, sl, 18, 1, true), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, K.mix(rect[0], rect[2], u.getY(i)), K.mix(rect[1], rect[3], ((1 - u.getX(i) + roll) % 1.0001))); put(g, -0.45, pale, 'print');
     },
     drawing(K) {
       K.add((K.sheet(22, 18, [1, 1], (u, v) => { const x = (u - 0.5) * 28, z = (0.5 - v) * 22, c = Math.max(0, u - 0.80) / 0.2, e = Math.max(0, v - 0.78) / 0.22, f = Math.abs(u - 0.5); return [x - c * c * e * 0.8, 0.16 + 0.22 * Math.max(0, K.noise(u * 3, v * 2.4, 4) + 0.25) + 2.3 * c * c * e * e + 0.8 * Math.pow(Math.max(0, 0.16 - u) / 0.16, 2) * (1 - v) + 0.10 * Math.exp(-f * 40), z + c * e * e * 0.6]; })), 0, 0, 0, 0xffffff, { bin: 'print' }).lastUv(uv(TOY().drawing));
       [[9.4, -13.2, 0.4, 0xb2301f, 8.4], [-6, 13, 1.9, 0x2c5790, 8.4], [2.6, 14.6, 1.3, 0x3f7a35, 5.2], [17.4, 2, 0.1, 0xe0a82a, 8.4], [4, -2, 0.9, 0xd9541c, 7.2]].forEach((c, i) => Y.crayon(K, c[0], i === 4 ? 0.72 : 0.47, c[1], c[2], c[3], c[4], i * 0.37, i % 2 ? 0.4 : 1));
     },
     leaflet(K) {                                                     // folded in four once, and never flat again
-      K.add(K.sheet(16, 20, [1, 1], (u, v) => { const x = (u - 0.5) * 14, z = (0.5 - v) * 18, a = Math.abs(u - 0.5) * 2, b = Math.abs(v - 0.5) * 2; return [x, 0.15 + 1.5 * a * a * (0.35 + 0.65 * v) + 0.55 * b * b * (u > 0.5 ? 1 : 0.4) + 0.12 * K.noise(u * 4, v * 5, 2), z]; }), 0, 0, 0, 0xffffff, { bin: 'print' }); K.lastUv(uv(TOY().leaflet));
+      K.add(K.sheet(16, 20, [1, 1], (u, v) => { const x = (u - 0.5) * 14, z = (0.5 - v) * 18, a = Math.abs(u - 0.5) * 2, b = Math.abs(v - 0.5) * 2; return [x, 0.22 + 1.5 * a * a * (0.35 + 0.65 * v) + 0.55 * b * b * (u > 0.5 ? 1 : 0.4) + 0.12 * K.noise(u * 4, v * 5, 2), z]; }), 0, 0, 0, 0xffffff, { bin: 'print' }); K.lastUv(uv(TOY().leaflet));
     },
     cells(K) {
       const T = window.THREE, cell = (x, y, z, ry, lie) => {
