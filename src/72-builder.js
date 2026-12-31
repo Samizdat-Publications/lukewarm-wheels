@@ -47,11 +47,30 @@
     #ui #builder .palette { display: flex; flex-wrap: wrap; gap: 5px; } #builder .grp, #builder .grp .keys { display: contents; } #builder .grp > .lbl { display: none; } #ui #builder .pc { padding: 7px 8px; }
   }`;
 
+  // Every run needs something to lie on. A run of nothing (or of a finish gate, which is only a
+  // mark) has no length, and a CLOSED one of no length never finishes building: it hangs the page.
+  const bare = (m) => {
+    const T = C.tree(m);
+    return m.runs.findIndex((r, i) => (i ? !T.parent[i] : m.start === 'P') && !r.some((k) => k !== 'F' && k !== 'M'));
+  };
+
+  const maps = (g) => { const s = new Set(); g.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.map) s.add(m.map); }); return s; };
+
   const B = (HW.builderUI = {
+    // the set in a share code, or null if there is nothing there to build
+    safeSet(code) { const m = C.decode(code); return m && bare(m) < 0 ? C.toSet(m) : null; },
+
     open() {
       if (B.panel) return;
       const sim = HW.sim;
-      HW.main.paused = true;
+      if (HW.replay.active) HW.replay.stop();
+      if (HW.photo && HW.photo.on) HW.photo.toggle(false);
+      if (HW.run) HW.run.stop();
+      HW.main.hold('builder', true);
+      // the preview is looked at from a free camera: a chase or a director would take it back
+      HW.cam.setMode('orbit'); HW.cam.blend = HW.cam.crash = HW.cam.jump = null; HW.cam.controls.autoRotate = false;
+      HW.cam.update(0, sim);                      // takes the lens back to normal too
+      if (HW.render.camera.view) HW.render.camera.clearViewOffset();
       // hide the live set: the preview replaces it until you Play or leave
       for (const g of [HW.renderTrack.group, HW.renderHub.group, HW.renderProps.group, HW.renderRace.group]) if (g) g.visible = false;
       for (const it of HW.renderCars.items) { it.model.visible = false; if (it.ring) it.ring.visible = false; }
@@ -64,7 +83,10 @@
       B.refresh();
     },
     close() { location.reload(); },
-    play() { location.hash = 't.' + C.encode(B.model); location.reload(); },
+    play() {
+      if (!B.ok) return B.flash('Nothing to play yet: these pieces do not make a track.');
+      location.hash = 't.' + C.encode(B.model); location.reload();
+    },
 
     build() {
       const root = document.getElementById('ui'), st = document.createElement('style');
@@ -103,7 +125,9 @@
     },
 
     onKey(e) {
-      if (!B.panel || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (!B.panel || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      // Enter on a button reached with the keyboard belongs to that button
+      if (e.key === 'Enter' && document.activeElement.matches('button:focus-visible')) return;
       if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); B.remove(); }
       else if (e.key === 'Enter') B.play();
       else if (C.PIECES[e.key]) B.add(e.key);
@@ -166,9 +190,13 @@
 
     preview() {
       const T = window.THREE, scene = HW.render.scene;
-      if (B.group) { scene.remove(B.group); B.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-      const lines = [];
+      const was = B.group ? maps(B.group) : new Set();
+      if (B.group) { scene.remove(B.group); B.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); B.group = null; }
+      clearTimeout(B.testT);
+      B.ok = false;
+      const lines = [], empty = bare(B.model);
       let set, L;
+      if (empty >= 0) { B.status.replaceChildren(h('p', { text: `Run ${empty + 1} has no track in it yet. Add a piece.` })); return; }
       try {
         set = C.toSet(B.model);
         HW.sets.__preview = Object.assign({}, set, { id: '__preview' });
@@ -177,6 +205,7 @@
         B.status.replaceChildren(h('p', { class: 'warn', text: 'These pieces do not fit together: ' + (e.message || e) }));
         return;
       }
+      B.ok = true;
       const g = new T.Group();
       g.add(HW.renderTrack.buildGroup(L));
       const props = new T.Group();
@@ -197,6 +226,9 @@
       for (const w of L.warnings) lines.push({ warn: true, text: 'Run ' + (1 + +w.track.slice(1)) + ': ' + w.text + '.' });
       scene.add(g);
       B.group = g;
+      // the start plate is painted anew for every edit: let the old one go
+      const now = maps(g);
+      for (const t of was) if (!now.has(t)) t.dispose();
       // frame the preview: keep the whole track in view as it grows, from wherever the camera
       // has been turned to, and (on a wide screen) clear of the builder panel on the left
       const b = L.bounds, c = b.centre, r = Math.max(30, b.radius), cam = HW.render.camera, ctl = HW.cam.controls;
@@ -220,7 +252,6 @@
       cam.position.copy(tgt).addScaledVector(dir, far);
       ctl.update();
       // test drive, after the edits settle
-      clearTimeout(B.testT);
       B.showStatus(lines, { pending: true });
       B.testT = setTimeout(() => {
         const res = C.testRun(set, window.RAPIER || null, 0);

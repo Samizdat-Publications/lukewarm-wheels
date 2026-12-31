@@ -1,270 +1,117 @@
-// 52-render-track.js - the orange track, drawn as injection-moulded translucent plastic (thin
-// walls glow when the sun is behind them, polished wheel lanes, ribs, an embossed logo and arrow
-// on every piece). The channel profile is swept
-// along every channel of every track (a prop such as the V2791 hub draws its own lanes),
-// piece joints with their connector clips, end buffers, and the TRACK SUPPORT towers /
-// sweep blocks from layout.supports (one lattice tower mould in deep blue, which flatters orange).
+// 52-render-track.js - the shape of the orange track: one moulded channel swept along every piece of
+// every track (a prop such as the V2791 hub draws its own lanes), its rolled piece ends, connector
+// clips, end buffers, and the TRACK SUPPORT towers / sweep blocks from layout.supports (one lattice
+// tower mould in deep blue, which flatters orange). What the plastic looks like is in
+// 52b-track-plastic.js (orange, lets light through) and 52c-solid-plastic.js (everything else).
 (function (HW) {
-  const TRACK_ORANGE = 0xec5c0a, FRAME_BLUE = 0x142f86;
-  const PIECE = 30.5;              // cm of track one repeat of the moulding texture covers
-  // rows of the moulding texture: the floor takes most of it, every other face shares the plain strip
-  const FLOOR_V = 0.86, WALL_V0 = 0.9, WALL_V1 = 0.98;
-  // how much light each part of the profile lets through (floor, wall, lip, outer, under, ...)
-  const THIN = [0.45, 1, 1, 1, 0.4, 1, 1, 1], LIP = [1, 1, 1.12, 1, 0.9, 1, 1.12, 1];
+  const TRACK_ORANGE = 0xe25a12, FRAME_BLUE = 0x173a94;
+  const END = 0.065, SINK = 0.034;               // cm: how far the end of a moulded piece rolls over into the joint
 
-  // Cross-section in the frame's (R, U) plane: running surface at U = 0. Each part is a
-  // strip with its own normals (hard edges between parts, like moulded plastic).
+  // Cross-section in the frame's (R, U) plane: running surface at U = 0. One closed, smooth line
+  // from the middle of the underside round to where it began: rounded lips, a small radius where
+  // floor meets wall, and two rails underneath that a connector slides between.
+  // A point is [r, u, nr, nu]; the order makes forward x along point outward (front faces).
   function profile(d) {
-    const a = d.W / 2, t = d.wallT, h = d.wallH, f = d.floorT, r = 0.06;
-    const P = [];
-    // part: list of [r, u, nr, nu, v]
-    const part = (pts) => P.push(pts);
-    const floorPts = [];
-    for (let k = 0; k <= 6; k++) { const x = -a + (2 * a * k) / 6; floorPts.push([x, 0, 0, 1]); }
-    part(floorPts);                                                     // running surface
-    part([[a, 0, -1, 0], [a, h - r, -1, 0]]);                           // right wall, inner face
-    part([[a, h - r, -1, 0], [a + r * 0.3, h - r * 0.3, -0.7, 0.7], [a + t / 2, h, 0, 1], [a + t - r * 0.3, h - r * 0.3, 0.7, 0.7], [a + t, h - r, 1, 0]]); // rounded lip
-    part([[a + t, h - r, 1, 0], [a + t, -f, 1, 0]]);                   // right wall, outer face
-    part([[a + t, -f, 0, -1], [-a - t, -f, 0, -1]]);                    // underside
-    part([[-a - t, -f, -1, 0], [-a - t, h - r, -1, 0]]);               // left wall, outer face
-    part([[-a - t, h - r, -1, 0], [-a - t + r * 0.3, h - r * 0.3, -0.7, 0.7], [-a - t / 2, h, 0, 1], [-a - r * 0.3, h - r * 0.3, 0.7, 0.7], [-a, h - r, 1, 0]]);
-    part([[-a, h - r, 1, 0], [-a, 0, 1, 0]]);                           // left wall, inner face
-    // v coordinate: cumulative length around the profile
+    const a = d.W / 2, t = d.wallT, h = d.wallH, f = d.floorT, b = t / 2, q = 0.09, e = 0.04, K = Math.SQRT1_2;
+    const side = [];
+    side.push([a + t - e, -f, 0, -1], [a + t - e + e * K, -f + e - e * K, K, -K], [a + t, -f + e, 1, 0]);
+    for (let k = 0; k <= 6; k++) { const g = (k / 6) * Math.PI; side.push([a + b + b * Math.cos(g), h - b + b * Math.sin(g), Math.cos(g), Math.sin(g)]); }
+    for (let k = 0; k <= 3; k++) { const g = (k / 3) * Math.PI / 2; side.push([a - q + q * Math.cos(g), q - q * Math.sin(g), -Math.cos(g), Math.sin(g)]); }
+    const skin = [[0, -f, 0, -1], ...side, [a * 0.5, 0, 0, 1], [0, 0, 0, 1], [-a * 0.5, 0, 0, 1]];
+    for (let k = side.length - 1; k >= 0; k--) { const p = side[k]; skin.push([-p[0], p[1], -p[2], p[3]]); }
+    skin.push([0, -f, 0, -1]);
+    const P = [skin];
+    for (const c of [-0.78, 0.78]) {
+      const w = 0.06, y = -f - 0.12;
+      P.push([[c - w, -f, -1, 0], [c - w, y, -1, 0]], [[c - w, y, 0, -1], [c + w, y, 0, -1]], [[c + w, y, 1, 0], [c + w, -f, 1, 0]]);
+    }
     let acc = 0, prev = null;
-    for (const pts of P) for (const q of pts) { if (prev) acc += Math.hypot(q[0] - prev[0], q[1] - prev[1]); q.push(acc); prev = q; }
+    for (const pts of P) for (const p of pts) { if (prev) acc += Math.hypot(p[0] - prev[0], p[1] - prev[1]); p.push(acc); prev = p; }
     return P;
   }
 
-  // Sweep the profile over [s0, s1] with extra rings hugging each joint so seams are crisp.
-  function sweep(path, s0, s1, prof, joints, step, profAt) {
-    const T = window.THREE;
-    const ss = [];
-    const n = Math.max(2, Math.ceil((s1 - s0) / step));
-    for (let k = 0; k <= n; k++) ss.push(s0 + (s1 - s0) * k / n);
-    for (const j of joints) if (j > s0 + 0.2 && j < s1 - 0.2) ss.push(j - 0.07, j, j + 0.07);
-    ss.sort((a, b) => a - b);
-    const nearJoint = (s) => joints.some((j) => Math.abs(s - j) < 0.035);
-    const pos = [], nor = [], uv = [], col = [], thin = [], idx = [];
-    // distance from the joint behind each ring, so the logo sits at the same place on every piece
-    const along = ss.map((s) => { let j0 = s0; for (const j of joints) if (j <= s + 1e-6 && j > j0) j0 = j; return s - j0; });
-    const f = {};
-    let base = 0;
-    // a funnel changes width along its length: one profile per ring
-    const rings = profAt ? ss.map((s) => profAt(s)) : null;
-    for (let pi = 0; pi < prof.length; pi++) {
-      const m = prof[pi].length;
-      for (let i = 0; i < ss.length; i++) {
-        path.frame(ss[i], f);
-        // a seam is a dark line on the walls and floor, and a stress-whitened nick on the lips
-        const shade = (nearJoint(ss[i]) ? (pi === 2 || pi === 6 ? 1.3 : 0.38) : 1) * LIP[pi], pts = rings ? rings[i][pi] : prof[pi];
-        const half = Math.abs(pts[0][0]) || 1;
-        for (const [r, u, nr, nu, v] of pts) {
-          pos.push(f.px + f.rx * r + f.ux * u, f.py + f.ry * r + f.uy * u, f.pz + f.rz * r + f.uz * u);
-          const nx = f.rx * nr + f.ux * nu, ny = f.ry * nr + f.uy * nu, nz = f.rz * nr + f.uz * nu, l = Math.hypot(nx, ny, nz) || 1;
-          nor.push(nx / l, ny / l, nz / l);
-          uv.push(along[i] / PIECE, pi === 0 ? (r / half * 0.5 + 0.5) * FLOOR_V : WALL_V0 + (WALL_V1 - WALL_V0) * ((v * 0.6) % 1));
-          thin.push(THIN[pi]);
-          col.push(shade, shade, shade);
-        }
-        if (i > 0) {
-          const a0 = base + (i - 1) * m, b0 = base + i * m;
-          for (let k = 0; k < m - 1; k++) {
-            idx.push(a0 + k, b0 + k, a0 + k + 1, a0 + k + 1, b0 + k, b0 + k + 1);
-          }
-        }
-      }
-      base += ss.length * m;
+  // Where to put rings along one piece: both rolled ends, and in between as often as the track turns
+  function ringsOf(path, s0, s1) {
+    const L = s1 - s0, f = {}, out = [0, END, END * 2];
+    path.frame(s0 + END * 2, f);
+    let last = END * 2, tx = f.tx, ty = f.ty, tz = f.tz, rx = f.rx, ry = f.ry, rz = f.rz;
+    for (let d = last + 0.15; d < L - END * 2 - 0.1; d += 0.15) {
+      path.frame(s0 + d, f);
+      const bend = Math.hypot(f.tx - tx, f.ty - ty, f.tz - tz) + Math.hypot(f.rx - rx, f.ry - ry, f.rz - rz);
+      if (bend > 0.05 || d - last > 1.7) { out.push(d); last = d; tx = f.tx; ty = f.ty; tz = f.tz; rx = f.rx; ry = f.ry; rz = f.rz; }
     }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    g.setAttribute('aThin', new T.Float32BufferAttribute(thin, 1));
+    out.push(L - END * 2, L - END, L);
+    return out;
+  }
+
+  // Sweep the profile over [s0, s1], one moulded piece at a time. Neighbours never line up exactly,
+  // so each piece sits a hair off its place. o: { joints, clips, profAt, W, key }
+  function sweep(path, s0, s1, prof, o) {
+    const T = window.THREE, cuts = [s0, ...o.joints.filter((j) => j > s0 + 0.5 && j < s1 - 0.5), s1];
+    const pos = [], nor = [], aP = [], aQ = [], aR = [], aU = [], idx = [], f = {}, g0 = {}, g1 = {};
+    const hash = HW.rng(9001 + (o.key || 0) * 131);
+    let base = 0;
+    for (let pc = 0; pc < cuts.length - 1; pc++) {
+      const p0 = cuts[pc], p1 = cuts[pc + 1], L = p1 - p0, ds = ringsOf(path, p0, p1), seed = hash();
+      const flags = (o.clips.some((c) => Math.abs(c - p0) < 0.4) ? 1 : 0) + (o.clips.some((c) => Math.abs(c - p1) < 0.4) ? 2 : 0);
+      const du = (hash() - 0.5) * 0.024, dr = (hash() - 0.5) * 0.04;
+      const rings = ds.map((d) => {
+        const s = p0 + d, e = Math.min(d, L - d), at = d < L / 2 ? -1 : 1;
+        path.frame(s, f); path.frame(s - 0.25, g0); path.frame(s + 0.25, g1);
+        const bend = ((g1.tx - g0.tx) * f.ux + (g1.ty - g0.ty) * f.uy + (g1.tz - g0.tz) * f.uz) / 0.5;
+        return { d, s, sink: e < END / 2 ? SINK : 0, tilt: at * (e < END / 2 ? 0.85 : e < END * 1.5 ? 0.4 : 0), bend, W: o.profAt ? path.widthAt(s) : o.W,
+          prof: o.profAt ? o.profAt(s) : prof, f: Object.assign({}, f) };
+      });
+      const put = (r, p, nx, ny, nz) => {
+        const q = r.f, x = p[0] + dr - p[2] * r.sink, y = p[1] + du - p[3] * r.sink;
+        pos.push(q.px + q.rx * x + q.ux * y, q.py + q.ry * x + q.uy * y, q.pz + q.rz * x + q.uz * y);
+        const l = Math.hypot(nx, ny, nz) || 1; nor.push(nx / l, ny / l, nz / l);
+        aP.push(p[0], p[1], r.s, p[4]); aQ.push(r.d, L - r.d, seed, flags);
+        aR.push(q.rx, q.ry, q.rz, r.W / 2); aU.push(q.ux, q.uy, q.uz, r.bend);
+      };
+      for (let pi = 0; pi < prof.length; pi++) {
+        const m = prof[pi].length;
+        for (const r of rings) for (const p of r.prof[pi]) {
+          const q = r.f, k = r.tilt;
+          put(r, p, q.rx * p[2] + q.ux * p[3] + q.tx * k, q.ry * p[2] + q.uy * p[3] + q.ty * k, q.rz * p[2] + q.uz * p[3] + q.tz * k);
+        }
+        for (let i = 1; i < rings.length; i++) for (let k = 0; k < m - 1; k++) {
+          const a0 = base + (i - 1) * m + k, b0 = a0 + m;
+          idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+        }
+        base += rings.length * m;
+      }
+      // an end that nothing joins is cut square: close it, or you look into a hollow shell
+      for (const [r, open, sg] of [[rings[0], pc === 0, -1], [rings[rings.length - 1], pc === cuts.length - 2, 1]]) {
+        if (!open) continue;
+        const pts = r.prof[0].slice(0, -1), tri = T.ShapeUtils.triangulateShape(pts.map((p) => new T.Vector2(p[0], p[1])), []);
+        for (const p of pts) put(r, p, r.f.tx * sg, r.f.ty * sg, r.f.tz * sg);
+        // right x up points backward, so a counterclockwise triangle faces the start of the piece
+        for (const [i, j, k] of tri) { const A = pts[i], B = pts[j], C = pts[k], ccw = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) > 0; if (ccw === (sg < 0)) idx.push(base + i, base + j, base + k); else idx.push(base + i, base + k, base + j); }
+        base += pts.length;
+      }
+    }
+    const g = new T.BufferGeometry(), set = (n, a, k) => g.setAttribute(n, new T.Float32BufferAttribute(a, k));
+    set('position', pos, 3); set('normal', nor, 3); set('aProf', aP, 4); set('aPiece', aQ, 4); set('aRight', aR, 4); set('aUp', aU, 4);
     g.setIndex(idx);
     return g;
   }
 
-  // The moulding, painted three times on one layout: height (for the normal map), colour (scuffs,
-  // polished lanes) and roughness. U runs along a piece, V across the floor.
-  let maps = null;
-  function mouldMaps() {
-    if (maps) return maps;
-    const T = window.THREE, S = 2048, H = 256, F = H * FLOOR_V, rng = HW.rng(77);
-    const mk = (bg) => { const c = HW.tex.canvas(S, H), x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, S, H); return [c, x]; };
-    const [hc, hx] = mk('#808080'), [cc, cx] = mk('#f4f4f4'), [rc, rx] = mk('#8c8c8c');
-    // canvas y runs down and V runs up: everything on the floor is drawn from the bottom edge
-    const Y = (t) => H - t * F;
-    // two shallow ribs, each a lit shoulder with a soft foot
-    for (const t of [0.33, 0.67]) {
-      const g = hx.createLinearGradient(0, Y(t) - 7, 0, Y(t) + 7);
-      g.addColorStop(0, '#808080'); g.addColorStop(0.35, '#d8d8d8'); g.addColorStop(0.65, '#d8d8d8'); g.addColorStop(1, '#808080');
-      hx.fillStyle = g; hx.fillRect(26, Y(t) - 7, S - 52, 14);
+  // One straight lane floor with no walls of its own (the hub's): the same plastic, the same data.
+  // from, to: [x, y, z]; W: width
+  function laneFloor(from, to, W, seed) {
+    const T = window.THREE, dx = to[0] - from[0], dz = to[2] - from[2], L = Math.hypot(dx, dz), tx = dx / L, tz = dz / L, rx = -tz, rz = tx;
+    const pos = [], nor = [], aP = [], aQ = [], aR = [], aU = [], idx = [], N = 5;
+    for (let i = 0; i <= 1; i++) for (let k = 0; k < N; k++) {
+      const r = W / 2 - (W * k) / (N - 1), s = i * L;
+      pos.push(from[0] + tx * s + rx * r, from[1], from[2] + tz * s + rz * r); nor.push(0, 1, 0);
+      aP.push(r, 0, s, r); aQ.push(s, L - s, seed, 0); aR.push(rx, 0, rz, W / 2); aU.push(0, 1, 0, 0);
+      if (i && k < N - 1) idx.push(k, k + N, k + 1, k + 1, k + N, k + N + 1);
     }
-    // wheel lanes: thousands of passes polish the plastic either side of the middle
-    for (const t of [0.2, 0.8]) {
-      const g = rx.createLinearGradient(0, Y(t) - 24, 0, Y(t) + 24);
-      g.addColorStop(0, 'rgba(70,70,70,0)'); g.addColorStop(0.5, 'rgba(70,70,70,.8)'); g.addColorStop(1, 'rgba(70,70,70,0)');
-      rx.fillStyle = g; rx.fillRect(0, Y(t) - 24, S, 48);
-      const k = cx.createLinearGradient(0, Y(t) - 24, 0, Y(t) + 24);
-      k.addColorStop(0, 'rgba(120,70,50,0)'); k.addColorStop(0.5, 'rgba(120,70,50,.16)'); k.addColorStop(1, 'rgba(120,70,50,0)');
-      cx.fillStyle = k; cx.fillRect(0, Y(t) - 24, S, 48);
-    }
-    // tyre marks: a grey streak down each wheel lane, laid by many passes that never quite agree
-    for (const t of [0.17, 0.23, 0.77, 0.83]) for (let k = 0; k < 9; k++) {
-      const x0 = rng() * S * 0.8, l = S * (0.2 + rng() * 0.6), y = Y(t) + (rng() - 0.5) * 9;
-      cx.strokeStyle = `rgba(58,50,52,${0.07 + rng() * 0.09})`; cx.lineWidth = 2.5 + rng() * 5;
-      cx.beginPath(); cx.moveTo(x0, y); cx.quadraticCurveTo(x0 + l / 2, y + (rng() - 0.5) * 12, x0 + l, y + (rng() - 0.5) * 6); cx.stroke();
-    }
-    // gloss is never even: broad cloudy patches break up the highlight
-    for (let i = 0; i < 150; i++) {
-      const x0 = rng() * S, y = rng() * H, r = 14 + rng() * 46, g = rx.createRadialGradient(x0, y, 0, x0, y, r), v = rng() < 0.5 ? 60 : 200;
-      g.addColorStop(0, `rgba(${v},${v},${v},.26)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); rx.fillStyle = g; rx.fillRect(x0 - r, y - r, 2 * r, 2 * r);
-    }
-    // ejector pins leave a faint ring wherever they pushed the piece out of its mould
-    for (const x0 of [150, 1010, 1330, 1890]) for (const t of [0.5]) {
-      hx.strokeStyle = '#4c4c4c'; hx.lineWidth = 2.5; hx.beginPath(); hx.arc(x0, Y(t), 15, 0, 6.3); hx.stroke();
-      cx.strokeStyle = 'rgba(110,40,16,.3)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x0, Y(t), 15, 0, 6.3); cx.stroke();
-    }
-    // scuffs run with the track, because that is the way the cars go
-    for (let i = 0; i < 260; i++) {
-      const y = Y(rng()), x0 = rng() * S, l = 20 + rng() * rng() * 420, a = 0.05 + rng() * 0.16, light = rng() < 0.55;
-      cx.strokeStyle = light ? `rgba(255,255,255,${a * 2})` : `rgba(80,30,20,${a})`;
-      rx.strokeStyle = `rgba(210,210,210,${a * 2})`;
-      cx.lineWidth = rx.lineWidth = 0.5 + rng() * 1.2;
-      const dy = (rng() - 0.5) * 6;
-      for (const x of [cx, rx]) { x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 + l, y + dy); x.stroke(); }
-    }
-    // raised logo and a direction arrow between the ribs, one of each per piece
-    hx.save(); hx.translate(560, Y(0.5)); hx.transform(1, 0, -0.2, 1, 0, 0);
-    hx.font = '900 42px "Arial Black", Impact, sans-serif'; hx.textAlign = 'center'; hx.textBaseline = 'middle';
-    hx.fillStyle = '#e8e8e8'; hx.fillText('LUKEWARM', 0, 2); hx.restore();
-    cx.save(); cx.translate(560, Y(0.5)); cx.transform(1, 0, -0.2, 1, 0, 0);
-    cx.font = '900 42px "Arial Black", Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.fillStyle = 'rgba(150,50,20,.2)'; cx.fillText('LUKEWARM', 1, 4); cx.fillStyle = '#ffffff'; cx.fillText('LUKEWARM', 0, 2); cx.restore();
-    for (const [x, col] of [[hx, '#e8e8e8'], [cx, '#ffffff']]) {
-      x.fillStyle = col;
-      for (let k = 0; k < 3; k++) {
-        const ax = 1480 + k * 40, y = Y(0.5);
-        x.beginPath(); x.moveTo(ax, y - 24); x.lineTo(ax + 16, y - 24); x.lineTo(ax + 40, y); x.lineTo(ax + 16, y + 24); x.lineTo(ax, y + 24); x.lineTo(ax + 24, y); x.closePath(); x.fill();
-      }
-    }
-    // the ends of a piece sink a little into the seam, and collect dirt there
-    for (const [x0, x1] of [[0, 26], [S, S - 26]]) {
-      const g = cx.createLinearGradient(x0, 0, x1, 0);
-      g.addColorStop(0, 'rgba(70,20,10,.4)'); g.addColorStop(1, 'rgba(70,20,10,0)');
-      cx.fillStyle = g; cx.fillRect(Math.min(x0, x1), 0, 26, H);
-    }
-    const an = (t) => { t.anisotropy = 8; t.wrapS = T.RepeatWrapping; t.wrapT = T.ClampToEdgeWrapping; return t; };
-    maps = {
-      map: an(HW.tex.three(cc, { srgb: true })),
-      normalMap: an(HW.tex.three(HW.tex.normalFrom(hc, 1.6), { srgb: false })),
-      roughnessMap: an(HW.tex.three(rc, { srgb: false })),
-    };
-    return maps;
-  }
-
-  // Translucent toy plastic. Two changes to the stock shader: sunlight from behind a thin wall
-  // comes through it, deeper and redder than it went in, and reflections take the colour of the
-  // plastic, which is what stops a flat floor from greying out at a grazing angle.
-  function trackMaterial(vertexColors) {
-    const T = window.THREE;
-    const m = new T.MeshPhysicalMaterial(Object.assign({
-      color: TRACK_ORANGE, roughness: 0.78, metalness: 0, vertexColors,
-      normalScale: new T.Vector2(1.5, 1.5), specularIntensity: 0.5, envMapIntensity: 0.55,
-    }, mouldMaps()));
-    m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aThin;\nvarying float vThin;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvThin = aThin;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vThin;')
-        // moulded detail smaller than a pixel only sparkles: fade seams and ribs out by cm per pixel
-        .replace('#include <color_fragment>', `float lwFar = smoothstep(0.06, 0.2, length(fwidth(vViewPosition)));
-          #ifdef USE_COLOR
-            diffuseColor.rgb *= mix(vColor.rgb, vec3(1.0), lwFar);
-          #endif`)
-        .replace('#include <normal_fragment_maps>', `vec3 lwFlat = normal;
-          #include <normal_fragment_maps>
-          normal = normalize(mix(normal, lwFlat, lwFar * 0.9));`)
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-          vec3 deep = diffuseColor.rgb * vec3(1.0, 0.72, 0.5);
-          #if NUM_DIR_LIGHTS > 0
-            float thru = max(0.0, -dot(normal, directionalLights[0].direction));
-            float into = pow(max(0.0, dot(-normalize(vViewPosition) * -1.0, -directionalLights[0].direction)), 3.0);
-            reflectedLight.directDiffuse += directionalLights[0].color * deep * vThin * thru * (0.2 + 0.2 * into);
-          #endif
-          reflectedLight.indirectDiffuse += deep * 0.05 * (0.4 + vThin);
-          reflectedLight.directSpecular *= vec3(1.0, 0.74, 0.5);
-          reflectedLight.indirectSpecular *= vec3(0.8, 0.42, 0.2);`);
-    };
-    m.customProgramCacheKey = () => 'lw-track-3';
-    return m;
-  }
-
-  // Wear for solid plastic and painted wood: one tiling canvas (red = scratches, green = gloss,
-  // blue = dust and chips) looked up by world position, so a shell needs no UVs of its own.
-  let wearTex = null;
-  function wearMap() {
-    if (wearTex) return wearTex;
-    const T = window.THREE, S = 512, r = HW.rng(313), c = HW.tex.canvas(S, S), x = c.getContext('2d');
-    x.fillStyle = 'rgb(0,60,50)'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'lighter';
-    const tile = (fn) => { for (const a of [0, S]) for (const b of [0, S]) { x.save(); x.translate(-a, -b); fn(); x.restore(); } };
-    for (let i = 0; i < 90; i++) {
-      const px = r() * S, py = r() * S, R = 20 + r() * 70, col = r() < 0.5 ? '0,120,0' : '0,0,120';
-      tile(() => { const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, `rgba(${col},.42)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(px - R, py - R, 2 * R, 2 * R); });
-    }
-    for (let i = 0; i < 170; i++) {
-      const px = r() * S, py = r() * S, a = r() * 6.3, l = 6 + r() * r() * 110, w = 0.5 + r() * 1.1, k = 0.2 + r() * 0.6;
-      tile(() => { x.strokeStyle = `rgba(255,70,0,${k})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l * 0.5); x.stroke(); });
-    }
-    wearTex = HW.tex.three(c, { srgb: false }); wearTex.wrapS = wearTex.wrapT = T.RepeatWrapping; wearTex.anisotropy = 4;
-    return wearTex;
-  }
-  // k: [scratches on flat faces, wear on rounded edges, dust on top]; pale: what shows underneath
-  function worn(m, k, pale, gloss) {
-    const T = window.THREE, u = { uWear: { value: null }, uWearK: { value: new T.Vector3(...k) }, uPale: { value: new T.Color(...pale) }, uGloss: { value: new T.Vector2(...(gloss || [0.33, 0.62])) } };
-    m.onBeforeCompile = (sh) => {
-      u.uWear.value = wearMap(); Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWearP;\nvarying vec3 vWearN;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvWearP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWearN = mat3(modelMatrix) * objectNormal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWearP;\nvarying vec3 vWearN;\nuniform sampler2D uWear;\nuniform vec3 uWearK, uPale;\nuniform vec2 uGloss;')
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          vec3 wn = normalize(vWearN), wa = abs(wn);
-          vec4 wear = texture2D(uWear, (wa.y > 0.6 ? vWearP.xz : (wa.x > wa.z ? vWearP.zy : vWearP.xy)) / 15.0);
-          float rim = smoothstep(0.05, 0.22, 1.0 - max(wa.x, max(wa.y, wa.z)));
-          diffuseColor.rgb *= 0.88 + 0.3 * wear.b;
-          diffuseColor.rgb = mix(diffuseColor.rgb, uPale, clamp(wear.r * uWearK.x + rim * uWearK.y * smoothstep(0.2, 0.42, wear.b + 0.4 * wear.r), 0.0, 0.8));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.39, 0.33), uWearK.z * smoothstep(0.7, 1.0, wn.y) * (0.5 + wear.b));`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(uGloss.x, uGloss.y, clamp(wear.g * 1.5 - 0.2, 0.0, 1.0));');
-    };
-    m.customProgramCacheKey = () => 'lw-worn-1';
-    return m;
-  }
-
-  // Straight square-section struts written into one geometry: a lattice tower is a few hundred of
-  // them, far too many to make as separate meshes even for a moment.
-  function strutter() {
-    const T = window.THREE, box = new T.BoxGeometry(1, 1, 1).toNonIndexed();
-    const bp = box.attributes.position.array, bn = box.attributes.normal.array, bu = box.attributes.uv.array;
-    const pos = [], nor = [], uv = [], q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), d = new T.Vector3(), v = new T.Vector3();
-    return {
-      add(ax, ay, az, bx, by, bz, w, t) {
-        d.set(bx - ax, by - ay, bz - az); const len = d.length(); if (len < 1e-3) return;
-        q.setFromUnitVectors(up, d.divideScalar(len));
-        for (let i = 0; i < bp.length; i += 3) {
-          v.set(bp[i] * w, bp[i + 1] * len, bp[i + 2] * (t || w)).applyQuaternion(q);
-          pos.push(v.x + (ax + bx) / 2, v.y + (ay + by) / 2, v.z + (az + bz) / 2);
-          v.set(bn[i], bn[i + 1], bn[i + 2]).applyQuaternion(q); nor.push(v.x, v.y, v.z);
-          uv.push(bu[(i / 3) * 2], bu[(i / 3) * 2 + 1]);
-        }
-      },
-      mesh(mat) {
-        const g = new T.BufferGeometry();
-        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-        g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-        g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-        return pos.length ? new T.Mesh(g, mat) : null;
-      },
-    };
+    const g = new T.BufferGeometry(), set = (n, a, k) => g.setAttribute(n, new T.Float32BufferAttribute(a, k));
+    set('position', pos, 3); set('normal', nor, 3); set('aProf', aP, 4); set('aPiece', aQ, 4); set('aRight', aR, 4); set('aUp', aU, 4);
+    g.setIndex(idx);
+    return g;
   }
 
   // Bake a group of static meshes into one mesh per material: hundreds of tower rungs and clips
@@ -272,6 +119,7 @@
   function bake(group) {
     const T = window.THREE, bins = new Map();
     group.updateMatrixWorld(true);
+    HW.plastic.markAll(group);
     group.traverse((o) => {
       if (!o.isMesh) return;
       let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
@@ -282,7 +130,7 @@
     });
     const out = new T.Group();
     for (const [mat, list] of bins) {
-      const m = new T.Mesh(window.THREEX.mergeGeometries(list), mat);
+      const m = new T.Mesh(HW.plastic.merge(list), mat);
       m.castShadow = true; m.receiveShadow = true;
       out.add(m);
       for (const gg of list) gg.dispose();
@@ -291,7 +139,7 @@
   }
 
   HW.renderTrack = {
-    materials: null, trackMaterial, worn, bake, PIECE, FLOOR_V,
+    materials: null, bake, laneFloor,
     ORANGE: TRACK_ORANGE, BLUE: FRAME_BLUE,
     build(scene, L) {
       const group = this.buildGroup(L);
@@ -303,35 +151,36 @@
     // the whole track as one group, not yet in a scene (the Track Builder previews with it)
     buildGroup(L) {
       const T = window.THREE, d = { W: L.dims.W, wallT: L.dims.wallT, wallH: L.dims.wallH, floorT: L.dims.floorT };
-      const mat = trackMaterial(true);
+      const mat = HW.trackPlastic.material({ chan: [d.wallH, d.wallT, d.floorT] }), PL = HW.plastic;
       this.materials = { track: mat };
       const group = new T.Group();
       const prof = profile(d);
-      for (const ch of L.channels) {
+      L.channels.forEach((ch, key) => {
         const tr = ch.track;
         const profAt = tr.W ? (s) => profile({ W: tr.widthAt(s), wallT: d.wallT, wallH: d.wallH, floorT: d.floorT }) : null;
-        const geo = sweep(tr, ch.s0, ch.s1, prof, tr.joints, 0.35, profAt);
-        const mesh = new T.Mesh(geo, mat);
+        const mesh = new T.Mesh(sweep(tr, ch.s0, ch.s1, prof, { joints: tr.joints, clips: tr.clips || [], profAt, W: d.W, key }), mat);
         mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.onBeforeRender = mat.userData.sync;
         mesh.name = 'track-' + ch.track.id + '-' + ch.name;
         group.add(mesh);
-      }
+      });
       // connector clips under every joint between two moulded pieces
-      const clipMat = new T.MeshPhysicalMaterial({ color: FRAME_BLUE, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 });
-      // a cuff that cradles the joint: a sole plate, a cheek up each outer wall, and a grip rib
-      const RB = window.THREEX.RoundedBoxGeometry, cuffs = new Map();
+      const clipMat = PL.solid({ color: FRAME_BLUE, rough: 0.36, grain: [0.22, 0.22], wear: [0.08, 0.4, 0.15], seed: 0.71 });
+      // a cuff that cradles the joint: a sole plate, a cheek up each outer wall, and grip ribs
+      const cuffs = new Map();
       const cuffGeo = (W) => {
         const key = W.toFixed(2);
         if (!cuffs.has(key)) {
           const out = W / 2 + d.wallT, parts = [];
-          const add = (w, h, l, x, y, z) => { const g0 = new RB(w, h, l, 2, Math.min(w, h) * 0.3); g0.translate(x, y, z); parts.push(g0); };
+          const add = (w, h, l, x, y, z, r) => { const g0 = PL.box(w, h, l, r || 0.07); g0.translate(x, y, z); parts.push(g0); };
           // the sole hangs clear of the floor, so a banked or curving piece never cuts through it
           add(2 * out + 0.44, 0.2, 1.7, 0, -d.floorT - 0.24, 0);
+          add(1.1, 0.1, 1.2, 0, -d.floorT - 0.36, 0, 0.045);
           for (const sg of [-1, 1]) {
             add(0.2, d.wallH * 0.62 + d.floorT + 0.3, 1.7, sg * (out + 0.13), (d.wallH * 0.62 - d.floorT - 0.3) / 2, 0);
-            for (const z of [-0.5, 0, 0.5]) add(0.12, 0.42, 0.16, sg * (out + 0.24), 0.12, z);
+            for (const z of [-0.5, 0, 0.5]) add(0.12, 0.42, 0.16, sg * (out + 0.24), 0.12, z, 0.05);
           }
-          cuffs.set(key, window.THREEX.mergeGeometries(parts));
+          cuffs.set(key, PL.merge(parts));
         }
         return cuffs.get(key);
       };
@@ -346,10 +195,10 @@
       }
       if (clips.children.length) group.add(bake(clips));
       // end buffers and other solid blocks (the same boxes Rapier collides with)
-      const bufMat = new T.MeshPhysicalMaterial({ color: 0xd81e1e, roughness: 0.4, clearcoat: 0.4 });
+      const bufMat = PL.solid({ color: 0xb5161c, rough: 0.33, grain: [0.12, 0.12] });
       for (const b of L.solids || []) {
         if (b.kind !== 'buffer') continue;
-        const m = new T.Mesh(new window.THREEX.RoundedBoxGeometry(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 2, 0.1), bufMat);
+        const m = new T.Mesh(PL.box(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 0.16), bufMat);
         m.position.set(b.c[0], b.c[1], b.c[2]);
         if (b.q) m.quaternion.set(b.q.x, b.q.y, b.q.z, b.q.w);
         m.castShadow = true; m.receiveShadow = true;
@@ -361,24 +210,27 @@
 
     // TRACK SUPPORT towers (ladder posts on a foot) and stepped sweep blocks
     buildSupports(L) {
-      const T = window.THREE, X = window.THREEX;
+      const T = window.THREE, PL = HW.plastic;
       const g = new T.Group();
-      const mat = new T.MeshPhysicalMaterial({ color: FRAME_BLUE, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35 });
+      const mat = PL.solid({ color: FRAME_BLUE, rough: 0.36, grain: [0.3, 0.22], wear: [0.08, 0.35, 0.3], ledges: [0.42, 0.78, 1.14] });
       const dark = new T.MeshStandardMaterial({ color: 0x14204a, roughness: 0.75 });
-      const st = strutter();
+      const st = PL.strutter();
+      // where a pin pushed the part out of its mould: a coin-shaped mark, just proud of the skin
+      const pin = PL.drum(0.27, 0.27, 0.03, 0.014, 20), mark = (x, y, z) => { const m = new T.Mesh(pin, mat); m.position.set(x, y, z); g.add(m); };
       for (const sp of L.supports) {
         if (sp.kind === 'post') {
           const h = sp.top;
           // a standing tower has its foot on the floor; a hanging one clamps under the seat
           const y0 = sp.hang != null ? sp.hang : 0, dn = sp.hang != null ? -1 : 1;
-          const put = (w, hh, y) => { const m = new T.Mesh(new X.RoundedBoxGeometry(w, hh, w, 3, Math.min(0.2, hh * 0.4)), mat); m.position.set(sp.x, y0 + dn * y, sp.z); g.add(m); };
+          const put = (w, hh, y) => { const m = new T.Mesh(PL.box(w, hh, w, 0.13), mat); m.position.set(sp.x, y0 + dn * y, sp.z); g.add(m); };
           put(6.2, 0.42, 0.27); put(4.4, 0.36, 0.62); put(3.1, 0.4, 0.95);        // a stepped foot
           for (const ax of [-1, 1]) for (const az of [-1, 1]) {
             const pad = new T.Mesh(new T.CylinderGeometry(0.55, 0.6, 0.12, 14), dark);
             pad.position.set(sp.x + ax * 2.3, y0 + dn * 0.06, sp.z + az * 2.3);
-            const cap = new T.Mesh(new T.CylinderGeometry(0.42, 0.5, 0.14, 14), mat);
+            const cap = new T.Mesh(PL.drum(0.42, 0.5, 0.14, 0.05), mat);
             cap.position.set(sp.x + ax * 2.4, y0 + dn * 0.53, sp.z + az * 2.4);
             g.add(pad, cap);
+            mark(sp.x + ax * 1.83, y0 + dn * 0.795, sp.z - az * 0.5);
           }
           // four tapering legs, braced in alternating diagonals with a ring at every bay
           const yb = 1.05, len = Math.abs(h - y0) - yb;
@@ -396,23 +248,23 @@
             }
           }
           // head of the tower and a bracket reaching across to grip the channel
-          const head = new T.Mesh(new X.RoundedBoxGeometry(1.8, 1.0, 1.8, 2, 0.2), mat);
+          const head = new T.Mesh(PL.box(1.8, 1.0, 1.8, 0.16), mat);
           head.position.set(sp.x, h - (sp.clip ? 0 : 0.4), sp.z);    // a free-standing head sits just under the floor
           g.add(head);
           if (sp.clip) {
             const a = new T.Vector3(sp.x, h, sp.z), b = new T.Vector3(sp.clip[0], sp.clip[1], sp.clip[2]);
             const len = a.distanceTo(b) + 0.6;
-            const arm = new T.Mesh(new X.RoundedBoxGeometry(0.9, 0.5, len, 2, 0.12), mat);
+            const arm = new T.Mesh(PL.box(0.9, 0.5, len, 0.1), mat);
             arm.position.copy(a).lerp(b, 0.5);
             arm.lookAt(b);
             g.add(arm);
           }
         } else if (sp.kind === 'bracket') {
           // a collar round a table leg and a strut out to the spiral channel
-          const collar = new T.Mesh(new X.RoundedBoxGeometry(5.6, 1.4, 5.6, 2, 0.25), mat);
+          const collar = new T.Mesh(PL.box(5.6, 1.4, 5.6, 0.2), mat);
           collar.position.set(sp.leg[0], sp.a[1], sp.leg[1]);
           const a = new T.Vector3(...sp.a), b = new T.Vector3(...sp.b);
-          const arm = new T.Mesh(new X.RoundedBoxGeometry(0.9, 0.5, a.distanceTo(b) + 0.6, 2, 0.12), mat);
+          const arm = new T.Mesh(PL.box(0.9, 0.5, a.distanceTo(b) + 0.6, 0.1), mat);
           arm.position.copy(a).lerp(b, 0.5);
           arm.lookAt(b);
           g.add(collar, arm);
@@ -420,9 +272,10 @@
           const h = Math.max(0.3, sp.top);
           for (let k = 0; k < 3; k++) {
             const w = 4.4 - k * 1.1;
-            const step = new T.Mesh(new X.RoundedBoxGeometry(w, h / 3 + 0.01, 3.4, 2, 0.1), mat);
+            const step = new T.Mesh(PL.box(w, h / 3 + 0.01, 3.4, 0.09), mat);
             step.position.set(sp.x, h / 6 + (k * h) / 3, sp.z);
             g.add(step);
+            if (k < 2) for (const ax of [-1, 1]) mark(sp.x + ax * (w / 2 - 0.29), ((k + 1) * h) / 3 + 0.008, sp.z + 1.1);
           }
         }
       }

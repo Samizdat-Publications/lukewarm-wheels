@@ -42,13 +42,14 @@
       const st = document.createElement('style'); st.id = 'photo-css'; st.textContent = css; document.head.append(st);
       document.body.append(h('div', { class: 'photocrop', 'aria-hidden': 'true' }), P.bar);
       addEventListener('keydown', (e) => {
-        if (!P.on || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+        if (!P.on || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
         const k = e.key.toLowerCase();
-        if (k === 'f') { e.stopImmediatePropagation(); P.freeze(); }
-        else if (k === 'enter') { e.preventDefault(); e.stopImmediatePropagation(); P.save(); }
+        if (k === 'f') { e.stopImmediatePropagation(); if (!e.repeat) P.freeze(); }
+        else if (k === 'enter' && !document.activeElement.matches('#photobar button:focus-visible')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) P.save(); }
       }, true);
     },
     toggle(force) {
+      if (HW.showroom.active && !P.on) return;           // it has the picture, and its card would vanish
       P.on = force != null ? !!force : !P.on;
       document.body.classList.toggle('photo', P.on);
       P.bar.hidden = !P.on;
@@ -57,7 +58,7 @@
     },
     freeze(force) {
       P.frozen = force != null ? !!force : !P.frozen;
-      HW.main.paused = P.frozen;
+      HW.main.hold('photo', P.frozen);
       P.freezeBtn.setAttribute('aria-pressed', P.frozen ? 'true' : 'false');
     },
     save() {

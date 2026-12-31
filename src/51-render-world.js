@@ -49,7 +49,7 @@
     const T = window.THREE;
     const grain = HW.scans.tex('oak', { srgb: true, aniso: 12 });
     // oil gone amber with age, under a varnish that hands and socks have dulled in places
-    const m = new T.MeshPhysicalMaterial({ color: 0xc99a68, roughness: 0.52, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.2, specularIntensity: 0.5 });
+    const m = new T.MeshPhysicalMaterial({ color: 0xb29468, roughness: 0.52, metalness: 0, clearcoat: 0.42, clearcoatRoughness: 0.2, specularIntensity: 0.5 });
     m.onBeforeCompile = (s) => {
       s.uniforms.uGrain = { value: grain }; s.uniforms.uWear = { value: HW.scans.wear() };
       WORLD_VARYING(s);
@@ -88,7 +88,8 @@
           // open pores and pale scuffs, only where a pixel is fine enough to hold them
           float fine = 1.0 - smoothstep(0.012, 0.03, px.y);   // a pore is 0.3 mm: gone before it can sparkle
           oakPore = smoothstep(0.66, 0.86, rNoise(vec2(op.x * 2.6 + oakId * 91.0, op.y * 34.0))) * fine;
-          oakWear = texture2D(uWear, op / 31.0 + vec2(oakId, id2) * 0.37);
+          oakWear = textureGrad(uWear, op / 31.0 + vec2(oakId, id2) * 0.37, dFdx(op) / 31.0, dFdy(op) / 31.0);
+          oakWear = mix(vec4(0.08, 0.08, 0.3, 0.08), oakWear, oakFade);      // from afar only the average is left
           oak *= 1.0 - 0.38 * oakPore;
           oak = mix(oak, oak * 1.3 + 0.01, oakWear.g * 0.35 * oakFade);          // fine scratches show pale wood
           oak = mix(oak, vec3(0.30, 0.27, 0.23), oakWear.a * 0.22 * oakFade);      // crumbs and lint

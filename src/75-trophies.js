@@ -70,8 +70,8 @@
   const css = `
   #ui #trophies { width: 372px; padding: 0 0 6px; gap: 0; overflow: hidden; }
   #trophies > .row { padding: 9px 9px 9px 16px; margin: 4px 4px 0; border-radius: 3px 3px 0 0; background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 0 0/7px 7px, var(--red); }
-  #ui #trophies h3 { color: #fff6e2; } #trophies > .row .lbl { color: var(--flame); font-size: 15px; font-variant-numeric: tabular-nums; }
-  #ui #trophies .close { width: 34px; height: 34px; font-size: 20px; background: var(--card); border-color: var(--ink); }
+  #ui #trophies h3 { color: #fff6e2; } #trophies > .row .lbl { color: #ffe07d; font-size: 15px; font-variant-numeric: tabular-nums; }
+  #ui #trophies .close { background: var(--card); border-color: var(--ink); }
   .tnext { position: relative; margin: 14px 14px 4px; padding: 13px 12px 10px; border-radius: 4px; background: var(--flame); border: 1.5px solid var(--ink); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: end; }
   .tnext .flag { position: absolute; left: 9px; top: -9px; padding: 3px 7px; border-radius: 3px; background: var(--ink); color: #fff6e2; font: 700 12px/1 var(--label); letter-spacing: .07em; text-transform: uppercase; }
   .tnext b { font: 400 19px/1.1 var(--display); color: var(--ink); } .tnext .of { font: 700 14px/1.1 var(--label); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -83,18 +83,19 @@
   #trophies .trow { padding: 7px 8px; } #trophies .trow b { font-size: 16px; }
   #trophies .trow.got { background: #fffaf0; border: 1.5px solid var(--ink); border-radius: 4px; margin-bottom: 5px; }
   #trophies .trow.got .how { color: var(--muted); }
-  @media (min-width: 721px) { #ui #trophies { max-height: calc(100% - 62px - var(--gut) - var(--st)); } }
+  @media (min-width: 721px) and (min-height: 481px) { #ui #trophies { max-height: calc(100% - 62px - var(--dock, 70px) - 2 * var(--gut) - var(--st)); } }
   /* narrow enough to leave the BANK button in reach */
   @media (min-width: 721px) and (max-width: 1040px) { #ui #trophies { width: 300px; } .tnext { grid-template-columns: 1fr; } .tnext .of { order: 5; margin-top: 3px; } }
-  @media (max-width: 720px) { #ui #trophies { width: auto; } }
+  @media (max-width: 720px), (max-height: 480px) { #ui #trophies { width: auto; } }
   /* on a phone it hangs under the heat gauge, over the caption, never over the track */
-  @media (max-width: 720px) { #ui #trophy-toast { bottom: auto !important; top: calc(var(--heat-b, 214px) + 8px); z-index: 4; background: var(--card); } body.building #ui #trophy-toast { top: calc(100px + var(--st)); } }
+  @media (max-width: 720px) and (min-height: 481px) { #ui > #trophy-toast { bottom: auto; top: calc(var(--heat-b, 130px) + 38px); left: var(--heat-x, 8px); right: auto; width: var(--heat-w, 340px); max-width: none; padding: 8px 14px 9px 11px; z-index: 4; }
+    body.building #ui > #trophy-toast, body.showroom #ui > #trophy-toast, #ui.done > #trophy-toast { top: calc(60px + var(--st)); } }
   /* with the cabinet open the new one is already on the shelf */
   #ui:has(#trophies:not([hidden])) #trophy-toast { display: none; }`;
   const KEY = 'hw.trophies';
 
   const Y = (HW.trophies = {
-    isOpen: false,
+    get isOpen() { return !!Y.panel && !Y.panel.hidden; },
     count() { return { got: LIST.filter(([id]) => Y.got[id]).length, all: LIST.length }; },
     init(sim) {
       Y.sim = sim;
@@ -166,13 +167,13 @@
 
       // the cabinet and the toast
       const st = document.createElement('style'); st.id = 'trophy-css'; st.textContent = css; document.head.append(st);
-      Y.btn = h('button', { id: 'btn-trophies', class: 'iconbtn panel', title: 'Trophies (Y)', 'aria-label': 'Trophies', html: CUP, onclick: () => Y.toggle() });
-      const bar = document.getElementById('cambar');
-      if (bar) bar.insertBefore(Y.btn, document.getElementById('btn-sound'));
+      Y.btn = h('button', { id: 'btn-trophies', class: 'iconbtn', title: 'Trophies (Y)', 'aria-label': 'Trophies', 'data-l': 'Trophies', html: CUP, onclick: () => { HW.ui.toggleTools(false); Y.toggle(); } });
+      const bar = document.getElementById('tools');
+      if (bar) bar.prepend(Y.btn);
       Y.list = h('div', { class: 'tlist' });
       Y.nextEl = h('div', { class: 'tnext' });
       Y.head = h('span', { class: 'lbl' });
-      Y.panel = h('div', { id: 'trophies', class: 'panel', role: 'dialog', 'aria-label': 'Trophies' },
+      Y.panel = h('div', { id: 'trophies', class: 'panel', role: 'dialog', 'aria-label': 'Trophies', tabindex: '-1' },
         h('div', { class: 'row' }, h('h3', { text: 'Trophies' }), Y.head, h('button', { class: 'close iconbtn', 'aria-label': 'Close', onclick: () => Y.toggle(false), text: '×' })),
         Y.nextEl, Y.list);
       Y.panel.hidden = true;
@@ -205,9 +206,7 @@
     },
     toggle(force) {
       if (!Y.panel) return;
-      Y.isOpen = force != null ? !!force : !Y.isOpen;
-      Y.panel.hidden = !Y.isOpen;
-      if (Y.isOpen) Y.render();
+      if (HW.ui.sheet(Y.panel, force)) Y.render();
     },
     // the locked trophy closest to done; if nothing is under way, the first that can be earned here
     nextUp() {

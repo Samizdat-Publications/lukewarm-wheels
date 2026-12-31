@@ -89,15 +89,18 @@ void main(){
   const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const ZGLSL = 'uniform vec2 zr; float viewZ(float d){ return zr.x * zr.y / (zr.y - d * (zr.y - zr.x)); }\n';
   // lens = focus distance, blur radius at infinity, sharp band (share of the distance)
-  const COC = 'uniform vec3 lens; float coc(float z){ float k = (z - lens.x) / z; return clamp(sign(k) * max(0.0, abs(k) - lens.z), -0.8, 1.0) * lens.y; }\n';
+  const COC = 'uniform vec3 lens; float coc(float z){ float k = (z - lens.x) / z; k = sign(k) * max(0.0, abs(k) - lens.z); return clamp(k < 0.0 ? k * 0.65 : k, -0.8, 1.0) * lens.y; }\n';
 
-  // contact occlusion, half size: scalable ambient obscurance, small world radius. x = open, y = view z
+  // contact shade and bounced colour, half size: scalable ambient obscurance with a small world
+  // radius. Whatever stands close to a point both hides the room's light from it and hands on its
+  // own, so orange track glows onto the wool under it and a red hub warms the lane beside it.
+  // rgb = what to multiply the picture by, a = view z
   const AO_FS = ZGLSL + `
-uniform sampler2D tDepth; uniform vec2 px; uniform vec2 tanF; varying vec2 vUv;
+uniform sampler2D tDepth, tColor; uniform vec2 px; uniform vec2 tanF; uniform float aoAmount, bounce; varying vec2 vUv;
 vec3 at(vec2 uv){ float z = viewZ(texture2D(tDepth, uv).x); return vec3((uv * 2.0 - 1.0) * tanF * z, -z); }
 void main(){
   vec3 P = at(vUv); float z = -P.z;
-  if (z > 900.0) { gl_FragColor = vec4(1.0, z, 0.0, 1.0); return; }
+  if (z > 900.0) { gl_FragColor = vec4(1.0, 1.0, 1.0, z); return; }
   // the shorter of the two differences on each axis, so silhouettes do not bend the normal
   vec3 a = at(vUv + vec2(px.x, 0.0)) - P, b = P - at(vUv - vec2(px.x, 0.0));
   vec3 c = at(vUv + vec2(0.0, px.y)) - P, e = P - at(vUv - vec2(0.0, px.y));
@@ -105,36 +108,42 @@ void main(){
   float R = max(4.2, z * 0.028), R2 = R * R;
   float spin = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) * 6.2832;
   vec2 ext = R / (tanF * z) * 0.5;
-  float sum = 0.0;
+  float sum = 0.0; vec3 lit = vec3(0.0);
   for (int i = 0; i < TAPS; i++) {
     float f = (float(i) + 0.5) / float(TAPS), an = spin + float(i) * 2.39996;
-    vec3 v = at(vUv + vec2(cos(an), sin(an)) * ext * f) - P;
+    vec2 uv = vUv + vec2(cos(an), sin(an)) * ext * f;
+    vec3 v = at(uv) - P;
     float vv = dot(v, v), vn = dot(v, n) - 0.02 - 0.0012 * z;
     float w = max(0.0, 1.0 - vv / R2);
-    sum += w * w * max(0.0, vn) / sqrt(vv + 0.01);
+    float k = w * w * max(0.0, vn) / sqrt(vv + 0.01);
+    sum += k;
+    lit += min(texture2D(tColor, uv).rgb, vec3(1.6)) * k;
   }
-  gl_FragColor = vec4(clamp(1.0 - 2.6 * sum / float(TAPS), 0.0, 1.0), z, 0.0, 1.0);
+  float open = clamp(1.0 - 2.6 * sum / float(TAPS), 0.0, 1.0);
+  vec3 own = texture2D(tColor, vUv).rgb;
+  // sunlit and strongly coloured plastic keeps most of its light: occlusion belongs to the shade
+  float mx = max(own.r, max(own.g, own.b)), mn = min(own.r, min(own.g, own.b));
+  float keep = clamp(0.45 * smoothstep(0.25, 1.0, mx) + 0.25 * (mx - mn) / (mx + 0.02), 0.0, 0.6);
+  vec3 m = pow(vec3(mix(1.0, open, aoAmount * (1.0 - keep))), vec3(0.92, 1.0, 1.06));
+  // the shade is lit by the room at about 0.3: light handed on by neighbours is measured against it
+  m += lit * (bounce / float(TAPS)) * (1.0 - smoothstep(0.15, 0.8, mx));
+  gl_FragColor = vec4(m, z);
 }`;
 
-  // colour with the occlusion laid in, signed circle of confusion (share of picture height) in alpha
+  // colour with the shade and bounce laid in, signed circle of confusion (share of picture height) in alpha
   const PRE_FS = ZGLSL + COC + `
-uniform sampler2D tColor, tDepth, tAO; uniform vec2 px; uniform float aoAmount; varying vec2 vUv;
+uniform sampler2D tColor, tDepth, tAO; uniform vec2 px; varying vec2 vUv;
 void main(){
   vec3 c = min(texture2D(tColor, vUv).rgb, vec3(8.0));
   float z = viewZ(texture2D(tDepth, vUv).x);
-  float s = 0.0, w = 0.0;
+  vec3 s = vec3(0.0); float w = 0.0;
   for (int i = 0; i < 16; i++) {
     vec2 o = vec2(float(i - (i / 4) * 4), float(i / 4)) - 1.5;
-    vec2 t = texture2D(tAO, vUv + o * px).xy;
-    float k = max(0.0, 1.0 - abs(t.y - z) / (0.25 + 0.015 * z)) + 1e-4;
-    s += t.x * k; w += k;
+    vec4 t = texture2D(tAO, vUv + o * px);
+    float k = max(0.0, 1.0 - abs(t.a - z) / (0.25 + 0.015 * z)) + 1e-4;
+    s += t.rgb * k; w += k;
   }
-  float ao = s / w;
-  // sunlit and strongly coloured plastic keeps most of its light: occlusion belongs to the shade
-  float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
-  float keep = clamp(0.45 * smoothstep(0.25, 1.0, mx) + 0.25 * (mx - mn) / (mx + 0.02), 0.0, 0.6);
-  ao = mix(1.0, ao, aoAmount * (1.0 - keep));
-  c *= pow(vec3(ao), vec3(0.92, 1.0, 1.06));
+  c *= s / w;
   gl_FragColor = vec4(c, coc(z));
 }`;
 
@@ -260,7 +269,7 @@ void main(){
       pmrem.dispose();
 
       // key: the low sun
-      const key = new T.DirectionalLight(0xffd9a6, 9.6);
+      const key = new T.DirectionalLight(0xffdfb2, 9.4);
       key.position.set(SUN[0], SUN[1], SUN[2]);
       key.target.position.set(0, 4, 0);
       key.castShadow = true;
@@ -306,8 +315,8 @@ void main(){
       if (q.dof) {
         const near = { minFilter: T.NearestFilter, magFilter: T.NearestFilter };
         rtAO = target(2, near); rtPre = target(1); rtBlur = target(2); rtSoft = target(2); rtOut = target(1);
-        ao = mat(AO_FS, { tDepth: U(depthTexture), zr, px: pxHalf, tanF: U(new T.Vector2()) }, { TAPS: q.ao });
-        pre = mat(PRE_FS, { tColor: U(rtScene.texture), tDepth: U(depthTexture), tAO: U(rtAO.texture), zr, lens, px: pxHalf, aoAmount: U(0.85) });
+        ao = mat(AO_FS, { tDepth: U(depthTexture), tColor: U(rtScene.texture), zr, px: pxHalf, tanF: U(new T.Vector2()), aoAmount: U(0.85), bounce: U(9) }, { TAPS: q.ao });
+        pre = mat(PRE_FS, { tColor: U(rtScene.texture), tDepth: U(depthTexture), tAO: U(rtAO.texture), zr, lens, px: pxHalf });
         dof = mat(DOF_FS, { tPre: U(rtPre.texture), aspect: U(1), maxC: U(0.01) }, { TAPS: q.dof });
         soft = mat(SOFT_FS, { tBlur: U(rtBlur.texture) });
         mix = mat(MIX_FS, { tPre: U(rtPre.texture), tBlur: U(rtSoft.texture), high: U(1) });
@@ -343,7 +352,7 @@ void main(){
             const wide = 0.032 * ap;      // blur radius at infinity, share of picture height
             // sharp band: a whole car (7.5 cm) up close, the whole set in the wide views
             const far = Math.min(1, Math.max(0, (focus - 55) / 50));
-            lens.value.set(focus, wide, Math.max(0.13, Math.min(0.32, 5.5 / focus)) * (1 - far) + 0.46 * far);
+            lens.value.set(focus, wide, Math.max(0.13, Math.min(0.32, 5.5 / focus)) * (1 - far) + 0.3 * far);
             dof.uniforms.aspect.value = W / H;
             dof.uniforms.maxC.value = Math.max(1e-4, wide);
             mix.uniforms.high.value = H;
@@ -390,18 +399,20 @@ void main(){
       key.shadow.normalBias = 0.03 * half / 58;
     },
 
-    setQuality(name) {
+    // auto: chosen by the governor (50c), so not remembered for next time
+    setQuality(name, auto) {
       if (!QUALITY[name] || name === R.quality) return;
       R.quality = name;
+      if (!auto && HW.govern) HW.govern.reset();
       R.buildComposer();
       R.resize();
-      try { localStorage.setItem('hw.quality', name); } catch (e) { /* storage may be blocked */ }
+      if (!auto) try { localStorage.setItem('hw.quality', name); } catch (e) { /* storage may be blocked */ }
       HW.bus.emit('quality', name);
     },
 
     resize() {
       const c = R.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
-      const q = QUALITY[R.quality], pr = Math.min(devicePixelRatio || 1, q.pr);
+      const q = QUALITY[R.quality], pr = Math.min(devicePixelRatio || 1, q.pr) * (R.scale || 1);
       R.renderer.setPixelRatio(pr);
       R.renderer.setSize(w, h, false);
       R.camera.aspect = w / h;

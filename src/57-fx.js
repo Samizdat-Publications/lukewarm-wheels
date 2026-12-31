@@ -67,9 +67,10 @@
       float r = length(vUv);
       if (vKind < 0.5) {                            // spark: white-hot head, tapered tail
         float head = smoothstep(-1.0, 0.9, vUv.x);
-        float w = abs(vUv.y) / max(0.1, head * (1.0 - 0.75 * smoothstep(0.45, 1.0, vUv.x)));
-        a = (1.0 - smoothstep(0.15, 1.0, w)) * head * head * (1.0 - smoothstep(0.86, 1.0, vUv.x));
-        col = mix(col, vec3(length(col)), 0.4 * smoothstep(0.5, 0.0, w) * head * head);
+        // a wire of light, not a leaf: even width, only the tail thins out
+        float w = abs(vUv.y) / (0.35 + 0.65 * head);
+        a = (1.0 - smoothstep(0.35, 1.0, w)) * (0.12 + 0.88 * head * head) * (1.0 - smoothstep(0.93, 1.0, abs(vUv.x)));
+        col = mix(col, vec3(length(col)) * vec3(1.0, 0.86, 0.62), 0.6 * smoothstep(0.6, 0.0, w) * head * head);
       } else if (vKind < 1.5) {                     // dust: a ragged, thinning puff
         float n = n2(vUv * 2.2 + vDat.w * 37.0) * 0.65 + n2(vUv * 5.0 + vDat.w * 91.0) * 0.35;
         a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9) * smoothstep(1.0, 0.75, r);
@@ -92,6 +93,9 @@
         col = mix(vCol.rgb, vec3(1.25, 0.5, 0.05), max(u * u, line * smoothstep(0.35, 1.0, d / max(w, 0.01))));
       }
       a *= vCol.a * smoothstep(0.0, 1.6, vY);
+      #ifdef DEPTH_ONLY
+        if (vKind > 0.5 || a < 0.22) discard;
+      #endif
       if (a < 0.003) discard;
       gl_FragColor = vec4(col * a, a * cover);
       #include <tonemapping_fragment>
@@ -123,6 +127,10 @@
       });
       const mesh = (FX.mesh = new T.Mesh(g, m));
       mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.visible = false;
+      // the lens blurs by depth: sparks leave theirs, or it takes them for the wall behind them
+      const deep = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: { DEPTH_ONLY: 1 }, colorWrite: false, depthWrite: true }));
+      deep.frustumCulled = false; deep.renderOrder = 21; deep.raycast = () => {};
+      mesh.add(deep);
       mesh.isLine2 = true;             // keeps the occlusion pass from drawing it as solid geometry
       mesh.raycast = () => {};
       scene.add(mesh);
@@ -176,14 +184,14 @@
       FX.P[o + 10] = size; FX.P[o + 20] = nx; FX.P[o + 21] = ny; FX.P[o + 22] = nz;
     },
     sparks(p, k, count, car) {
-      const n = Math.max(2, Math.round(count * FX.k)), v = car && car.vel;
+      const n = Math.max(2, Math.round(count * 1.5 * FX.k)), v = car && car.vel;
       for (let i = 0; i < n; i++) {
         const a = R(0, 6.283), up = R(0.1, 1), sp = R(40, 270) * (0.4 + 0.6 * k), h = Math.sqrt(1 - up * up * 0.8);
         const heat = R(0.75, 1.3);
         const o = FX.add(SPARK, p.x, p.y + 0.8, p.z, Math.cos(a) * h * sp + (v ? v.x * 0.3 : 0), up * sp * 0.75, Math.sin(a) * h * sp + (v ? v.z * 0.3 : 0),
-          R(0.22, 0.75) * (0.6 + 0.5 * k), R(0.05, 0.15), 4.6 * heat, 2 * heat, 0.36 * heat, 1);
+          R(0.18, 0.75) * (0.6 + 0.5 * k), 0.02 + 0.075 * Math.pow(rnd(), 3), 8.5 * heat, 3.6 * heat, 0.6 * heat, 1);
         if (o < 0) return;
-        FX.P[o + 11] = 720; FX.P[o + 12] = 1.5;
+        FX.P[o + 11] = 720; FX.P[o + 12] = 1.5; FX.P[o + 19] = R(0.005, 0.019);      // how long the shutter saw it
       }
     },
     chips(p, k, count, car) {
@@ -201,7 +209,7 @@
       for (let i = 0; i < n; i++) {
         const a = (i / n) * 6.283 + R(-0.3, 0.3), sp = R(14, 46) * (0.4 + k);
         const o = FX.add(DUST, p.x + Math.cos(a) * 1.4, Math.max(0.3, p.y + 0.4), p.z + Math.sin(a) * 1.4,
-          Math.cos(a) * sp + (vel ? vel.x * 0.12 : 0), R(4, 18) * (0.4 + k), Math.sin(a) * sp + (vel ? vel.z * 0.12 : 0), R(0.45, 1), R(1.2, 2.4) * (0.6 + 0.6 * k), 0.62, 0.5, 0.38, 0.2 + 0.16 * k);
+          Math.cos(a) * sp + (vel ? vel.x * 0.12 : 0), R(4, 18) * (0.4 + k), Math.sin(a) * sp + (vel ? vel.z * 0.12 : 0), R(0.45, 1), R(1.2, 2.4) * (0.6 + 0.6 * k), 0.5, 0.42, 0.34, 0.11 + 0.1 * k);
         if (o < 0) return;
         FX.P[o + 10] = R(5, 10) * (0.4 + k); FX.P[o + 12] = 3.2; FX.P[o + 18] = R(-1, 1);
       }
@@ -213,7 +221,7 @@
       FX.dustRing(p, Math.min(1, k * 0.8), 6 + 10 * k, null);
       FX.glow(p, 7 + 12 * k, 0.13, 5, 3.4, 1.7, 1);
       FX.glow(p, 16 + 24 * k, 0.32, 1.1, 0.42, 0.1, 0.5);
-      FX.ring(p, 0, 1, 0, 14 + 24 * k, 0.3 + 0.08 * k, 2, 1.4, 0.8, 0.4);
+      FX.ring(p, 0, 1, 0, 14 + 24 * k, 0.22 + 0.06 * k, 2, 1.4, 0.8, 0.16);
       FX.flash(p, 1500 * k, 0xffb060);
       if (!quiet) FX.smokeT = 0.7 * k, FX.smokeP = { x: p.x, y: p.y, z: p.z };
     },
@@ -305,7 +313,7 @@
       if (!FX.mesh) return;
       const main = HW.main || {}, rp = HW.replay;
       if (rp.active) {
-        dt *= rp.speed;
+        dt *= rp.stopped() ? 0 : rp.speed;
         // the replay shows the hit again as it passes the moment of impact
         const h = FX.lastHit;
         if (h && rp.t >= h.t && FX.rpT < h.t) FX.crash(h, true);
@@ -376,7 +384,7 @@
     },
     available(sim) { return sim.record.buf.length > 90; },
     start(sim, secs = 5, speed = 0.4) {
-      if (RP.active || !RP.available(sim)) return;
+      if (RP.active || !RP.available(sim) || HW.showroom.active || HW.builderUI.panel) return;
       const buf = sim.record.buf;
       const end = buf[buf.length - 1].t;
       // centre on the last crash if it is recent enough, otherwise the last few seconds
@@ -386,7 +394,7 @@
       RP.frames = buf.filter((f) => f.t >= t0 && f.t <= t1);
       RP.t = t0; RP.t0 = t0; RP.t1 = t1; RP.speed = speed; RP.active = true;
       RP.saved = { mode: HW.cam.mode, car: HW.cam.car, crashCam: HW.cam.crashCam };
-      HW.main.paused = true;
+      HW.main.hold('replay', true);
       HW.cam.crashCam = false;
       RP.focus = RP.lastCrash && RP.lastCrash.t >= t0 ? RP.lastCrash.pos : null;
       RP.focusR = RP.focus ? RP.lastCrash.r || 22 : 60;
@@ -396,7 +404,7 @@
     stop() {
       if (!RP.active) return;
       RP.active = false;
-      HW.main.paused = false;
+      HW.main.hold('replay', false);
       // put every car back where the paused sim really has it
       const sim = HW.sim;
       for (const car of sim.cars) {
@@ -405,13 +413,14 @@
         else if (car.mode === 'parked') car.pos.y = -1000;
       }
       HW.cam.crashCam = RP.saved.crashCam;
-      HW.cam.setMode(RP.saved.mode, RP.saved.car);
+      if (!(HW.title && HW.title.isOpen)) HW.cam.setMode(RP.saved.mode, RP.saved.car);     // the title has its own view
       HW.bus.emit('replay', { on: false });
     },
+    stopped() { return !!(HW.photo && HW.photo.frozen); },     // photo mode's Freeze stops a replay too
     // write the interpolated frame into the cars' poses (the sim is paused; its next step
     // recomputes every pose from its own state, so nothing needs restoring)
     update(dt, sim) {
-      if (!RP.active) return;
+      if (!RP.active || RP.stopped()) return;
       RP.t += dt * RP.speed;
       if (RP.t >= RP.t1) { RP.stop(); return; }
       const F = RP.frames;
@@ -424,14 +433,16 @@
         car.pos.x = A[0] + (B[0] - A[0]) * u; car.pos.y = A[1] + (B[1] - A[1]) * u; car.pos.z = A[2] + (B[2] - A[2]) * u;
         HW.Q.slerp({ x: A[3], y: A[4], z: A[5], w: A[6] }, { x: B[3], y: B[4], z: B[5], w: B[6] }, u, car.quat);
         car._replaySpin = A[7] + (B[7] - A[7]) * u;
+        car._replaySeat = (A[9] || 0) + ((B[9] || 0) - (A[9] || 0)) * u;
       });
       sim.power.state.wheelAngle = a.foam + (b.foam - a.foam) * u;
     },
-    // camera for the replay: a slow arc around the crash (or the hub), low and close
+    // camera for the replay: a slow arc around the crash, low and close; with no crash to look
+    // at, the whole set as it was framed at the start, drifting a little
     camera(dt) {
-      const T = window.THREE;
+      const T = window.THREE, age = RP.t - RP.t0, H = HW.cam.home;
+      if (!RP.focus && H) return { pos: H.pos.clone().sub(H.target).applyAxisAngle(new T.Vector3(0, 1, 0), age * 0.02).add(H.target), look: H.target.clone(), up: new T.Vector3(0, 1, 0), fov: 38, near: 0.5 };
       const p = RP.focus || { x: 0, y: 5, z: 0 };
-      const age = RP.t - RP.t0;
       const a = 0.6 + age * 0.35;
       const r = RP.focusR || 60;
       return { pos: new T.Vector3(p.x + Math.sin(a) * r, p.y + (RP.focus ? 4 + r * 0.25 : 30), p.z + Math.cos(a) * r), look: new T.Vector3(p.x, p.y + 1, p.z), up: new T.Vector3(0, 1, 0), fov: 36, near: 0.2 };

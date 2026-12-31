@@ -55,6 +55,32 @@ line at a time with a priority and a rest after it; he ducks the music and follo
 `HW.voice.setEnabled(false)` switches him off. **`65-cues`:** the timed heat's clockwork (beats, ticks,
 bell) and the overdrive's cut-out, synthesised.
 
+### Photoreal round (same day, second session)
+
+Stewart: "Try to make it as photorealistic as possible and smooth out any bugs etc." Not deployed.
+
+- **The track was drawn inside out since v1.** Every face was wound backwards, so from above you saw
+  the underside, 2 mm too low and lit as if it faced the floor. That was why cars seemed to hover and
+  poke through banked walls. To check a mesh, compare each triangle's own direction with its
+  normals; every other mesh in all five sets passed. Do this for any new hand-built mesh.
+- **Cars stand on both axles** (`HW.trackDynamics.seat`, drawing only; a tenth value per car in replay
+  snapshots). The sim still rides one point.
+- **Photographed materials** (`HW.scans`, `50a-*`, sources and licences in `docs/SCANS.md`): oak,
+  carpet pile and a real room to reflect. The page is about 1.9 MB heavier. Boot waits for them.
+- **Lens and light** (`50-render-core`): the contact pass also carries colour from neighbours
+  (`aoPass.uniforms.bounce`), the near blur is gentler, opening cameras are lower and closer.
+- **Sparks** (`57-fx`) are thin wires of light and write depth in a second mesh (`DEPTH_ONLY`), because
+  the lens blurs by depth and took them for the wall behind them. Anything thin and bright needs that.
+- **`50c-govern`** keeps the frame rate: resolution first (1, 0.86, 0.74, 0.62), then quality, and back
+  up when there is room. A display capped at 30 or a slow processor gets full resolution back. It never
+  saves anything; only the player's own choice in Settings is stored. Tested on simulated machines and
+  once live on the software renderer, never on a real GPU.
+- **HUD**: `#dock` holds the bottom panels. `--dock`, `--heat-y` and `--heat-b` say how much room is
+  taken. `#ui` gets `live` during a heat and `done` on results. `U.tray()` folds a menu away,
+  `U.sheet()` opens a large panel (one at a time). Panels cover 20 to 31 % of a phone, from 47 to 76 %.
+- **Set 1's text no longer names the maker or the original set.** The real car names (Porsche 959, Ford
+  GT-90) are still shown.
+
 ### Where the look stands (critic scores, honest)
 
 Three critics looked at stills only, never at the game moving, and scored 1 to 10. The target is 9.5.
@@ -107,8 +133,11 @@ missed focus is the tool's fault, not the game's.
 measure again (load 00 to 48 in Node, run the sim, bank at a threshold, take the best of each seed).
 
 ### Stewart decides before a deploy
-The new title logo (`73-title.js`) is a flame-tailed badge. The art director critic noted that it sits
-close to the parodied brand's own flame logo. Keep it or redraw it; nothing else blocks on this.
+RESOLVED: the flame-tailed title badge is gone. The logo is now a hot water bottle, a little tired,
+driving as a racing car, with the name on its belly (`src/50b-logo.js`, drawn by `tools/logo/build.py`;
+no font is used). It is on the title, the set cards, the loading card, the hub lid, the set's box, the
+tab icon and the landing page. The landing page's clips and stills still show the old lid sticker until
+the footage is filmed again (resume plan, step 3).
 
 ### Resume plan
 1. Play it on real hardware for ten minutes, with sound. Fix what annoys before anything else.

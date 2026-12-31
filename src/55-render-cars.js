@@ -169,10 +169,11 @@
       scene.add(root);
       const blob = HW.tex.canvas(128, 128), bx = blob.getContext('2d'), im = bx.createImageData(128, 128);
       for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
-        // a rounded box with a wide soft edge, darkest right under the chassis
-        const qx = Math.max(0, Math.abs(x - 63.5) / 63.5 - 0.42) / 0.58, qy = Math.max(0, Math.abs(y - 63.5) / 63.5 - 0.6) / 0.4;
-        const d = Math.min(1, Math.hypot(qx, qy)), a = (1 - d) * (1 - d) * (1 + 2 * d);
-        im.data[(y * 128 + x) * 4 + 3] = 205 * a;
+        // a rounded box with a wide soft edge, darkest right under the chassis, and a tight dark
+        // pool where each tyre touches (the plane is 1.75 widths by 1.3 lengths of the car)
+        const ux = Math.abs(x - 63.5) / 63.5, uy = Math.abs(y - 63.5) / 63.5, qx = Math.max(0, ux - 0.42) / 0.58, qy = Math.max(0, uy - 0.6) / 0.4;
+        const d = Math.min(1, Math.hypot(qx, qy)), a = (1 - d) * (1 - d) * (1 + 2 * d), t = Math.hypot((ux - 0.465) / 0.17, (uy - 0.54) / 0.12), k = t < 1 ? (1 - t * t) * (1 - t * t) : 0;
+        im.data[(y * 128 + x) * 4 + 3] = 205 * a + (250 - 205 * a) * k * 0.9;
       }
       bx.putImageData(im, 0, 0);
       const plane = new T.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
@@ -225,8 +226,12 @@
         m.visible = replay ? !!c._replayVisible : c.mode !== 'parked';
         this.blob(k++, c, m.visible);
         if (!m.visible) continue;
-        m.position.set(c.pos.x, c.pos.y, c.pos.z);
+        // what its paint mirrors from below: the orange channel it runs in, or the floor
+        const near = m.userData.around;
+        if (near) { if (c.mode === 'track') { near.ground.setRGB(0.5, 0.115, 0.016); near.side = 0.95; } else { near.ground.setRGB(0.05, 0.05, 0.065); near.side = 0; } }
         m.quaternion.set(c.quat.x, c.quat.y, c.quat.z, c.quat.w);
+        _c.a.set(0, 1, 0).applyQuaternion(m.quaternion);
+        m.position.set(c.pos.x, c.pos.y, c.pos.z).addScaledVector(_c.a, replay ? c._replaySeat || 0 : HW.trackDynamics.seat(c));
         // wheels: on the track they roll with the car; free, they keep their spin and slow
         let w;
         if (replay) { w = ((c._replaySpin || 0) - (it.lastReplaySpin ?? c._replaySpin ?? 0)) / Math.max(dt, 1e-4); it.lastReplaySpin = c._replaySpin; it.spin = c._replaySpin || 0; }
@@ -246,8 +251,10 @@
       this.fly(live, sim);
       this.ribbons(live);
       const fc = followed && followed.mode !== 'parked' ? followed : null;
-      this.marker.visible = !!fc && fc.mode !== 'track';
-      if (this.marker.visible) this.marker.position.set(fc.pos.x, 0.06, fc.pos.z);
+      // it helps to find a stray car from across the room; close up it would only be paint on the rug
+      const far = fc && fc.mode !== 'track' ? HW.math.clamp((HW.render.camera.position.distanceTo(fc.pos) - 45) / 45, 0, 1) : 0;
+      this.marker.visible = far > 0;
+      if (far > 0) { this.marker.position.set(fc.pos.x, 0.06, fc.pos.z); this.marker.material.opacity = 0.8 * far; }
     },
 
     // the contact shadow: on the running surface under a car on the track (it shrinks as the car

@@ -254,8 +254,9 @@
       C.controls.minDistance = 7; C.controls.maxDistance = 320;
       C.controls.maxPolarAngle = Math.PI * 0.492;
       C.controls.zoomSpeed = 0.8; C.controls.rotateSpeed = 0.75;
+      C.calm = calm();
       // a slow turntable until the viewer takes the camera
-      C.controls.autoRotate = true; C.controls.autoRotateSpeed = 0.35;
+      C.controls.autoRotate = !C.calm; C.controls.autoRotateSpeed = 0.35;
       C.controls.addEventListener('start', () => { C.controls.autoRotate = false; });
       C.blend = null;
       C.tmp = { p: v3(), q: new T.Quaternion(), m: new T.Matrix4(), look: v3(), up: new T.Vector3(0, 1, 0), f: v3(), u: v3(), a: v3(), e: new T.Euler() };
@@ -266,7 +267,6 @@
       C.base = { p: v3(), q: new T.Quaternion() }; C.shown = { p: v3(), q: new T.Quaternion() }; C.shaken = false;
       C.orb = { p: v3(), q: new T.Quaternion() };
       C.crash = null; C.jump = null; C.lastJumpCam = -1e9; C.clock = 0;
-      C.calm = calm();
       C.frameSet();
       HW.bus.on('crash', (e) => C.onCrash(e));
       HW.bus.on('derail', (e) => { if (e.cause === 'jump') C.onJump(e); });
@@ -282,13 +282,13 @@
       if (!L || !L.bounds) return;
       geometry(L);
       const b = L.bounds, t = new T.Vector3(b.centre[0], b.centre[1] * 0.6, b.centre[2]);
-      const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); let pitch = 0.45;
+      const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); let pitch = 0.35;
       // square on, a long thin set is a ribbon across a room: look down it from one corner, low,
       // so the near end is big and the rest falls away behind it (never past the walls' side)
       const wx = b.hi[0] - b.lo[0], wz = b.hi[2] - b.lo[2], flat = Math.hypot(from.x, from.z);
       if (Math.max(wx, wz) > Math.min(wx, wz) * 1.6) {
         const a = 42 * Math.PI / 180, long = Math.cos(a) * flat, side = Math.sin(a) * flat, sx = from.x < 0 ? -1 : 1, sz = from.z < 0 ? -1 : 1;
-        from.x = sx * (wx > wz ? long : side); from.z = sz * (wx > wz ? side : long); pitch = 0.31;
+        from.x = sx * (wx > wz ? long : side); from.z = sz * (wx > wz ? side : long); pitch = 0.235;
       }
       from.y = Math.min(from.y * 0.8, flat * pitch);
       from.normalize();
@@ -306,7 +306,7 @@
         // a slide moves the near end of the set across the frame faster than the far end: allow for
         // the depth of whichever points are at the edges, or a set seen end-on never settles
         t.addScaledVector(right, ((x0 + x1) / 2 + 0.04) * tx * 1.4 / (1 / a0 + 1 / a1)).addScaledVector(up, ((y0 + y1) / 2 + 0.1) * ty * 1.4 / (1 / b0 + 1 / b1));
-        far = M.clamp(far * Math.pow(Math.max((x1 - x0) / 1.56, (y1 - y0) / 1.4), 0.5), 40, 315);
+        far = M.clamp(far * Math.pow(Math.max((x1 - x0) / 1.64, (y1 - y0) / 1.45), 0.5), 40, 315);
       }
       // the frame's centre line may pass above the floor or below it: orbit a point near the set
       // (the lens stays where the fit put it: only the point it turns about comes nearer)
@@ -331,6 +331,8 @@
       C.intro = null;
       if (blend) { C.startBlend(); C.orb.p.copy(C.home.pos); C.camera.lookAt(C.controls.target); }
     },
+
+    reopen() { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = !C.calm; if (!C.calm) C.startIntro(); },
 
     // shake: strength 0..1, weaker with distance from pos (an {x,y,z} or an array)
     kick(strength, pos) {
@@ -382,7 +384,7 @@
       C.controls.enabled = mode === 'orbit';
       C.controls.autoRotate = false;
       if (mode === 'orbit') {
-        if (C.pending) { C.pending = false; C.blend = null; C.frameSet(); C.controls.autoRotate = true; C.startIntro(); HW.bus.emit('camera', { mode, car: C.car }); return; }
+        if (C.pending) { C.reopen(); HW.bus.emit('camera', { mode, car: C.car }); return; }
         // orbit around wherever we were looking
         const fwd = new window.THREE.Vector3(0, 0, -1).applyQuaternion(C.camera.quaternion);
         C.controls.target.copy(C.camera.position).addScaledVector(fwd, M.clamp(C.focusDist, 20, 90));
@@ -412,8 +414,14 @@
 
     // desired camera pose for the current mode -> {pos, look, up, fov, near} (null: orbit)
     desired(dt, sim) {
-      const D = C.D, car = C.car && C.car.mode !== 'parked' ? C.car : null;
       if (HW.replay && HW.replay.active) return HW.replay.camera(dt);
+      let car = C.car && C.car.mode !== 'parked' ? C.car : null;
+      // the car it followed was picked up, or none was out yet: take the next one that runs
+      if (!car && (C.mode === 'chase' || C.mode === 'onboard')) {
+        car = sim.cars.find((c) => c.mode === 'track') || null;
+        if (car) { C.startBlend(); C.chase.pos = null; HW.ui.follow(car, true); }
+      }
+      const D = C.D;
       D.up.set(0, 1, 0); D.near = 0.3; D.rigid = false; D.soft = 0; D.hand = 0; D.ap = 0.5; D.pull = 5; D.turn = 0;
       if (C.crash) {
         const K = C.crash; K.real += dt;
@@ -584,6 +592,11 @@
 
     update(dt, sim) {
       const cam = C.camera, X = C.tmp; C.clock += dt;
+      // The title opened over the opening flight: put the flight away, and play it from the start
+      // when the title closes (the title would hand back the pose it found, down on the rug).
+      const titled = !!(HW.title && HW.title.isOpen);
+      if (titled && C.intro) { C.pending = true; C.endIntro(false); C.orb.p.copy(cam.position); }
+      if (!titled && C.pending && C.mode === 'orbit') C.reopen();
       // take last frame's shake off again, unless someone else has moved the camera since
       const mine = C.last && cam.position.distanceToSquared(C.shown.p) < 1e-8;
       if (mine && C.shaken) { cam.position.copy(C.base.p); cam.quaternion.copy(C.base.q); }
@@ -596,10 +609,11 @@
         cam.position.lerpVectors(I.a, C.home.pos, u); cam.position.y = M.lerp(I.a.y, C.home.pos.y, u * u); stand(cam.position, 1.5);
         X.look.lerpVectors(I.q, C.controls.target, v); cam.up.set(0, 1, 0); cam.lookAt(X.look);
         cam.fov = fit(M.lerp(46, 38, u)); cam.near = 0.3; cam.updateProjectionMatrix();
-        focus = cam.position.distanceTo(X.look); ap = M.lerp(0.7, 0.14, u); pull = 9; hand = (1 - u) * 0.6;
+        focus = cam.position.distanceTo(X.look); ap = M.lerp(0.7, 0.52, u); pull = 9; hand = (1 - u) * 0.6;
         if (I.t >= I.dur) { C.intro = null; C.orb.p.copy(cam.position); }
       } else {
         const des = C.desired(dt, sim);
+        if (C.mode !== 'orbit') C.controls.enabled = !des;      // nobody to ride with: the view is the viewer's
         if (!des) {
           // orbit mode: OrbitControls owns the camera; a blend plays over its pose, not into it
           if (C.blend) cam.position.copy(C.orb.p);
@@ -608,7 +622,12 @@
           if (C.blend) C.applyBlend(dt, null);
           const want = fit(38);
           if (!C.blend && (Math.abs(cam.fov - want) > 0.05 || cam.near !== 0.5)) { cam.fov = want; cam.near = 0.5; cam.updateProjectionMatrix(); }
-          focus = C.heroDist(cam, sim); ap = M.lerp(0.4, 0.14, M.clamp((focus - 14) / 80, 0, 1)); pull = 9;
+          // up close the lens follows a car; from across the rug it holds the set and lets the room go
+          const whole = cam.position.distanceTo(C.controls.target), wide = M.clamp((whole - 50) / 45, 0, 1);
+          // focus a third of the way in, as a photographer would: the near end of the track stays crisp
+          const b = sim.layout.bounds, p = cam.position, out = (i, v) => Math.max(b.lo[i] - v, 0, v - b.hi[i]);
+          const near = Math.hypot(out(0, p.x), out(1, p.y), out(2, p.z));
+          focus = M.lerp(C.heroDist(cam, sim), Math.min(whole, Math.max(40, near * 1.42)), wide); ap = M.lerp(0.42, 0.52, wide); pull = 9;
         } else {
           X.m.lookAt(des.pos, des.look, des.up); X.q.setFromRotationMatrix(X.m);
           const fov = fit(des.fov); let k = damp(6, dt);

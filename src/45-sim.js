@@ -506,7 +506,7 @@
     // ------------------------------------------------------------ replay buffer
     snapshot() {
       const R = this.record;
-      const cars = this.cars.map((c) => [c.pos.x, c.pos.y, c.pos.z, c.quat.x, c.quat.y, c.quat.z, c.quat.w, c.wheelSpin, c.mode === 'parked' ? 0 : 1]);
+      const cars = this.cars.map((c) => [c.pos.x, c.pos.y, c.pos.z, c.quat.x, c.quat.y, c.quat.z, c.quat.w, c.wheelSpin, c.mode === 'parked' ? 0 : 1, HW.trackDynamics.seat(c)]);
       R.buf.push({ t: this.time, cars, foam: this.power.state.wheelAngle, on: this.power.state.on });
       if (R.buf.length > R.max) R.buf.shift();
     }

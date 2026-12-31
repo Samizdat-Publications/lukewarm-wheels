@@ -1,6 +1,8 @@
 // 77-heat-ui.js - the oven dial: what HW.heat (48-heat.js) knows, at a glance. A cream enamel
 // thermostat with a needle, the level's name, the unbanked pot, the multiplier and a fat BANK
-// button (B or Enter). Points pop up where they were earned, projected from the 3D position.
+// button (B or Enter). It is the loudest thing in the HUD; during a heat the clock hangs from it
+// as a stub (78-run-ui.js, which sets U.deck to the stub's height). Points pop up beside where
+// they were earned, as little printed stickers: never on top of the car that earned them.
 //
 // All its CSS is injected here. It lives inside #ui, so the title and photo mode hide it with
 // the rest. The DOM is only written when a value changes, and layout is only measured on
@@ -8,16 +10,15 @@
 (function (HW) {
   const h = (tag, cls, ...kids) => { const el = document.createElement(tag); if (cls) el.className = cls; el.append(...kids); return el; };
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
-  const COL = ['#8fb4c9', '#e9c46a', '#f6a53a', '#ff7a1c', '#ff4a1f', '#ff2440'];
   // the same six, dark enough to read on cream card
   const INK = ['#33698a', '#8a5c00', '#a84a00', '#c23a00', '#c4141c', '#a3001e'];
   const SAY = ['AS ADVERTISED', 'Like a car seat in May.', 'Butter would soften. Eventually.', 'A grown-up has looked up.', 'That smell is the carpet.', 'The grown-up is now standing.'];
   const SAFE = ['Banked at room temperature.', 'Safe. Sensible, even.', 'Safe. Back to lukewarm.', 'Safe. That took nerve.', 'Safe. The curtains survived.', 'Safe. Nobody will believe you.'];
   const LOST = ['Nobody saw.', 'Nobody saw.', 'It was only toasty.', 'You had a button for that.', 'The button was right there.', 'We will not speak of this one.'];
-  const NPOP = 12;
+  const NPOP = 12, SIDE = [0, 104, -104, 208, -208, 128, -128];
 
   const css = `
-  #heat { --hc: #33698a; position: absolute; left: 0; top: 0; width: 324px; height: 82px; box-sizing: border-box; padding: 0 9px 0 6px; z-index: 4;
+  #heat { --hc: #33698a; position: absolute; left: 0; top: 0; width: 340px; height: 82px; box-sizing: border-box; padding: 0 9px 0 6px; z-index: 4;
     display: grid; grid-template-columns: 94px 1fr auto; column-gap: 7px; align-items: center; contain: layout style; user-select: none;
     border-radius: 7px; color: var(--ink);
     background: var(--card);
@@ -39,16 +40,15 @@
   #heat svg { display: block; width: 94px; height: 72px; overflow: visible; }
   #heat .zone { opacity: .34; transition: opacity .3s; } #heat .zone.on { opacity: 1; }
   #heat .mid { min-width: 0; }
-  #heat .name { font: 400 17px/1 var(--display); letter-spacing: .02em; color: var(--hc); white-space: nowrap; transform-origin: left center; transition: color .4s; }
+  #heat .name { font: 400 17px/1 var(--display); letter-spacing: .02em; color: var(--hc); white-space: nowrap; transform-origin: left center; }
   #heat .pot { font: 800 32px/.98 var(--label); font-variant-numeric: tabular-nums; letter-spacing: .005em; white-space: nowrap; transform-origin: left center; margin-top: 2px; }
-  #heat .safe { font: 600 11px/1.1 var(--label); letter-spacing: .06em; color: #5a5242; white-space: nowrap; font-variant-numeric: tabular-nums; margin-top: 2px; }
-  
-  #heat button { position: relative; width: 74px; height: 62px; padding: 0; border: 2px solid var(--ink); border-radius: 8px; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: 5px; cursor: pointer;
+  #heat .safe { font: 600 13px/1.1 var(--label); letter-spacing: .03em; color: #5a5242; white-space: nowrap; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  #heat button { position: relative; width: 78px; height: 62px; padding: 0; border: 2px solid var(--ink); border-radius: 8px; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: 5px; cursor: pointer;
     color: var(--ink); background: linear-gradient(180deg, #ffd65e, #ffb52e); box-shadow: inset 0 2px 0 rgba(255,255,255,.65), 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s, filter .25s, opacity .25s; }
   #heat button .w { font: 400 21px/1 var(--display); letter-spacing: .03em; }
-  #heat button .k { font: 700 11px/1 var(--label); letter-spacing: .08em; padding: 3px 8px; border-radius: 4px; background: var(--ink); color: #fff6e2; }
+  #heat button .k { font: 700 12px/1 var(--label); letter-spacing: .08em; padding: 3px 8px; border-radius: 4px; background: var(--ink); color: #fff6e2; }
   #heat button:active, #heat button.hit { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--ink); }
-  #heat button:disabled { background: var(--card-2); color: #857a62; border-color: #a89b7e; box-shadow: none; opacity: 1; cursor: default; } #heat button:disabled .k { background: #a89b7e; }
+  #heat button:disabled { background: var(--card-2); color: #6d6350; border-color: #a89b7e; box-shadow: none; opacity: 1; cursor: default; } #heat button:disabled .k { background: #7d7260; }
   #heat.l3 button:not(:disabled), #heat.l4 button:not(:disabled) { background: linear-gradient(180deg, #ff9a3f, #ff6a13); } #heat.l5 button:not(:disabled) { background: linear-gradient(180deg, #ec3a2c, #c4141c); color: #fff6e2; }
   #heat button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   #heat.l3 button:not(:disabled), #heat.l4 button:not(:disabled), #heat.l5 button:not(:disabled) { animation: heatThrob 1s ease-in-out infinite; }
@@ -68,7 +68,7 @@
   @keyframes heatSlap { 0% { opacity: 0; transform: translate(-50%,-50%) scale(2.1) rotate(-22deg); } 14% { opacity: 1; transform: translate(-50%,-50%) scale(.94) rotate(-8deg); } 22%, 78% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-50%,-90%) scale(.7) rotate(-4deg); } }
   @keyframes heatAsh { 0% { opacity: 0; transform: translate(-50%,-50%) scale(1.7) rotate(9deg); } 12% { opacity: 1; transform: translate(-50%,-50%) scale(.96) rotate(5deg); } 20%, 60% { opacity: 1; transform: translate(-50%,-50%) rotate(5deg); filter: none; } 100% { opacity: 0; transform: translate(-50%,60%) rotate(14deg); filter: blur(3px) grayscale(1); } }
   /* the sticker (banked) and the stamp (burnt): only for a pot worth the paper */
-  #heat-stamp { position: absolute; left: 50%; top: calc(var(--heat-b, 96px) + 150px); width: 210px; height: 210px; display: none; transform: translate(-50%,-50%) rotate(-8deg); text-align: center; }
+  #heat-stamp { position: absolute; left: 50%; top: calc(var(--heat-b, 96px) + 140px); width: 210px; height: 210px; display: none; transform: translate(-50%,-50%) rotate(-8deg); text-align: center; }
   #heat-stamp.on { display: grid; place-content: center; } #heat-stamp.sm { width: 158px; height: 158px; }
   #heat-stamp svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 8px rgba(35,16,4,.45)); }
   #heat-stamp b, #heat-stamp i { position: relative; display: block; } #heat-stamp i { font: 800 17px/1 var(--label); letter-spacing: .1em; color: var(--red); }
@@ -85,25 +85,43 @@
   @keyframes heatDrop { 100% { transform: translateY(17px) scale(.36); color: #1c6b35; opacity: .5; } }
   @keyframes heatSafe { 25% { color: #1c6b35; transform: scale(1.12); } }
   #heat .safe { transform-origin: left center; }
-  #heat-say { position: absolute; left: 0; top: 0; width: 324px; text-align: center; pointer-events: none !important; opacity: 0; transition: opacity .2s; z-index: 4; }
-  #heat-say span { display: inline-block; padding: 5px 13px 6px; border-radius: 0 0 5px 5px; background: var(--ink); color: #fff6e2; font: 600 14px/1.15 var(--label); letter-spacing: .035em; font-variant-numeric: tabular-nums; }
-  #heat-say span b { font: 400 16px/1 var(--display); margin-right: 7px; color: var(--hc, #ffc93c); }
-  #heat-say.show { opacity: 1; }
-  #heat-pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none !important; z-index: 3; contain: strict; }
-  .hpop { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; text-align: center; white-space: nowrap; color: #ffd25a; }
-  .hpop b { display: block; font: 400 30px/1 var(--display); text-shadow: 0 2px 0 #5c1800, 0 0 3px #5c1800, 0 3px 12px rgba(0,0,0,.55); }
-  .hpop i { display: block; font: 700 13px/1.1 var(--label); letter-spacing: .1em; color: #fff3dc; text-shadow: 0 1px 2px #2a0d00, 0 0 8px rgba(0,0,0,.8); }
-  .hpop.lap b { font-size: 17px; color: #ffeccb; } .hpop.lap i { display: none; }
-  .hpop.miss b, .hpop.spill b { color: #ff6a4a; } .hpop.dodge b { color: #ffb14a; }
-  #heat-say.boil span { margin-top: 14px; border-radius: 5px; }
-  .hpop.tight b { font-size: 38px; color: #ff8b2e; }
-  @media (max-width: 480px) {
-    #heat { width: 318px; height: 74px; grid-template-columns: 82px 1fr auto; column-gap: 7px; } #heat svg { width: 82px; height: 63px; }
-    #heat .pot { font-size: 28px; } #heat button { width: 70px; height: 56px; } #heat-say { width: 318px; }
+  #heat-say { position: absolute; left: var(--heat-x, 0); top: var(--heat-b, 96px); width: var(--heat-w, 340px); text-align: center; pointer-events: none !important; opacity: 0; transform: translateY(-7px); transition: opacity .16s, transform .2s ease-out; z-index: 2; }
+  #heat-say span { display: inline-block; padding: 5px 12px 6px; border-radius: 0 0 6px 6px; background: var(--card); color: var(--ink); font: 600 14px/1.15 var(--label); letter-spacing: .02em; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px rgba(20,32,63,.2), 0 4px 9px rgba(35,16,4,.26); }
+  #heat-say span b { font: 400 16px/1 var(--display); margin-right: 7px; color: var(--hc, #a84a00); }
+  #heat-say span b:empty { display: none; }
+  #heat-say.show { opacity: 1; transform: none; }
+  #heat-pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none !important; z-index: 1; contain: strict; }
+  #heat-say.boil:not(.live) span { margin-top: 14px; border-radius: 6px; }
+  /* a pop is a die-cut sticker: cream margin, ink line, the number in print and a ribbon for the
+     reason. The tail points at the spot. It stays opaque until it is peeled off. */
+  .hpop { position: absolute; left: 0; top: 0; display: none; will-change: transform; text-align: center; white-space: nowrap; --f: #ffc93c; --n: #14203f; --g: #c4141c; }
+  .hpop.on { display: block; } #heat-pops:has(#heat-stamp.on) .hpop, #ui:has(#toast.show) .hpop { display: none; }
+  .hpop b { position: relative; display: block; width: max-content; margin: 0 auto; padding: 4px 13px 9px 11px; border-radius: 7px; font: 400 25px/1 var(--display); letter-spacing: .01em; color: var(--n);
+    background: radial-gradient(circle, rgba(196,60,0,.30) 27%, transparent 31%) 0 0/6px 6px, var(--f); box-shadow: inset 0 0 0 1.5px #14203f, 0 0 0 3px #fff6e2, 0 0 0 4.5px #14203f, 0 7px 10px rgba(35,16,4,.38); }
+  .hpop b::after { content: ''; position: absolute; left: 50%; bottom: -19px; margin-left: -6px; border: 6px solid transparent; border-top: 9px solid #14203f; border-bottom: 0; }
+  .hpop i { position: relative; z-index: 1; display: block; width: max-content; margin: -8px auto 0; padding: 3px 8px 4px; border-radius: 3px; font: 700 13px/1 var(--label); letter-spacing: .04em; color: #fff6e2; background: var(--g); box-shadow: 0 0 0 1.5px #14203f; transform: rotate(2.5deg); }
+  .hpop i:empty { display: none; }
+  /* small change: a lap is a paper tab with no ribbon */
+  .hpop.lap b { padding: 3px 8px 4px; font-size: 15px; border-radius: 4px; background: #fff6e2; box-shadow: 0 0 0 1.5px #14203f, 0 3px 6px rgba(35,16,4,.3); } .hpop.lap i, .hpop.lap b::after { display: none; }
+  /* under a centimetre, or a big jump: a red burst behind it */
+  .hpop svg { position: absolute; left: 50%; top: 50%; width: 132px; height: 92px; margin: -46px 0 0 -66px; display: none; overflow: visible; filter: drop-shadow(0 5px 6px rgba(35,16,4,.35)); }
+  .hpop.tight svg { display: block; } .hpop.tight { --f: #fff6e2; --n: #c4141c; --g: #14203f; } .hpop.tight b { font-size: 31px; box-shadow: inset 0 0 0 1.5px #14203f; } .hpop.tight b::after { bottom: -30px; border-top-width: 13px; }
+  .hpop.jump { --f: #8fb7ff; --g: #24469f; } .hpop.dodge { --f: #ff9a4c; }
+  .hpop.miss, .hpop.spill { --f: #2f2620; --n: #ff8a68; --g: #6d6350; } .hpop.miss b, .hpop.spill b { background: var(--f); }
+  @media (max-width: 720px), (max-height: 480px) {
+    #heat { width: min(344px, calc(100vw - 16px)); height: 68px; grid-template-columns: 80px 1fr auto; } #heat svg:not(.cloud):not(.drip) { width: 80px; height: 61px; }
+    #heat .name { font-size: 15px; } #heat .pot { font-size: 25px; line-height: .95; } #heat .safe { font-size: 12px; } #heat svg .mult { font-size: 15.5px !important; } #heat button { width: 84px; height: 52px; } #heat button .w { font-size: 22px; }
+    .hpop b { font-size: 21px; padding: 3px 11px 8px 9px; } .hpop.tight b { font-size: 25px; } .hpop svg { width: 108px; height: 76px; margin: -38px 0 0 -54px; } #heat-stamp, #heat-stamp.sm { width: 140px; height: 140px; } #heat-stamp b, #heat-stamp.sm b { font-size: 32px; } #heat-stamp i, #heat-stamp.sm i { font-size: 14px; }
+    #heat-stamp.bust { width: 208px; height: 76px; } #heat-stamp { top: calc(var(--heat-b, 96px) + 112px); }
   }
+  @media (max-width: 480px) and (max-height: 700px) { #heat { width: min(312px, calc(100vw - 16px)); height: 62px; grid-template-columns: 74px 1fr auto; } #heat svg:not(.cloud):not(.drip) { width: 74px; height: 56px; } #heat .pot { font-size: 23px; } #heat button { width: 80px; height: 48px; } #heat svg .mult { font-size: 16.5px !important; } }
+  /* on a phone the trophy card has the place under the gauge: the stamp waits below it */
+  @media (max-width: 720px) and (min-height: 481px) { #heat-stamp { transition: top .3s; } #ui:has(#trophy-toast.show) #heat-stamp { top: calc(var(--heat-b, 96px) + 192px); } }
+  @media (max-height: 480px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 84px); } #heat-stamp:not(.bust) { width: 124px; height: 124px; } }
+  @media (max-height: 380px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 68px); } #heat-stamp:not(.bust) { width: 104px; height: 104px; } }
   /* no keys on a touch screen: the word gets the whole button */
   @media (hover: none) { #heat button .k { display: none; } }
-  @media (prefers-reduced-motion: reduce) { #heat, #heat *, #heat-stamp { animation: none !important; } #heat.l5 .puff, #heat.l4 .puff.s { opacity: .9; } }`;
+  @media (prefers-reduced-motion: reduce) { #heat, #heat *, #heat-stamp, #heat-say { animation: none !important; transition: none !important; } #heat.l5 .puff, #heat.l4 .puff.s { opacity: .9; } }`;
 
   // the dial: six enamel zones over 200 degrees, a needle that hangs a little behind the truth
   const A0 = -100, SPAN = 200, R = 37, CX = 50, CY = 47;
@@ -125,12 +143,14 @@
       <g class="needle"><path d="M48.3 50 L49.4 15 L50.6 15 L51.7 50 Z" fill="#c4160c"/><path d="M48.6 47 L51.4 47 L51 57 L49 57 Z" fill="#8c0f08"/></g>
       <circle cx="50" cy="47" r="5.4" fill="#2b1a16"/><circle cx="48.7" cy="45.5" r="1.8" fill="#8a6a5c"/>
       <rect class="badge" x="35" y="55" width="30" height="16" rx="8" fill="#14203f" stroke="#f7edd8" stroke-width="1.2"/>
-      <text class="mult" x="50" y="67" text-anchor="middle" style="font:700 12.5px var(--label)" fill="#ffd873">x1</text>
+      <text class="mult" x="50" y="67" text-anchor="middle" style="font:700 13.5px var(--label)" fill="#ffd873">x1</text>
     </svg>`;
   }
 
   // boiling over: what runs down the front, and cartoon steam out of both sides
   const DRIP = '<svg class="drip" viewBox="0 0 300 17" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300V3Q290 4 288 11 284 18 280 9 278 4 262 4 236 4 230 6 226 13 221 6 214 3 150 4 96 5 90 8 85 16 79 8 74 4 40 4 30 5 26 14 20 17 16 8 12 4 0 3Z" fill="#a3001e" stroke="#14203f" stroke-width="1.5"/><path d="M40 0H262Q256 2 252 9 247 13 243 5 200 2 128 3 122 4 118 12 112 12 109 4 60 2 40 0Z" fill="#e8301c"/></svg>';
+  const spikes = Array.from({ length: 28 }, (_, i) => { const a = i * Math.PI / 14, r = i % 2 ? 0.74 : 1; return (66 + 64 * r * Math.sin(a)).toFixed(1) + ',' + (46 - 44 * r * Math.cos(a)).toFixed(1); }).join(' ');
+  const BANG = `<svg viewBox="0 0 132 92" aria-hidden="true"><polygon points="${spikes}" fill="#ffc93c" stroke="#fff6e2" stroke-width="7" stroke-linejoin="round"/><polygon points="${spikes}" fill="#e8301c" stroke="#14203f" stroke-width="2" stroke-linejoin="round"/></svg>`;
   const CLOUD = '<svg class="cloud" viewBox="0 0 34 25" aria-hidden="true"><path d="M9 22a6.500 6.500 0 0 1-1-12.900 8 8 0 0 1 14.500-2.600A7.200 7.200 0 0 1 26 22Z" fill="#fffaf0" stroke="#14203f" stroke-width="2"/></svg>';
   const burst = (n, a, b) => Array.from({ length: n * 2 }, (_, i) => { const t = i * Math.PI / n, q = i % 2 ? b : a; return (100 + q * Math.cos(t)).toFixed(1) + ',' + (100 + q * Math.sin(t)).toFixed(1); }).join(' ');
   const STAR = `<svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="${burst(16, 98, 80)}" fill="#14203f"/><polygon points="${burst(16, 92, 75)}" fill="#ffc93c"/><circle cx="100" cy="100" r="66" fill="none" stroke="#fff6e2" stroke-width="3"/></svg>`;
@@ -156,17 +176,18 @@
       U.say = h('div'); U.say.id = 'heat-say'; U.say.setAttribute('aria-live', 'polite');
       U.layer = h('div'); U.layer.id = 'heat-pops'; U.layer.setAttribute('aria-hidden', 'true');
       U.pops = [];
-      for (let i = 0; i < NPOP; i++) { const b = h('b'), i2 = h('i'), p = h('div', 'hpop', b, i2); U.layer.append(p); U.pops.push({ el: p, b, i: i2, t: -1, pos: { x: 0, y: 0, z: 0 } }); }
+      for (let i = 0; i < NPOP; i++) { const b = h('b'), i2 = h('i'), p = h('div', 'hpop'); p.innerHTML = BANG; p.append(b, i2); U.layer.append(p); U.pops.push({ el: p, b, i: i2, t: -1, tilt: i % 2 ? 3.5 : -4, x: 0, y: 0, dx: null, pos: { x: 0, y: 0, z: 0 } }); }
       U.layer.append(U.stampEl);
       root.append(U.layer, U.say, el);
-      Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false, flash: '' });
+      Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false, flash: '', deck: 0, box: { x: 0, w: 340, b: 96, d: 600 }, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
       U.v = new window.THREE.Vector3();
 
       const on = (t, f) => HW.bus.on(t, f);
       on('heatAdd', (e) => U.pop(e));
-      on('heat', (e) => { if (e.level > e.prev && e.level > 0) { U.kick('up'); U.tell(HW.heat.LEVELS[e.level], SAY[e.level], 2.4, COL[e.level]); } });
-      on('heatBust', (e) => { U.kick('bust', 1250); U.hold = 1.2; U.flash = 'BURNT'; U.set('pot', U.potEl, '-' + fmt(e.lost)); U.tell('BURNT: -' + fmt(e.lost), LOST[e.level], 2.8, '#ff6a4a'); if (e.level > 1) U.stamp('bust', 'BURNT', '-' + fmt(e.lost), 1600); });
-      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.set('pot', U.potEl, fmt(e.points)); U.tell('BANKED ' + fmt(e.points), e.best ? 'Best on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#7dffb0'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
+      // the gauge says the level itself, so the caption only adds the aside
+      on('heat', (e) => { if (e.level > e.prev && e.level > 0) { U.kick('up'); U.tell('', SAY[e.level], 2.4); } });
+      on('heatBust', (e) => { U.kick('bust', 1250); U.hold = 1.2; U.flash = 'BURNT'; U.set('pot', U.potEl, '-' + fmt(e.lost)); U.tell(e.level > 1 ? '' : 'BURNT -' + fmt(e.lost), LOST[e.level], 2.8, '#a90f17'); if (e.level > 1) U.stamp('bust', 'BURNT', '-' + fmt(e.lost), 1600); });
+      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.set('pot', U.potEl, fmt(e.points)); U.tell(e.level > 0 ? '' : 'BANKED ' + fmt(e.points), e.best ? 'Best on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#1c6b35'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
       addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase(), a = document.activeElement;
         if ((k !== 'b' && k !== 'enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !U.open()) return;
@@ -217,12 +238,12 @@
     tell(head, text, secs, col) {
       if (!HW.heat.active) U.place();
       U.say.replaceChildren(h('span', '', h('b', '', head), text));
-      U.say.style.setProperty('--hc', col || '#ffc93c');
+      U.say.style.setProperty('--hc', col || '#a84a00');
       U.say.classList.add('show'); U.sayT = secs;
     },
 
     pop(e) {
-      if (e.kind === 'race') { U.tell(e.label + ' +' + fmt(e.points), e.best ? 'Best yet. Paid straight in.' : 'Paid straight in. ' + fmt(e.total) + ' so far.', 3.2, '#ffc93c'); return; }
+      if (e.kind === 'race') { U.tell(e.label + ' +' + fmt(e.points), e.best ? 'Best yet. Paid straight in.' : 'Paid straight in. ' + fmt(e.total) + ' so far.', 3.2); return; }
       if (e.kind !== 'lap') U.kick(e.points < 0 ? 'lose' : 'add', e.points < 0 ? 420 : 190);
       if (!e.pos) return;
       const now = performance.now();
@@ -231,41 +252,37 @@
       let p = U.pops.find((q) => q.t < 0);
       if (!p) p = U.pops.reduce((a, b) => (b.t > a.t ? b : a));
       // a phone has room for one at a time: the newest wins, and lap money keeps quiet
-      if (innerWidth <= 720) {
+      if (innerWidth <= 720 || innerHeight <= 480) {
         if (e.kind === 'lap' && U.pops.some((q) => q.t >= 0)) return;
         for (const q of U.pops) if (q !== p && q.t >= 0) q.t = q.life;
       }
-      p.t = 0; p.pos.x = e.pos.x; p.pos.y = e.pos.y; p.pos.z = e.pos.z;
+      p.t = 0; p.dx = null; p.pos.x = e.pos.x; p.pos.y = e.pos.y; p.pos.z = e.pos.z;
       p.life = e.kind === 'lap' ? 0.8 : 1.35;
       p.b.textContent = (e.points < 0 ? '-' : '+') + fmt(Math.abs(e.points)); p.i.textContent = e.label || '';
-      p.el.className = 'hpop ' + (e.kind || '') + (/PAINT|BIG|NEARLY/.test(e.label || '') ? ' tight' : '');
+      p.lap = e.kind === 'lap'; p.big = e.points > 0 && /PAINT|BIG|NEARLY/.test(e.label || '');
+      p.el.className = 'hpop on ' + (e.kind || '') + (p.big ? ' tight' : '');
     },
 
-    // top centre if the brand and the camera bar leave room, else the first clear row below them
+    // top centre if the plate and the camera button leave room, else the first clear row below them
     place() {
       U.placeT = 1;
-      const W = innerWidth, on = HW.heat.active, w = U.el.offsetWidth || (on ? 0 : U.say.offsetWidth), hgt = U.el.offsetHeight;
+      const W = innerWidth, on = HW.heat.active, w = U.el.offsetWidth || (on ? 0 : 340), hgt = U.el.offsetHeight;
       if (!w) return;
       const box = (id) => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.width ? r : null; };
-      const br = box('brand'), cb = box('cambar'), ga = box('garage');
-      const lo = br ? br.right + 8 : 8, hi = cb ? cb.left - 8 : W - 8;
-      let x = (W - w) / 2, y = 10;
+      const br = box('brand'), cb = box('cambar'), lo = br ? br.right + 8 : 8, hi = cb ? cb.left - 8 : W - 8;
+      const top = br ? br.top : 12;
+      let x = (W - w) / 2, y = top;
       if (hi - lo >= w) x = Math.max(lo, Math.min(hi - w, x));
-      else {
-        const hits = (r) => r && r.left < x + w + 8 && r.right > x - 8;
-        if (cb && hits(cb)) y = Math.max(y, cb.bottom + 8);
-        if (br && hits(br)) y = Math.max(y, br.bottom + 8);
-        // beside the garage rather than over it
-        if (ga && W > 720 && hits(ga)) x = Math.max(8, ga.left - 10 - w);
-      }
-      const key = Math.round(x) + ',' + Math.round(y);
+      else y = Math.max(br ? br.bottom : 0, cb ? cb.top + 44 : 0) + 8;
+      const dk = document.getElementById('dock'), deck = on ? U.deck : 0;
+      Object.assign(U.box, { x: x + w / 2, w, b: y + hgt + deck, d: innerHeight - (dk ? dk.offsetHeight : 70) - 16 });
+      const key = [Math.round(x), Math.round(y), w, hgt, deck].join();
       if (key === U.last.place) return;
       U.last.place = key;
-      U.el.style.transform = ''; U.el.style.left = Math.round(x) + 'px'; U.el.style.top = Math.round(y) + 'px';
-      U.say.style.left = Math.round(x) + 'px'; U.say.style.top = Math.round(y + hgt) + 'px';
-      // for whatever hangs below the gauge (the toast, the run clock)
-      const R = document.documentElement.style;
-      R.setProperty('--heat-b', Math.round(y + hgt) + 'px'); R.setProperty('--heat-x', Math.round(x) + 'px'); R.setProperty('--heat-w', w + 'px');
+      U.el.style.left = Math.round(x) + 'px'; U.el.style.top = Math.round(y) + 'px';
+      // for whatever hangs from the gauge: the stub (at --heat-y), then the caption and the banners
+      const R = document.documentElement.style, put = (k, v) => R.setProperty(k, Math.round(v) + 'px');
+      put('--heat-y', y + hgt); put('--heat-b', y + hgt + deck); put('--heat-x', x); put('--heat-w', w);
     },
 
     update(dt, sim) {
@@ -287,7 +304,7 @@
         if (L.level !== H.level) {
           if (L.level != null) U.el.classList.remove('l' + L.level);
           L.level = H.level; U.el.classList.add('l' + H.level);
-          U.el.style.setProperty('--hc', H.level === 5 ? '#ffe27a' : INK[H.level]); U.el.dataset.level = H.level; U.say.classList.toggle('boil', H.level === 5);
+          U.el.style.setProperty('--hc', H.level === 5 ? '#ffe27a' : INK[H.level]); U.el.dataset.level = H.level; U.say.classList.toggle('boil', H.level === 5 && !U.deck);
           U.zones.forEach((z, i) => z.classList.toggle('on', i <= H.level));
         }
         const push = H.push > 1;
@@ -306,7 +323,7 @@
         }
         U.total += (H.banked - U.total) * Math.min(1, dt * 6);
         if (Math.abs(H.banked - U.total) < 1) U.total = H.banked;
-        const s = H.banked ? 'SAFE ' + fmt(U.total) : H.best ? 'BEST ' + fmt(H.best) : H.level ? 'NOT BANKED YET' : SAY[0];
+        const s = U.deck ? (H.canBank ? 'NOT BANKED YET' : 'NOTHING TO BANK') : H.banked ? 'SAFE ' + fmt(U.total) : H.best ? 'BEST ' + fmt(H.best) : H.level ? 'NOT BANKED YET' : SAY[0];
         U.set('safe', U.safe, s);
         if (L.can !== H.canBank) {
           L.can = H.canBank; U.btn.disabled = !H.canBank;
@@ -318,19 +335,49 @@
       U.rise(dt);
     },
 
-    // the pops: pinned to where they happened, rising in screen space
+    // put pop p at x, y, kept inside the window, clear of the gauge above it and the dock below
+    at(p, x, y) {
+      const m = U.box, top = Math.abs((p.x = Math.max(74, Math.min(innerWidth - 74, x))) - m.x) < m.w / 2 + 70 ? m.b + (p.lap ? 16 : p.big ? 80 : 60) : 96;
+      p.y = Math.max(top, Math.min(m.d - 34, y));
+    },
+    // the pop that p lies on, if any: bursts are bigger, and one already peeling does not count
+    hits(p, k) {
+      for (const q of U.pops) {
+        if (q === p || q.t < 0 || q.dx == null || q.t >= q.life * 0.86) continue;
+        const big = p.big || q.big, small = p.lap && q.lap;
+        if (Math.abs(q.x - p.x) < (big ? 124 : small ? 60 : 102) * k && Math.abs(q.y - p.y) < (big ? 84 : small ? 30 : 62) * k) return q;
+      }
+      return null;
+    },
+
+    // the pops: pinned beside where they happened and rising a little; slapped on, then peeled off
     rise(dt) {
-      const cam = HW.render.camera, W = innerWidth, Ht = innerHeight;
+      const cam = HW.render.camera, W = innerWidth, Ht = innerHeight, still = U.still;
       for (const p of U.pops) {
         if (p.t < 0) continue;
         p.t += dt;
         const u = p.t / p.life;
         U.v.set(p.pos.x, p.pos.y, p.pos.z).project(cam);
-        if (u >= 1 || U.v.z > 1) { p.t = -1; p.el.style.opacity = '0'; continue; }
-        const x = Math.max(70, Math.min(W - 70, (U.v.x + 1) / 2 * W)), y = Math.max(130, Math.min(Ht - 60, (1 - U.v.y) / 2 * Ht)) - 64 * (1 - (1 - u) * (1 - u));
-        const k = u < 0.12 ? 0.5 + 5.4 * u : Math.max(1, 1.15 - (u - 0.12) * 1.4);
-        p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${k.toFixed(2)})`;
-        p.el.style.opacity = (u < 0.65 ? 1 : (1 - u) / 0.35).toFixed(2);
+        if (u >= 1 || U.v.z > 1) { p.t = -1; p.el.className = 'hpop'; continue; }
+        // above the spot by the tail's length, so the car stays in view under it
+        const lap = p.lap, up = lap ? 26 : 58, lift = still ? 0 : (lap ? 16 : 30) * (1 - (1 - u) * (1 - u));
+        const sx = (U.v.x + 1) / 2 * W, sy = (1 - U.v.y) / 2 * Ht;
+        // a new one takes the first free place beside its spot; with none free, or if the camera
+        // slides two together later, the older one is peeled off early
+        if (p.dx == null) {
+          p.dx = 0;
+          for (const d of SIDE) { U.at(p, sx + d, sy - up - lift); if (!U.hits(p, 1)) { p.dx = d; break; } }
+        }
+        U.at(p, sx + p.dx, sy - up - lift);
+        const q = p.t < p.life * 0.86 && U.hits(p, 0.92);
+        if (q) { const o = q.t > p.t ? q : p; o.t = o.life * 0.86; }
+        const x = p.x, y = p.y;
+        let k = 1, a = p.tilt;
+        if (!still) {
+          if (p.t < 0.1) { k = 1.5 - 5.6 * p.t; a *= 3 - 26 * p.t; } else if (p.t < 0.2) { k = 0.94 + 0.6 * (p.t - 0.1); a *= 0.4 + 6 * (p.t - 0.1); }
+          if (u > 0.86) { const o = (u - 0.86) / 0.14; k = 1 - o * o; a += 26 * o * (a < 0 ? -1 : 1); }
+        }
+        p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${a.toFixed(1)}deg) scale(${Math.max(0, k).toFixed(3)})`;
       }
     },
   });

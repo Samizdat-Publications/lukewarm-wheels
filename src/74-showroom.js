@@ -45,15 +45,18 @@
     init(sim) {
       S.sim = sim;
       HW.bus.on('jump', (e) => { if (e.landed && (!S.best.get(e.car) || e.dist > S.best.get(e.car).dist)) S.best.set(e.car, { dist: e.dist, air: e.air }); });
+      // ahead of everyone (capture): while the showroom is up, the letters that drive the game
+      // must not reach the set behind it. Tab, Enter and Space still work the card's own buttons.
       addEventListener('keydown', (e) => {
-        if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || (HW.builderUI && HW.builderUI.panel) || (HW.title && HW.title.isOpen)) return;
-        const k = e.key.toLowerCase();
-        if (k === 'v') { S.active ? S.close() : S.open(); }
-        else if (!S.active) return;
-        else if (k === 'escape') S.close();
-        else if (k === 'arrowright') S.show(S.idx + 1);
-        else if (k === 'arrowleft') S.show(S.idx - 1);
-      });
+        const k = e.key.toLowerCase(), field = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+        if (e.ctrlKey || e.metaKey || e.altKey || (HW.builderUI && HW.builderUI.panel) || (HW.title && HW.title.isOpen) || (HW.photo && HW.photo.on)) return;
+        if (!S.active) { if (k === 'v' && !field && !e.repeat) S.open(); return; }
+        if (k === 'escape' || (k === 'v' && !field && !e.repeat)) S.close();
+        else if (!field && k === 'arrowright') S.show(S.idx + 1);
+        else if (!field && k === 'arrowleft') S.show(S.idx - 1);
+        else if (k === 'm') return;
+        e.stopImmediatePropagation();
+      }, true);
     },
 
     // ---------------------------------------------------------------- the studio
@@ -114,7 +117,7 @@
     open(car) {
       if (S.active) return;
       S.stage(); S.panelBuild();
-      S.wasPaused = HW.main.paused; HW.main.paused = true;
+      HW.main.hold('showroom', true);
       S.active = true;
       document.body.classList.add('showroom');
       S.panel.hidden = false;
@@ -124,7 +127,7 @@
     close() {
       if (!S.active) return;
       S.active = false;
-      HW.main.paused = S.wasPaused;
+      HW.main.hold('showroom', false);
       document.body.classList.remove('showroom');
       S.panel.hidden = true;
     },

@@ -20,8 +20,7 @@
     x.lineCap = 'round'; ribbon(); x.lineWidth = 74; x.strokeStyle = '#7d2208'; x.stroke(); x.lineWidth = 60; x.strokeStyle = '#ff6a1a'; x.stroke(); x.lineWidth = 34; x.strokeStyle = '#e2500c'; x.stroke(); x.lineWidth = 3; x.strokeStyle = '#ffd6a0'; x.stroke();
     x.save(); x.translate(330, 585); x.rotate(0.02); HW.drawCar(x, 0, 0, 3.6, '#c9321c'); x.restore(); x.save(); x.translate(925, 365); x.rotate(-1.25); HW.drawCar(x, 0, 0, 1.8, '#f0bf33'); x.restore();
     for (let k = 0; k < 9; k++) rect(20 + k * 9, 505 + k * 9, 120 - k * 8, 4, 'rgba(255,240,200,0.75)');
-    x.save(); x.translate(46, 150); x.rotate(-0.06); x.transform(1, 0, -0.16, 1, 0, 0); x.lineJoin = 'round';
-    for (const [t, y, s] of [['LUKEWARM', 0, 146], ['WHEELS', 142, 160]]) { x.font = `900 ${s}px ${FONT}`; x.lineWidth = 34; x.strokeStyle = '#160d14'; x.strokeText(t, 0, y, 680); x.lineWidth = 14; x.strokeStyle = '#fff0cb'; x.strokeText(t, 0, y, 680); x.fillStyle = y ? '#ffb52b' : '#e2381c'; x.fillText(t, 0, y, 680); }
+    x.save(); x.translate(20, 52); x.rotate(-0.05); HW.logo.draw(x, 0, 0, 690);
     x.restore();
     x.fillStyle = '#ffd44a'; x.beginPath(); for (let k = 0; k < 28; k++) { const a = k * Math.PI / 14, r = k % 2 ? 82 : 66; x.lineTo(925 + Math.cos(a) * r, 105 + Math.sin(a) * r); } x.fill();
     x.fillStyle = '#7a1f12'; x.textAlign = 'center'; x.font = '900 28px ' + FONT; x.fillText('NOW 8%', 925, 97, 118); x.fillText('WARMER!', 925, 128, 124);
