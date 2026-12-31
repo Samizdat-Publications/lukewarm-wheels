@@ -109,10 +109,10 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   vec3 col = diffuseColor.rgb * (1.0 + (seed - 0.5) * vec3(0.05, 0.16, 0.2));
   // scuffs whiten the surface: long ones from wheels, short ones from everything else
   float scuff = w2.r * (0.35 + 0.65 * lane) * lwIn, fineS = max(w1.r * lwIn, w1.g * 0.8) * lwFine;
-  col = mix(col, vec3(0.93, 0.36, 0.17), clamp(0.20 * scuff + 0.13 * fineS, 0.0, 0.4));
+  col = mix(col, vec3(0.93, 0.36, 0.17), clamp(0.30 * scuff + 0.13 * fineS, 0.0, 0.42));
   // rubber in the wheel lanes, grey dirt in the corners where no cloth reaches
   float corner = lwIn * exp(-length(vec2(half_ - across, up)) / 0.13);
-  col = mix(col, vec3(0.085, 0.055, 0.045), clamp(mo.a * lwFloor * 0.75, 0.0, 0.5));
+  col = mix(col, vec3(0.085, 0.055, 0.045), clamp(mo.a * lwFloor * 0.95, 0.0, 0.55));
   col = mix(col, vec3(0.20, 0.125, 0.08), corner * (0.16 + 0.5 * w1.a + 0.25 * w2.b));
   col = mix(col, vec3(0.46, 0.28, 0.17), lwIn * w1.a * w1.a * 0.16 * lwFine);
   // light gathers in a thin edge, and edges are where the knocks land
@@ -140,7 +140,8 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   // relief: the moulding on the running surface, and the slow waver of a skin that cooled unevenly
   const RELIEF = `
   lwT = normalize(cross(normalize(vUp.xyz), normalize(vRight.xyz)));
-  vec3 lwB = normalize(cross(normal, lwT));
+  vec3 lwB = cross(normal, lwT);                          // a cut end faces straight along the track: no cross there
+  lwB = dot(lwB, lwB) > 1e-4 ? normalize(lwB) : normalize(vRight.xyz);
   if (lwFloor > 0.0) {
     vec2 mn = (mo.rg * 2.0 - 1.00392) * lwFloor * (1.0 - lwFar);
     normal = normalize(normal + lwT * mn.x * 0.9 + normalize(vRight.xyz) * mn.y * -0.9);
@@ -221,7 +222,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + MIRROR)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
     };
-    m.customProgramCacheKey = () => 'lw-track-5';
+    m.customProgramCacheKey = () => 'lw-track-6';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing
     m.userData.sync = () => { const c = HW.render.key.shadow.camera; u.uChan.value.w = 1 / (c.far - c.near); };
     return m;

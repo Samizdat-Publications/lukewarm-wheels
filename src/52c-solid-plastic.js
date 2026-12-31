@@ -38,17 +38,18 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
   vec3 col = diffuseColor.rgb * (0.94 + 0.12 * pW.b);
   float hair = pW.g * pFine, deep = smoothstep(0.45, 0.95, pW.g) * pFine;
   col = mix(col, uPale, clamp(deep * uK.x, 0.0, 0.5));
-  col = mix(col, uPale, vPe * smoothstep(0.35, 0.85, pW.g + 1.3 * pW.a + 0.45 * pW.b) * uK.y);
+  col = mix(col, uPale, vPe * smoothstep(0.55, 1.25, pW.g + 0.9 * pW.a + 0.6 * pW.b) * uK.y * (0.35 + 0.65 * pFine));
   col *= 1.0 + 0.10 * vPe;
   // dust settles on top and gathers where a wall stands on a deck
   float top = smoothstep(0.6, 1.0, wn.y);
   vec3 rise = vec3(vPp.y) - uLedge;
   vec3 fall = step(vec3(-0.02), rise) * exp(-max(rise, 0.0) / 0.11);
   float ledge = max(fall.x, max(fall.y, fall.z)) * (1.0 - top);
-  col = mix(col, vec3(0.30, 0.255, 0.21), clamp(top * uK.z * (0.18 + 1.1 * pW.a + 0.3 * pW.b), 0.0, 0.6));
+  col = mix(col, vec3(0.30, 0.255, 0.21) * 0.6 + col * 0.4, clamp(top * uK.z * (0.22 + 0.45 * pW.a + 0.35 * pW.b), 0.0, 0.5));
   col = mix(col, vec3(0.10, 0.075, 0.06), clamp(ledge * (0.28 + 0.5 * pW.a), 0.0, 0.7));
   diffuseColor.rgb = col;
-  pRough = uSkin.z + 0.16 * grainK * 1.6 + 0.24 * pW.b * pW.b + 0.15 * hair + 0.35 * pW.a * (0.4 + top) + 0.3 * ledge - 0.07 * vPe;`;
+  pRough = uSkin.z + 0.16 * grainK * 1.6 + 0.24 * pW.b * pW.b + 0.15 * hair + 0.26 * pW.a * (0.4 + top) + 0.3 * ledge - 0.07 * vPe
+    + 0.4 * smoothstep(0.05, 0.25, pxc);                 // a glint thinner than a pixel is a flicker, not a glint`;
   // what the lower half of the room really is: the rug
   const GROUND = `
   {
@@ -80,7 +81,7 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
         .replace('#include <normal_fragment_maps>', local ? '' : 'normal = normalize(normal + (viewMatrix * vec4(pBump, 0.0)).xyz);')
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + GROUND);
     };
-    m.customProgramCacheKey = () => 'lw-solid-2' + (local ? 'L' : '');
+    m.customProgramCacheKey = () => 'lw-solid-4' + (local ? 'L' : '');
     return m;
   }
 
