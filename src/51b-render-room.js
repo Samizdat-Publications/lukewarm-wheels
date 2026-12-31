@@ -14,6 +14,25 @@
   const PANEL = [[0, 0, 0.55], [0, 0.7, 0.8], [0.5, 1.15], [1.1, 1.0], [1.5, 0.5, 0.65], [1.9, 0.6], [2.3, 0.25, 0.7], [2.5, 0, 0.5]];
   const COVE = [[0, 8, 0.5], [6.5, 8, 0.7], [6.3, 7], [4.2, 5.9, 0.85], [2.4, 4.2, 0.85], [1.4, 1.8, 0.85], [1.4, 0.8], [0, 0.6, 0.6]];
 
+  // a panelled door in its architrave, shut, facing back into the room from the south wall
+  function door(K, x, z, F, col) {
+    const P = { bin: 'paint' }, b = (w, h, dp, a, y, off, o) => K.box(w, h, dp, a, y, off, col, Object.assign({}, P, o)); K.at(x, F, z, Math.PI);
+    b(100, 212, 5, 0, 106, 0.6, { r: 0, ao: 0.22 }); b(83.4, 202, 1, 0, 101.6, 2.9, { r: 0.2, g: 1 });
+    for (const s of [-1, 1]) b(11, 212, 6, s * 47.6, 106, 1.6, { r: 0.9, g: 1 }); b(106.2, 11, 6.4, 0, 208.6, 1.6, { r: 0.9 });
+    const pr = [[0, 0.1, 0.5], [0.3, 0.9], [1.3, 0.7], [2.1, -0.6, 0.4], [2.5, -0.8, 0.55]];
+    for (const s of [-1, 1]) for (const [h, y] of [[62, 42], [84, 128], [16, 188]]) K.add(K.frame(31, h, pr), s * 19, y, 3.4, col, P).add(new window.THREE.PlaneGeometry(26.4, h - 4.6), s * 19, y, 3.46, col, { bin: 'paint', ao: 0.8 });
+    K.lathe([[2.6, 0], [2.7, 0.4], [1, 0.9], [0.9, 3], [2.4, 4], [3, 5.4], [2.4, 6.8], [0, 7.3]], -36, 98, 3.4, 0x8d6f38, { rx: Math.PI / 2, bin: 'metal', n: 22 }).box(3, 7, 0.4, -36, 88, 3.6, 0x8d6f38, { bin: 'metal' });
+    K.box(8.4, 8.4, 0.9, -66, 126, 0.8, 0xc9c0a6, { bin: 'gloss', r: 0.35 }).box(1.1, 2.2, 1.4, -66, 126, 1.6, 0xb9b096, { bin: 'gloss', r: 0.3 });
+    K.shade(112, 16, 0, 0.1, 9).at(0, 0, 0);
+  }
+  // a cast iron radiator under the window, its pipe and valve
+  function radiator(K, x, z, d, F) {
+    const c = 0xaba189, P = { bin: 'paint', n: 10 }; K.at(x, F, z, d * Math.PI / 2);
+    for (let i = 0; i < 15; i++) { const a = (i - 7) * 5.6; for (const q of [6.4, 10.4, 14.4]) K.cyl(1.45, 1.45, 52, a, 38, q, c, Object.assign({ ao: (px, y) => 0.45 + 0.35 * K.step(12, 40, y) }, P)); K.box(5, 7.4, 12.6, a, 65.4, 10.4, c, { bin: 'paint', r: 2 }).box(5, 7.4, 12.6, a, 13.4, 10.4, c, { bin: 'paint', r: 2, ao: 0.55 }); }
+    for (const s of [-1, 1]) K.box(3.4, 10, 3.4, s * 36.4, 5, 10.4, c, { bin: 'paint', r: 0.8, ao: 0.4 }); K.limb([[42, 13, 10.4, 1.1], [48, 13, 10.4, 1.1], [49.6, 11, 10.4, 1.1], [49.6, 0, 10.4, 1.1]], c, { bin: 'paint', steps: 16, sides: 10 }).cyl(1.9, 1.9, 5, 49.6, 14.6, 10.4, 0x8d6f38, { bin: 'metal', n: 14 });
+    K.shade(104, 34, 0, 0.1, 11).shade(98, 78, 0, 39, 0.3, { wall: true, ao: 0.7 }).at(0, 0, 0);
+  }
+
   HW.room = {
     build(scene, L) {
       const T = window.THREE, kind = L.set ? L.set.room || 'living' : 'living';
@@ -34,10 +53,10 @@
       const farWin = sx > 0, wz = Math.min(ez, 330), wy = 148, ww = 130, wh = 118, wx = farWin ? 0 : exL, d = farWin ? 1 : -1;
 
       const surf = HW.surf, lamp = kitchen ? [0, 0, 0, 0] : [26, 158, 36, 1];
-      if (kitchen) surf.place([1e4, 1e4, 0, 0], lamp, sx, sz, [2, 154, 0], [362, 226, 34], wx); else surf.place([52, 222, 31, 186], lamp, sx, sz, [50, 0, 0], [224, 190, 37], wx);
+      if (kitchen) surf.place([1e4, 1e4, 0, 0], lamp, sx, sz, [2, 154, 0], [362, 226, 34], wx, ezL, [wx, wz, wy, 1]); else surf.place([52, 222, 31, 186], lamp, sx, sz, [50, 0, 0], [224, 190, 37], wx, ezL, [wx, wz, wy, 1]);
       HW.room.sink = null;
       surf.pane = new T.Vector4(wx, wz, wy, 1);
-      const K = HW.propKit(rng), trim = kitchen ? 0x7b8168 : 0xa79a7c;
+      const K = HW.propKit(rng); K.size = [exL, ezL]; const trim = kitchen ? 0x7b8168 : 0xa79a7c;
 
       // The four walls: [length, turn, start corner, which way along]. Planes facing in, so a
       // camera outside the room sees through them. u runs along each wall from its start.
@@ -59,7 +78,10 @@
         const n = Math.round(len / 78), step = len / n;              // the panelling
         for (let i = 0; i < n; i++) K.add(K.frame(step - 13, 54, PANEL), px + ux * step * (i + 0.5), 50 + F, pz + uz * step * (i + 0.5), trim, { ry, bin: 'paint' });
       });
-      { const c = new T.PlaneGeometry(exL, ezL, 12, 12); K.add(K.scale(c, exL, ezL), exL / 2, H + F, ezL / 2, 0xb8ab8e, { rx: Math.PI / 2, bin: 'plaster', ao: (x, y, z) => corner(x, z) }); }
+      { const c = new T.PlaneGeometry(exL, ezL, 12, 12); K.add(K.scale(c, exL, ezL), exL / 2, H + F, ezL / 2, 0xe4dac2, { rx: Math.PI / 2, bin: 'plaster', ao: (x, y, z) => corner(x, z) * (0.62 + 0.38 * Math.exp(-Math.hypot(x - wx, z - wz) / 260)) });
+        // a plaster rose with a pendant on a twisted flex
+        const px = exL * 0.55, pz = ezL * 0.5; K.lathe([[0, -4], [3, -4], [4, -3.2], [9, -2.8], [10, -1.6], [17, -1.4], [18, -2.6], [21, -2.8], [22.5, -1.4], [27, -1.2], [28.4, 0]], px, H + F, pz, 0xe4dac2, { bin: 'plaster', n: 48, ao: 0.72 }).cyl(0.35, 0.35, 34, px, H + F - 20, pz, 0x6a5a40, { bin: 'cloth', n: 8 });
+        K.lathe([[2.4, 0], [9, -1.6], [16, -6], [20, -13], [20.4, -13.2], [20.2, -12.4], [16.6, -5.4], [9.4, -1], [2.6, 0.8], [0, 1]], px, H + F - 36, pz, kitchen ? 0x3d5c50 : 0xc9bd9c, { bin: 'gloss', n: 40 }).lathe([[0, 1], [2.4, 0.4], [2.6, -3], [3.6, -6], [3, -9.4], [0, -10.6]].reverse(), px, H + F - 37, pz, 0xe0d8c4, { bin: 'gloss', n: 20 }); }
       K.shade(exL, 13, exL / 2, F + 0.06, 5).shade(13, ezL, 5, F + 0.06, ezL / 2).shade(exL, 13, exL / 2, F + 0.06, ezL - 5).shade(13, ezL, exL - 5, F + 0.06, ezL / 2);
 
       // The window: a deep reveal, a casement with glazing bars, a sill, and the garden standing a
@@ -76,7 +98,7 @@
       K.box(2.6, 9, 1.6, wx + d * -3, wy - 6, wz - 1, 0xa98a4a, { bin: 'metal', r: 0.5 });
 
       // curtains on rings: pinched at the heading, opening into deep soft pleats
-      const drop = kitchen ? 78 : 214, ctop = wt + 15, rod = kitchen ? 11 : 18.5, red = kitchen ? 0xa2563a : 0x8c3b2a;
+      const drop = kitchen ? 78 : 214, ctop = wt + 15, rod = kitchen ? 11 : 18.5, red = kitchen ? 0x9a5a40 : 0x84402f;
       for (const s of [-1, 1]) {
         const cw = kitchen ? 30 : 44, n = kitchen ? 7 : 8, sd = 5 + s * 2, prof = [];
         const cg = K.sheet(n * 16, 20, [cw * 2.3, drop], (u, t) => {
@@ -89,6 +111,8 @@
       }
       K.cyl(1.2, 1.2, ww + 84, wx + d * rod, ctop + 2.6, wz, 0x9c7a3a, { rx: Math.PI / 2, bin: 'metal' }); for (const s of [-1, 1]) K.ball(2.6, wx + d * rod, ctop + 2.6, wz + s * (ww / 2 + 43), 0x9c7a3a, { bin: 'metal', n: 16 }).box(rod, 1.6, 1.6, wx + d * rod / 2, ctop + 2.2, wz + s * (ww / 2 + 36), 0x9c7a3a, { bin: 'metal' });
 
+      door(K, exL * 0.45, ezL - 0.4, F, kitchen ? 0x8f947c : 0xb3a689);
+      if (!kitchen) radiator(K, wx + d * 1.5, wz, d, F);
       const mats = {};
       if (kitchen) HW.kitchen(K, g, mats, F, flip); else HW.livingRoom(K, mats, { ez, F, flip, rng });
       K.finish(g, mats, false);
