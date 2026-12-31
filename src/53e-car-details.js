@@ -11,17 +11,17 @@
   function lampRound(c, h, r, kind = 'clear') {
     const m = c.pit(h, disc(r + .02), .1);
     c.B.add('chrome', lathe([[r + .004, .0], [r * .92, -.03], [r * .6, -.085], [0, -.1]].map(([a, b]) => [a, b]), 20, Math.PI * 2, true), { m, flip: true, open: .8 });
-    c.B.add('chrome', lathe([[r + .024, -.11], [r + .024, .002], [r + .012, .014], [r - .006, .006], [r - .012, -.02]], 24), { m });
-    if (kind === 'clear') c.B.add('bulb', dome(r * .24, r * .3, 14), { m: loc(m, 0, -.085) });
-    c.G.add(kind, dome(r - .004, r * .3, 20), { m: loc(m, 0, 0) });
+    c.B.add('chrome', lathe([[r + .024, -.11], [r + .024, .002], [r + .012, .014], [r - .006, .006], [r - .012, -.02]], 20), { m });
+    if (kind === 'clear') c.B.add('bulb', dome(r * .24, r * .3, 11), { m: loc(m, 0, -.085) });
+    c.G.add(kind, dome(r - .004, r * .3, 18), { m: loc(m, 0, 0) });
   }
   // an oblong one
   function lampBox(c, h, hw, hh, kind = 'clear', o = {}) {
     const m = c.pit(h, slot(hw, hh, o.r ?? .035), .075, o.along);
     c.B.add('chrome', box(hw * 2, .02, hh * 2, .005), { m: loc(m, 0, -.07), open: .75 });
-    if (kind === 'clear') for (const x of hw > hh * 2 ? [-hw * .45, hw * .45] : [0]) c.B.add('bulb', dome(Math.min(hw, hh) * .5, .03, 14), { m: loc(m, x, -.062) });
+    if (kind === 'clear') for (const x of hw > hh * 2 ? [-hw * .45, hw * .45] : [0]) c.B.add('bulb', dome(Math.min(hw, hh) * .5, .03, 11), { m: loc(m, x, -.062) });
     // a lens is thick at its edge; ribs moulded in the back of it catch the light
-    c.G.add(kind, box(hw * 2 - .035, .035, hh * 2 - .035, .014), { m: loc(m, 0, -.012) });
+    c.G.add(kind, box(hw * 2 - .03, .035, hh * 2 - Math.min(.03, hh * .4), .012), { m: loc(m, 0, -.012) });
     if (hw > .1) for (let i = 1; i < 6; i++) c.B.add('dull', box(.007, .01, hh * 1.9, 0), { m: loc(m, hw * (i / 3 - 1), -.055) });
     return m;
   }
@@ -38,7 +38,11 @@
     const path = []; for (let i = 0; i <= n; i++) { const x = half * (i / n * 2 - 1), h = face(x, at); if (h) path.push([h.p[0] + h.n[0] * off, y, h.p[2] + h.n[2] * off]); }
     return sweep(path, sec, [0, 1, 0]);
   }
+  // grille bars bow with the nose instead of standing off it at the ends
+  const bars = (c, y, half, up, n) => { for (let i = 0; i < n; i++) c.B.add('chrome', bumper(c, c.front, y + up * ((i + 1) / (n + 1) * 2 - 1), half, rounded(.03, .024, .008, 2), -.03, 8, y), { open: .9 }); };
   const rounded = (w, h, r = .03, k = 3) => { const q = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i < k; i++) { const a = (a0 + i / (k - 1)) * Math.PI / 2; q.push([sx * (w / 2 - r) + Math.cos(a) * r, sy * (h / 2 - r) + Math.sin(a) * r]); } return q; };
+  // a pressed bumper is crowned, so it gathers the whole room into a bright line and a dark one
+  const crowned = (w, h, n = 14) => { const q = []; for (let i = 0; i < n; i++) { const a = (i + .5) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); q.push([Math.sign(c) * Math.pow(Math.abs(c), .75) * w / 2, Math.sign(s) * Math.pow(Math.abs(s), .75) * h / 2]); } return q; };
   function mirrors(c, kind) {
     const { sh, B } = c, z = sh.zOf(sh.cab.a) + sh.cab.bow[0] + .24, y = Math.max(sh.belt, sh.H * sh.shd(sh.xOf(z))) + .15;
     both((s) => {
@@ -74,7 +78,7 @@
     },
     // jet-age streamliner: the nose ring with its cone, round lamps in the pontoons, fin, jet pipe
     aeroflash(c) {
-      const { sh, B } = c, { W, H, zOf } = sh, zf = zOf(0), zr = zOf(1), y = H * .3;
+      const { sh, B } = c, { W, H, zOf } = sh, zf = zOf(0), zr = zOf(1), y = H * .3 + .1, yr = H * .345 + .07;
       const ring = lathe([[.13, -.14], [.185, -.12], [.215, -.04], [.21, .03], [.19, .06], [.165, .055], [.15, .01], [.145, -.1]], 28, Math.PI * 2, true);
       B.add('chrome', ring, { y, z: zf + .02, rx: -Math.PI / 2 });
       B.add('dark', cyl(.15, .03, 20), { y, z: zf + .07, rx: Math.PI / 2 });
@@ -84,14 +88,13 @@
         lampRound(c, c.through([s * W * .335, H * .53, zOf(.08)], [0, -.45, .89]), .115);
         lampRound(c, c.rear(s * W * .335, H * .5), .085, 'red');
         vent(c, c.side(s, H * .36, zOf(.655)), slot(.16, .05, .045), .12, .17, .06, 0, 'chrome');
-        B.add('chrome', sweep([[s * W * .345, H * .2, zOf(.42)], [s * W * .36, H * .2, zOf(.5)], [s * W * .38, H * .2, zOf(.58)]], round(.035, 8), [1, 0, 0]));
       });
       // the fin rises out of the back of the canopy, thins towards the back and is cut away under it
       const path = [], n = 16, z0 = zOf(.7), len = 1.95; for (let i = 0; i <= n; i++) path.push([0, H * .57, z0 + len * i / n]);
       const fin = (t) => { const h = .03 + .74 * Math.pow(Math.min(t, .82), 1.35) - (t > .82 ? Math.pow((t - .82) / .18, 2.2) * .34 : 0), w = .05 * (1 - t * .72); return [[-w, 0], [-w * .8, h * .5], [-w * .6, h - .02], [-w * .25, h], [w * .25, h], [w * .6, h - .02], [w * .8, h * .5], [w, 0]].reverse(); };
       c.paint(sweep(path, fin, [1, 0, 0]), { edge: .5 });
-      B.add('dull', lathe([[.235, -.12], [.23, .06], [.215, .12], [.2, .125], [.185, .1], [.17, -.08]], 28), { y: H * .345, z: zr - .02, rx: Math.PI / 2, open: (X, Y) => (Math.hypot(X, Y - H * .345) < .19 ? .35 : 1) });
-      B.add('dark', cyl(.18, .02, 20), { y: H * .345, z: zr - .05, rx: Math.PI / 2 }); B.add('steel', lathe([[.1, -.08], [.08, .02], [.04, .1], [0, .12]], 16, Math.PI * 2, true), { y: H * .345, z: zr, rx: Math.PI / 2, open: .7 });
+      B.add('dull', lathe([[.235, -.12], [.23, .06], [.215, .12], [.2, .125], [.185, .1], [.17, -.08]], 28), { y: yr, z: zr - .02, rx: Math.PI / 2, open: (X, Y) => (Math.hypot(X, Y - yr) < .19 ? .35 : 1) });
+      B.add('dark', cyl(.18, .02, 20), { y: yr, z: zr - .05, rx: Math.PI / 2 }); B.add('steel', lathe([[.1, -.08], [.08, .02], [.04, .1], [0, .12]], 16, Math.PI * 2, true), { y: yr, z: zr, rx: Math.PI / 2, open: .7 });
     },
     // sharp hypercar: knife-slit lamps, deep side intakes, four pipes in a triangle
     fordgt90(c) {
@@ -112,7 +115,7 @@
     // stock car: oblong lamps, barred grille, air dam, a blower through the bonnet, blade spoiler
     chevystocker(c) {
       const { sh, B } = c, { W, H, zOf } = sh, zr = zOf(1), gy = H * .305;
-      vent(c, c.front(0, gy), slot(W * .27, .082, .03), .1, W * .28, .09, 3);
+      vent(c, c.front(0, gy), slot(W * .27, .082, .03), .1, W * .28, .09); bars(c, gy, W * .262, .09, 3);
       both((s) => {
         lampBox(c, c.front(s * W * .335, H * .42), .19, .062);
         lampBox(c, c.rear(s * W * .3, H * .47), .27, .062, 'red');
@@ -129,7 +132,7 @@
     // stepside pickup: chrome bumpers, barred grille, ribbed bed, roll bar with lamps, side pipes
     chevy1500(c) {
       const { sh, B } = c, { S, W, H, L, zOf } = sh, zr = zOf(1), bed = S.bed, gy = H * .36;
-      vent(c, c.front(0, gy), slot(W * .265, .13, .025), .09, W * .275, .14, 3);
+      vent(c, c.front(0, gy), slot(W * .265, .13, .025), .09, W * .275, .14); bars(c, gy, W * .258, .14, 3);
       B.add('chrome', box(W * .54, .03, .035, .01), { m: P.stand(c.front(0, gy).p, [0, 0, -1], [0, 1, 0]) });
       both((s) => {
         lampBox(c, c.front(s * W * .355, gy), .145, .11);
@@ -137,8 +140,8 @@
         B.add('chrome', sweep([[s * (W / 2 - .13), .36, -1.72], [s * (W / 2 - .06), .33, -1.55], [s * (W / 2 - .045), .33, 0], [s * (W / 2 - .045), .33, 1.55], [s * (W / 2 - .02), .33, 1.72]], round(.062, 10), [1, 0, 0]));
         for (let i = 0; i < 9; i++) B.add('dark', box(.012, .025, .09, 0), { x: s * (W / 2 + .018), y: .335, z: -.9 + i * .22 });
       });
-      B.add('chrome', bumper(c, c.front, H * .215, W * .455, rounded(.18, .1, .035, 4), .035, 16, H * .27));
-      B.add('chrome', bumper(c, c.rear, H * .215, W * .42, rounded(.17, .1, .035, 4), .035, 16, H * .27));
+      B.add('chrome', bumper(c, c.front, H * .215, W * .455, crowned(.16, .15), .035, 14, H * .27));
+      B.add('chrome', bumper(c, c.rear, H * .215, W * .42, crowned(.15, .15), .035, 14, H * .27));
       B.add('black', box(.4, .1, .02, .006), { y: H * .215, z: zr + .08 });
       // the bed: straight walls down to a ribbed floor
       const z0 = zOf(bed.x0), z1 = zOf(bed.x1), zc = (z0 + z1) / 2, hw = W / 2 * bed.w, hl = (z1 - z0) / 2, fl = H * bed.floor;
