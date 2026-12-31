@@ -106,6 +106,10 @@ missed focus is the tool's fault, not the game's.
 `49-heat-run.js` `TARGETS` come from 90 s bot runs with 2 to 5 cars. If `48-heat.js` pays differently,
 measure again (load 00 to 48 in Node, run the sim, bank at a threshold, take the best of each seed).
 
+### Stewart decides before a deploy
+The new title logo (`73-title.js`) is a flame-tailed badge. The art director critic noted that it sits
+close to the parodied brand's own flame logo. Keep it or redraw it; nothing else blocks on this.
+
 ### Resume plan
 1. Play it on real hardware for ten minutes, with sound. Fix what annoys before anything else.
 2. Work the fault list above, one file owner per fault, then score again with fresh critics.
