@@ -31,6 +31,8 @@
     "src/51b-render-room.js",
     "src/51c-render-dressing.js",
     "src/52-render-track.js",
+    "src/52b-track-plastic.js",
+    "src/52c-solid-plastic.js",
     "src/53-car-models.js",
     "src/54-render-hub.js",
     "src/55-render-cars.js",
