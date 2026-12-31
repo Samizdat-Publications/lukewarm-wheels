@@ -148,7 +148,7 @@
         K.add(sl, ax, ay, az, 0xffffff, { bin: 'crumb', ry, rx, rz, tint: (x, y, z, nx, ny) => { const e = Math.min(4.2 - Math.abs(x), 4.4 - Math.abs(z)), t = K.step(0.25, 0.75, e) * (Math.abs(ny) > 0.4 ? 1 : 0.15), br = 0.5 + 0.5 * K.noise(x * 0.8, 2, z * 0.8) + 0.35 * K.noise(x * 4, 3, z * 4), k = 0.75 + 0.35 * br; return [K.mix(0.17, 0.60 * k, t), K.mix(0.07, 0.35 * k, t), K.mix(0.02, 0.125 * k, t)]; } });
       }
       for (let i = 0; i < 26; i++) { const a = rng() * 6.28, r = rng() * 7, s = 0.1 + rng() * 0.16; K.ball(s, Math.cos(a) * r, 0.96 + s * 0.4, Math.sin(a) * r, i % 2 ? 0x8a5a26 : 0xb98a4a, { bin: 'crumb', n: 5 }); }
-      K.box(9.6, 0.14, 1.35, 6.6, 2.75, 5.2, 0xa9a7a0, { bin: 'steel', ry: 0.9, r: 0.06, rz: -0.04, rx: 0.5 }).box(8.6, 0.8, 1.15, 12.3, 2.45, -1.9, 0x5a3a22, { bin: 'top', ry: 0.9, r: 0.35, rz: -0.04 }); K.contact(ty + 0.03, { margin: 3, reach: 4, wide: 0.6 });
+      K.box(9.6, 0.14, 1.35, 6.6, 2.75, 5.2, 0xa9a7a0, { bin: 'steel', ry: 0.9, r: 0.06, rz: 0.02, rx: 0.3, order: 'YXZ' }).box(8.6, 0.8, 1.15, 12.3, 2.45, -1.9, 0x5a3a22, { bin: 'top', ry: 0.9, r: 0.35, rz: -0.04 }); K.contact(ty + 0.03, { margin: 3, reach: 4, wide: 0.6 });
     }
     HW.surf.tiles = K.groundTexture(); const g = new T.Group(), M = HW.toy.mats; g.name = 'joinery';
     K.finish(g, { top: HW.surf.table, chair: HW.surf.chair, glaze: HW.surf.china, crumb: M.wax, steel: M.steel }); G.add(g);
