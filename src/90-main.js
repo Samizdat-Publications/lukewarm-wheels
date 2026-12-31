@@ -49,7 +49,11 @@
     HW.title.init(sim);
     if (HW.heat) HW.heat.init(sim);
     if (HW.heatUI) HW.heatUI.init(sim, document.getElementById('ui'));
+    if (HW.overdrive) HW.overdrive.init(sim, document.getElementById('ui'));
+    if (HW.run) HW.run.init(sim);
+    if (HW.runUI) HW.runUI.init(sim, document.getElementById('ui'));
     if (HW.music && HW.music.init) HW.music.init(sim);
+    if (HW.voice) HW.voice.init();
     setupPicking(canvas, sim);
 
     // open running: booster on, a few cars dropped in one after another (a race strip stages its own)
@@ -90,9 +94,11 @@
     // the Track Builder shows only its preview: the set and its cars stay hidden and still
     if (HW.builderUI && HW.builderUI.panel) { HW.cam.update(dt, sim); HW.render.render(dt); return; }
     if (main.slowmoT > 0) { main.slowmoT -= dt; if (main.slowmoT <= 0) HW.config.timeScale = main.slow ? 0.25 : main.slowBefore || 1; }
+    if (HW.overdrive && !main.paused) HW.overdrive.update(dt, sim);
     if (!main.paused) sim.update(dt);
     HW.replay.update(dt, sim);
     if (HW.heat && !main.paused) HW.heat.update(dt * HW.config.timeScale, sim);
+    if (HW.run && !main.paused) HW.run.update(dt, sim);
     HW.fx.update(dt);
     if (HW.world.update) HW.world.update(dt, sim);
     if (HW.dressing && HW.dressing.update) HW.dressing.update(dt, sim);
@@ -106,6 +112,7 @@
     HW.ui.update(dt, sim);
     HW.uiRace.update(dt, sim);
     if (HW.heatUI) HW.heatUI.update(dt, sim);
+    if (HW.runUI) HW.runUI.update(dt, sim);
     if (HW.music && HW.music.update) { try { HW.music.update(dt, sim); } catch (e) { /* music must never stop the game */ } }
     if (HW.audio && HW.audio.update) {
       try {

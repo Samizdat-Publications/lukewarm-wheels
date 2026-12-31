@@ -11,7 +11,9 @@
   const COL = ['#8fb4c9', '#e9c46a', '#f6a53a', '#ff7a1c', '#ff4a1f', '#ff2440'];
   // the same six, dark enough to read on cream card
   const INK = ['#33698a', '#8a5c00', '#a84a00', '#c23a00', '#c4141c', '#a3001e'];
-  const SAY = ['', 'Like a car seat in May.', 'Butter would melt, slowly.', 'Do not touch the track.', 'Somebody should bank this.', 'The manual stops here.'];
+  const SAY = ['AS ADVERTISED', 'Like a car seat in May.', 'Butter would soften. Eventually.', 'A grown-up has looked up.', 'That smell is the carpet.', 'The grown-up is now standing.'];
+  const SAFE = ['Banked at room temperature.', 'Safe. Sensible, even.', 'Safe. Back to lukewarm.', 'Safe. That took nerve.', 'Safe. The curtains survived.', 'Safe. Nobody will believe you.'];
+  const LOST = ['Nobody saw.', 'Nobody saw.', 'It was only toasty.', 'You had a button for that.', 'The button was right there.', 'We will not speak of this one.'];
   const NPOP = 12;
 
   const css = `
@@ -22,6 +24,17 @@
     box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4px rgba(20,32,63,.28), inset 0 0 var(--toast, 0px) rgba(214,88,10,.62), 0 1px 0 #a8946b, 0 5px 14px rgba(35,16,4,.32); transition: box-shadow .6s; }
   /* the card toasts from the edges in as the pot heats up */
   #heat.l2 { --toast: 12px; } #heat.l3 { --toast: 20px; } #heat.l4 { --toast: 32px; } #heat.l5 { --toast: 48px; }
+  /* LUKEWARM is a little let down; SCORCHING chars at the edges; BOILING is off the hob */
+  #heat.l0 { filter: saturate(.7); } #heat.l0 .name { transform: rotate(1.8deg) translateY(1px); }
+  #heat.l4 { background: radial-gradient(75% 105% at 50% 46%, transparent 60%, rgba(150,62,8,.5) 82%, rgba(44,16,5,.92) 104%), #f8dfae; }
+  #heat.l5 { color: #fff6e2; background: radial-gradient(circle, rgba(110,0,18,.6) 29%, transparent 33%) 0 0/7px 7px, linear-gradient(180deg, #ff6a13, #d8191c 58%, #a3001e);
+    box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px #ffd65e, 0 1px 0 #5c0010, 0 5px 18px rgba(190,20,10,.6); animation: heatLid .34s linear infinite; }
+  #heat.l5 .name { text-shadow: 0 2px 0 #5c0010; } #heat.l5 .pot { text-shadow: 0 2px 0 #5c0010; } #heat.l5 .safe { color: #ffe1ae; }
+  #heat .over { position: absolute; left: 10px; right: 10px; top: calc(100% - 3px); height: 17px; display: none; pointer-events: none; }
+  #heat svg.drip { width: 100%; height: 17px; } #heat .drip path { transform-origin: 50% 0; animation: heatDrip 1.5s ease-in-out infinite alternate; } #heat .drip path:nth-child(2) { animation-duration: 1.05s; }
+  #heat.l5 .over { display: block; }
+  #heat .puff { position: absolute; width: 34px; height: 25px; opacity: 0; display: none; pointer-events: none; --dx: -30px; } #heat svg.cloud { width: 34px; height: 25px; }
+  #heat .puff.r { --dx: 30px; } #heat.l5 .puff, #heat.l4 .puff.s { display: block; animation: heatPuff 1.35s ease-out infinite; } #heat.l4 .puff { animation-duration: 2.1s !important; }
   #heat[hidden], body.building #heat, body.building #heat-pops, body.building #heat-say { display: none !important; }
   #heat svg { display: block; width: 94px; height: 72px; overflow: visible; }
   #heat .zone { opacity: .34; transition: opacity .3s; } #heat .zone.on { opacity: 1; }
@@ -41,9 +54,28 @@
   #heat.l3 button:not(:disabled), #heat.l4 button:not(:disabled), #heat.l5 button:not(:disabled) { animation: heatThrob 1s ease-in-out infinite; }
   #heat.l5 button:not(:disabled) { animation-duration: .5s; }
   #heat.up { animation: heatUp .55s cubic-bezier(.2,1.5,.4,1); } #heat.up .name { animation: heatName .6s cubic-bezier(.2,1.6,.4,1); }
-  #heat.bust { animation: heatShake .45s linear; } #heat.bust .pot { animation: heatBurn 1.1s ease-in forwards; color: #c4141c; }
+  /* a bust chars the whole card for a second before a clean one is dealt */
+  #heat.bust { animation: heatShake .45s linear; color: #d9c9ac; filter: none; background: radial-gradient(60% 90% at 30% 40%, #57483c, #2a211c 70%, #17110e); box-shadow: inset 0 0 0 3px #17110e, inset 0 0 12px 3px rgba(255,96,20,.75), 0 5px 14px rgba(0,0,0,.5); }
+  #heat.bust .name { color: #ff8a4a; } #heat.bust .safe { color: #a8967a; } #heat.bust .pot { color: #ff5a3c !important; }
+  #heat.bank { animation: heatGlow .9s ease-out; } #heat.bank .name { color: #1c6b35; } #heat.lose .pot { animation: heatLose .4s linear; color: #c4141c; } #heat.bust .pot { animation: heatBurn 1.1s ease-in forwards; color: #c4141c; }
   #heat.bank .safe { animation: heatSafe .7s .25s ease-out; } #heat.bank .pot { animation: heatDrop .45s ease-in; }
   #heat.add .pot { animation: heatAdd .18s ease-out; }
+  @keyframes heatLid { 0%, 100% { transform: rotate(-.5deg); } 25% { transform: translate(1px,-2px) rotate(.7deg); } 50% { transform: translate(-1px,0) rotate(-.8deg); } 75% { transform: translate(1px,-1px) rotate(.4deg); } }
+  @keyframes heatDrip { from { transform: scaleY(.45); } to { transform: scaleY(1); } }
+  @keyframes heatPuff { 0% { opacity: 0; transform: scale(.35); } 22% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(1.5); } }
+  @keyframes heatGlow { 25% { box-shadow: 0 0 0 4px #2fa354, 0 0 44px #7dffb0; } }
+  @keyframes heatLose { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  @keyframes heatSlap { 0% { opacity: 0; transform: translate(-50%,-50%) scale(2.1) rotate(-22deg); } 14% { opacity: 1; transform: translate(-50%,-50%) scale(.94) rotate(-8deg); } 22%, 78% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-50%,-90%) scale(.7) rotate(-4deg); } }
+  @keyframes heatAsh { 0% { opacity: 0; transform: translate(-50%,-50%) scale(1.7) rotate(9deg); } 12% { opacity: 1; transform: translate(-50%,-50%) scale(.96) rotate(5deg); } 20%, 60% { opacity: 1; transform: translate(-50%,-50%) rotate(5deg); filter: none; } 100% { opacity: 0; transform: translate(-50%,60%) rotate(14deg); filter: blur(3px) grayscale(1); } }
+  /* the sticker (banked) and the stamp (burnt): only for a pot worth the paper */
+  #heat-stamp { position: absolute; left: 50%; top: calc(var(--heat-b, 96px) + 150px); width: 210px; height: 210px; display: none; transform: translate(-50%,-50%) rotate(-8deg); text-align: center; }
+  #heat-stamp.on { display: grid; place-content: center; } #heat-stamp.sm { width: 158px; height: 158px; }
+  #heat-stamp svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 8px rgba(35,16,4,.45)); }
+  #heat-stamp b, #heat-stamp i { position: relative; display: block; } #heat-stamp i { font: 800 17px/1 var(--label); letter-spacing: .1em; color: var(--red); }
+  #heat-stamp b { font: 400 50px/1 var(--display); color: var(--ink); transform: skewX(-6deg); } #heat-stamp.sm b { font-size: 36px; } #heat-stamp.sm i { font-size: 14px; }
+  #heat-stamp.bank { animation: heatSlap 1.5s ease-out both; }
+  #heat-stamp.bust { width: 270px; height: 96px; transform: translate(-50%,-50%) rotate(5deg); border: 5px double #ff5a3c; border-radius: 8px; background: rgba(28,18,14,.93); animation: heatAsh 1.6s ease-in both; }
+  #heat-stamp.bust svg { display: none; } #heat-stamp.bust b { color: #ff5a3c; } #heat-stamp.bust i { color: #d9c9ac; }
   @keyframes heatThrob { 50% { filter: brightness(1.18) saturate(1.1); } }
   @keyframes heatUp { 40% { box-shadow: 0 0 0 3px var(--hc), 0 0 46px var(--hc); } }
   @keyframes heatName { 0% { transform: scale(1); } 35% { transform: scale(1.5) rotate(-3deg); } 100% { transform: none; } }
@@ -62,7 +94,8 @@
   .hpop b { display: block; font: 400 30px/1 var(--display); text-shadow: 0 2px 0 #5c1800, 0 0 3px #5c1800, 0 3px 12px rgba(0,0,0,.55); }
   .hpop i { display: block; font: 700 13px/1.1 var(--label); letter-spacing: .1em; color: #fff3dc; text-shadow: 0 1px 2px #2a0d00, 0 0 8px rgba(0,0,0,.8); }
   .hpop.lap b { font-size: 17px; color: #ffeccb; } .hpop.lap i { display: none; }
-  .hpop.miss b { color: #ff6a4a; }
+  .hpop.miss b, .hpop.spill b { color: #ff6a4a; } .hpop.dodge b { color: #ffb14a; }
+  #heat-say.boil span { margin-top: 14px; border-radius: 5px; }
   .hpop.tight b { font-size: 38px; color: #ff8b2e; }
   @media (max-width: 480px) {
     #heat { width: 318px; height: 74px; grid-template-columns: 82px 1fr auto; column-gap: 7px; } #heat svg { width: 82px; height: 63px; }
@@ -70,7 +103,7 @@
   }
   /* no keys on a touch screen: the word gets the whole button */
   @media (hover: none) { #heat button .k { display: none; } }
-  @media (prefers-reduced-motion: reduce) { #heat, #heat * { animation: none !important; } }`;
+  @media (prefers-reduced-motion: reduce) { #heat, #heat *, #heat-stamp { animation: none !important; } #heat.l5 .puff, #heat.l4 .puff.s { opacity: .9; } }`;
 
   // the dial: six enamel zones over 200 degrees, a needle that hangs a little behind the truth
   const A0 = -100, SPAN = 200, R = 37, CX = 50, CY = 47;
@@ -91,10 +124,16 @@
       ${z}${ticks}
       <g class="needle"><path d="M48.3 50 L49.4 15 L50.6 15 L51.7 50 Z" fill="#c4160c"/><path d="M48.6 47 L51.4 47 L51 57 L49 57 Z" fill="#8c0f08"/></g>
       <circle cx="50" cy="47" r="5.4" fill="#2b1a16"/><circle cx="48.7" cy="45.5" r="1.8" fill="#8a6a5c"/>
-      <rect x="35" y="55" width="30" height="16" rx="8" fill="#14203f" stroke="#f7edd8" stroke-width="1.2"/>
+      <rect class="badge" x="35" y="55" width="30" height="16" rx="8" fill="#14203f" stroke="#f7edd8" stroke-width="1.2"/>
       <text class="mult" x="50" y="67" text-anchor="middle" style="font:700 12.5px var(--label)" fill="#ffd873">x1</text>
     </svg>`;
   }
+
+  // boiling over: what runs down the front, and cartoon steam out of both sides
+  const DRIP = '<svg class="drip" viewBox="0 0 300 17" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300V3Q290 4 288 11 284 18 280 9 278 4 262 4 236 4 230 6 226 13 221 6 214 3 150 4 96 5 90 8 85 16 79 8 74 4 40 4 30 5 26 14 20 17 16 8 12 4 0 3Z" fill="#a3001e" stroke="#14203f" stroke-width="1.5"/><path d="M40 0H262Q256 2 252 9 247 13 243 5 200 2 128 3 122 4 118 12 112 12 109 4 60 2 40 0Z" fill="#e8301c"/></svg>';
+  const CLOUD = '<svg class="cloud" viewBox="0 0 34 25" aria-hidden="true"><path d="M9 22a6.500 6.500 0 0 1-1-12.900 8 8 0 0 1 14.500-2.600A7.200 7.200 0 0 1 26 22Z" fill="#fffaf0" stroke="#14203f" stroke-width="2"/></svg>';
+  const burst = (n, a, b) => Array.from({ length: n * 2 }, (_, i) => { const t = i * Math.PI / n, q = i % 2 ? b : a; return (100 + q * Math.cos(t)).toFixed(1) + ',' + (100 + q * Math.sin(t)).toFixed(1); }).join(' ');
+  const STAR = `<svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="${burst(16, 98, 80)}" fill="#14203f"/><polygon points="${burst(16, 92, 75)}" fill="#ffc93c"/><circle cx="100" cy="100" r="66" fill="none" stroke="#fff6e2" stroke-width="3"/></svg>`;
 
   const U = (HW.heatUI = {
     init(sim, root) {
@@ -104,6 +143,11 @@
       const el = (U.el = h('div')); el.id = 'heat'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Heat');
       const dial = h('div', 'dial'); dial.innerHTML = dialSvg();
       U.needle = dial.querySelector('.needle'); U.multEl = dial.querySelector('.mult'); U.zones = [...dial.querySelectorAll('.zone')];
+      U.badge = dial.querySelector('.badge');
+      const over = h('div', 'over'); over.innerHTML = DRIP; el.append(over);
+      [['l s', 'left:-22px;top:30px', 0], ['r s', 'right:-22px;top:26px', .5], ['l', 'left:-20px;top:52px', .7], ['r', 'right:-20px;top:50px', .2], ['l', 'left:-24px;top:8px', 1.05], ['r', 'right:-24px;top:4px', .95]].forEach(([c, st2, d]) => {
+        const p = h('div', 'puff ' + c); p.style.cssText = st2 + ';animation-delay:-' + d + 's'; p.innerHTML = CLOUD; el.append(p); });
+      U.stampEl = h('div'); U.stampEl.id = 'heat-stamp'; U.stampEl.innerHTML = STAR; U.stampN = h('b'); U.stampT = h('i'); U.stampEl.append(U.stampT, U.stampN);
       U.name = h('div', 'name', 'LUKEWARM'); U.potEl = h('div', 'pot', '0'); U.safe = h('div', 'safe');
       U.btn = h('button', '', h('span', 'w', 'BANK'), h('span', 'k', 'B'));
       U.btn.type = 'button'; U.btn.title = 'Bank the pot (B or Enter). A crash burns whatever is not banked.'; U.btn.disabled = true;
@@ -113,15 +157,16 @@
       U.layer = h('div'); U.layer.id = 'heat-pops'; U.layer.setAttribute('aria-hidden', 'true');
       U.pops = [];
       for (let i = 0; i < NPOP; i++) { const b = h('b'), i2 = h('i'), p = h('div', 'hpop', b, i2); U.layer.append(p); U.pops.push({ el: p, b, i: i2, t: -1, pos: { x: 0, y: 0, z: 0 } }); }
+      U.layer.append(U.stampEl);
       root.append(U.layer, U.say, el);
-      Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false });
+      Object.assign(U, { ang: A0, vel: 0, shown: 0, total: 0, last: {}, hold: 0, sayT: 0, placeT: 0, lapT: 0, told: false, flash: '' });
       U.v = new window.THREE.Vector3();
 
       const on = (t, f) => HW.bus.on(t, f);
       on('heatAdd', (e) => U.pop(e));
       on('heat', (e) => { if (e.level > e.prev && e.level > 0) { U.kick('up'); U.tell(HW.heat.LEVELS[e.level], SAY[e.level], 2.4, COL[e.level]); } });
-      on('heatBust', (e) => { U.kick('bust', 1100); U.hold = 1.05; U.set('pot', U.potEl, '-' + fmt(e.lost)); U.tell('BURNT: -' + fmt(e.lost), e.level > 2 ? 'You had a button for that.' : 'Nobody saw.', 2.8, '#ff6a4a'); });
-      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.42; U.set('pot', U.potEl, fmt(e.points)); U.tell('BANKED ' + fmt(e.points), e.best ? 'Best on this set.' : 'Safe. Back to lukewarm.', 2.4, '#7dffb0'); });
+      on('heatBust', (e) => { U.kick('bust', 1250); U.hold = 1.2; U.flash = 'BURNT'; U.set('pot', U.potEl, '-' + fmt(e.lost)); U.tell('BURNT: -' + fmt(e.lost), LOST[e.level], 2.8, '#ff6a4a'); if (e.level > 1) U.stamp('bust', 'BURNT', '-' + fmt(e.lost), 1600); });
+      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.set('pot', U.potEl, fmt(e.points)); U.tell('BANKED ' + fmt(e.points), e.best ? 'Best on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#7dffb0'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
       addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase(), a = document.activeElement;
         if ((k !== 'b' && k !== 'enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !U.open()) return;
@@ -155,14 +200,30 @@
       clearTimeout(U['k_' + cls]); U['k_' + cls] = setTimeout(() => L.remove(cls), ms);
     },
 
+    // the big sticker in the middle of the picture
+    stamp(cls, word, n, ms) {
+      const E = U.stampEl; clearTimeout(U.k_stamp); E.className = '';
+      U.stampT.textContent = word; U.stampN.textContent = n;
+      void E.offsetWidth;                          // one forced layout a bank, to restart the slap
+      E.className = 'on ' + cls; U.k_stamp = setTimeout(() => { E.className = ''; }, ms);
+    },
+
+    // the coach says "bank it" itself, so the caption keeps quiet for the rest of that visit
+    coached() {
+      const c = document.getElementById('coach'), k = HW.title && HW.title.coach;
+      return !!((c && c.offsetWidth) || (k && k.i >= 0 && k.i < 3));
+    },
+
     tell(head, text, secs, col) {
+      if (!HW.heat.active) U.place();
       U.say.replaceChildren(h('span', '', h('b', '', head), text));
       U.say.style.setProperty('--hc', col || '#ffc93c');
       U.say.classList.add('show'); U.sayT = secs;
     },
 
     pop(e) {
-      if (e.kind !== 'lap') U.kick('add', 190);
+      if (e.kind === 'race') { U.tell(e.label + ' +' + fmt(e.points), e.best ? 'Best yet. Paid straight in.' : 'Paid straight in. ' + fmt(e.total) + ' so far.', 3.2, '#ffc93c'); return; }
+      if (e.kind !== 'lap') U.kick(e.points < 0 ? 'lose' : 'add', e.points < 0 ? 420 : 190);
       if (!e.pos) return;
       const now = performance.now();
       // lap money arrives several times a second: show a trickle of it, small
@@ -172,13 +233,13 @@
       p.t = 0; p.pos.x = e.pos.x; p.pos.y = e.pos.y; p.pos.z = e.pos.z;
       p.life = e.kind === 'lap' ? 0.8 : 1.35;
       p.b.textContent = (e.points < 0 ? '-' : '+') + fmt(Math.abs(e.points)); p.i.textContent = e.label || '';
-      p.el.className = 'hpop ' + (e.kind || '') + (/PAINT|BIG/.test(e.label || '') ? ' tight' : '');
+      p.el.className = 'hpop ' + (e.kind || '') + (/PAINT|BIG|NEARLY/.test(e.label || '') ? ' tight' : '');
     },
 
     // top centre if the brand and the camera bar leave room, else the first clear row below them
     place() {
       U.placeT = 1;
-      const W = innerWidth, w = U.el.offsetWidth, hgt = U.el.offsetHeight;
+      const W = innerWidth, on = HW.heat.active, w = U.el.offsetWidth || (on ? 0 : U.say.offsetWidth), hgt = U.el.offsetHeight;
       if (!w) return;
       const box = (id) => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.width ? r : null; };
       const br = box('brand'), cb = box('cambar'), ga = box('garage');
@@ -197,6 +258,9 @@
       U.last.place = key;
       U.el.style.transform = ''; U.el.style.left = Math.round(x) + 'px'; U.el.style.top = Math.round(y) + 'px';
       U.say.style.left = Math.round(x) + 'px'; U.say.style.top = Math.round(y + hgt) + 'px';
+      // for whatever hangs below the gauge (the toast, the run clock)
+      const R = document.documentElement.style;
+      R.setProperty('--heat-b', Math.round(y + hgt) + 'px'); R.setProperty('--heat-x', Math.round(x) + 'px'); R.setProperty('--heat-w', w + 'px');
     },
 
     update(dt, sim) {
@@ -207,7 +271,9 @@
       if (show) {
         U.placeT -= dt; if (U.placeT <= 0) U.place();
         // the needle: a stiff, slightly underdamped spring, with a shiver near the top
-        const want = A0 + SPAN * (H.level + H.value) / 6 + (H.level >= 4 ? Math.sin(sim.time * 47) * (H.level - 3) * 0.9 : 0);
+        // BOILING pins it against the stop, where it trembles
+        const pin = H.level === 5 && U.hold <= 0;
+        const want = pin ? A0 + SPAN + 2 + Math.sin(sim.time * 53) * 5 : A0 + SPAN * (H.level + H.value) / 6 + (H.level === 4 ? Math.sin(sim.time * 47) * 1.4 : 0);
         const d = Math.min(dt, 0.033);
         U.vel += ((want - U.ang) * 90 - U.vel * 11) * d; U.ang += U.vel * d;
         U.ang = Math.max(A0 - 4, Math.min(A0 + SPAN + 4, U.ang));
@@ -216,10 +282,17 @@
         if (L.level !== H.level) {
           if (L.level != null) U.el.classList.remove('l' + L.level);
           L.level = H.level; U.el.classList.add('l' + H.level);
-          U.el.style.setProperty('--hc', INK[H.level]); U.name.textContent = H.LEVELS[H.level];
+          U.el.style.setProperty('--hc', H.level === 5 ? '#ffe27a' : INK[H.level]); U.el.dataset.level = H.level; U.say.classList.toggle('boil', H.level === 5);
           U.zones.forEach((z, i) => z.classList.toggle('on', i <= H.level));
         }
-        U.set('mult', U.multEl, 'x' + (H.mult % 1 ? H.mult.toFixed(1) : H.mult));
+        const push = H.push > 1;
+        U.set('mult', U.multEl, 'x' + (H.mult % 1 ? H.mult.toFixed(1) : H.mult) + (push ? ' PUSH' : ''));
+        if (L.push !== push) {
+          L.push = push;
+          for (const [k, v] of Object.entries(push ? { x: 18, width: 64, fill: '#ff6a13' } : { x: 35, width: 30, fill: '#14203f' })) U.badge.setAttribute(k, v);
+          U.multEl.setAttribute('fill', push ? '#fff6e2' : '#ffd873');
+        }
+        U.set('name', U.name, U.hold > 0 && U.flash ? U.flash : H.LEVELS[H.level]);
         if (U.hold > 0) { U.hold -= dt; if (U.hold <= 0) U.shown = 0; }
         else {
           U.shown += (H.pot - U.shown) * Math.min(1, dt * 11);
@@ -228,14 +301,15 @@
         }
         U.total += (H.banked - U.total) * Math.min(1, dt * 6);
         if (Math.abs(H.banked - U.total) < 1) U.total = H.banked;
-        const s = H.banked ? 'SAFE ' + fmt(U.total) : H.best ? 'BEST ' + fmt(H.best) : 'NOT BANKED YET';
+        const s = H.banked ? 'SAFE ' + fmt(U.total) : H.best ? 'BEST ' + fmt(H.best) : H.level ? 'NOT BANKED YET' : SAY[0];
         U.set('safe', U.safe, s);
         if (L.can !== H.canBank) {
           L.can = H.canBank; U.btn.disabled = !H.canBank;
         }
+        if (!U.told && U.coached()) U.told = true;
         if (!U.told && H.pot > 250 && U.open()) { U.told = true; U.tell('BANK IT', 'or let it ride. A crash burns the lot.', 4.5); }
-        if (U.sayT > 0) { U.sayT -= dt; if (U.sayT <= 0) U.say.classList.remove('show'); }
       }
+      if (U.sayT > 0) { U.sayT -= dt; if (U.sayT <= 0) U.say.classList.remove('show'); }
       U.rise(dt);
     },
 

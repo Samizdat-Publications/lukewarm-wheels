@@ -5,7 +5,7 @@
 // piece joints with their connector clips, end buffers, and the TRACK SUPPORT towers /
 // sweep blocks from layout.supports (one lattice tower mould in deep blue, which flatters orange).
 (function (HW) {
-  const TRACK_ORANGE = 0xff5200, FRAME_BLUE = 0x142f86;
+  const TRACK_ORANGE = 0xff5e00, FRAME_BLUE = 0x142f86;
   const PIECE = 30.5;              // cm of track one repeat of the moulding texture covers
   // rows of the moulding texture: the floor takes most of it, every other face shares the plain strip
   const FLOOR_V = 0.86, WALL_V0 = 0.9, WALL_V1 = 0.98;

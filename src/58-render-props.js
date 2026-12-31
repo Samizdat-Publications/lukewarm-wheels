@@ -3,7 +3,7 @@
 // itself in 54-render-hub.js.) Everything here reads the layout the physics uses, so what
 // you see is what the cars hit.
 (function (HW) {
-  const TRACK_ORANGE = 0xff5200;
+  const TRACK_ORANGE = 0xff5e00;
   const COND = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
   // Wood with a figure: long grain, cathedral arches, pores, a few knots, optional plank joints.

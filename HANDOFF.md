@@ -1,9 +1,57 @@
 # HANDOFF - live project state
 
-_Last updated: 2026-09-26 by Opus 5.5 (the v1 ship night: Lukewarm Wheels, see "v1 release
-2026-09-26" below). Update this block whenever you stop._
+_Last updated: 2026-12-31 by Opus 5.6 (the "golden hour" rebuild, see the next block). Update this
+block whenever you stop._
 
-## v1 release 2026-09-26 (read this first)
+## Golden hour rebuild 2026-12-31 (read this first)
+
+Stewart: "think through how to visually improve this game using critics to 9.5+/10 ... look at the
+whole game as you would now ... make it look better, play more compelling ... make this yours", plus
+"consider ElevenLabs for a layered soundtrack". A 25 minute sprint with about 25 parallel builders,
+to be **resumed after the quota reset**. Branch `claude/zen-wozniak-f8jk3c`, draft PR
+https://github.com/Samizdat-Publications/lukewarm-wheels/pull/1. **Not deployed**: the live site is
+still v1.
+
+**The idea: "Lukewarm" is the mechanic.** Near misses, clean laps, landed jumps and more cars build
+an unbanked pot from LUKEWARM to BOILING; a hard crash burns it; B banks it. Everything else hangs
+off that heat level: score multiplier, music layers, embers, the look of the gauge.
+
+**The look:** a living-room floor in 1999 at golden hour, shot like a macro car commercial. The HUD is
+the printed card of a toy blister pack (cream die-cut card, navy keyline, red halftone, yellow
+stickers). No dark glass panels.
+
+| new or rewritten | owns |
+|---|---|
+| `48-heat` + `77-heat-ui` | the heat pot (pure logic, only listens to the sim) and its oven-dial gauge |
+| `49-heat-run` + `78-run-ui` | the 90 second timed run, medals per set, results card |
+| `79-overdrive` | hold SHIFT: raises `config.cells` for a moment; the motor heats and trips |
+| `50-render-core` | own pass chain (contact AO, depth of field, bloom, grade), painted-room environment, the window as a function in the light shader (`HW.render.gobo`) |
+| `51` `51b` `51c` | oak floor and shell-pile rug, rooms, floor toys (`HW.propKit`; 51c needs 51b first) |
+| `52` `54` `58` | translucent track, hub, props and furniture |
+| `53` `55` | cars (flake, clearcoat, cabins), toy helicopters that fetch crashed cars, ribbons, contact shadows |
+| `56-camera` | all cameras; writes `C.focusDist` (cm) and `C.aperture` every frame for the lens; `C.kick()` |
+| `57-fx` | one pooled particle batch, crash light, near-miss marks, confetti |
+| `63-music` + `63b-music-assets` | the soundtrack engine and its generated stems |
+| `70` `71` `73` + `index.html` | HUD, Race Day panel, title rail with blister cards and first-run coach |
+
+**Bus events added:** `nearMiss {a,b,pos,gap,points}`, `heat {level,prev}`, `heatAdd {points,label,
+kind,pos,car}`, `heatBank {points,level,total,best}`, `heatBust {lost,level}`, `runStart`, `runTick`,
+`runEnd {score,medal,best,isBest}`.
+
+**See it without a browser or a server:** `node tools/look.mjs out.png --hash s.loopLeap --secs 4 --ui`
+(also `--title`, `--mobile`, `--shots "name:px,py,pz:tx,ty,tz;..."`, `--eval`). It freezes rAF, steps
+the sim by hand, prints page errors and exits 2 if there were any. In a cloud container set
+`LOOK_VENDOR` to a folder where `npm i three@0.185.1 @dimforge/rapier3d-compat@0.20.0` was run, and
+copy `rapier.mjs` from there to `tools/vendor/` for the regression (`fetch-rapier.mjs` fails there).
+
+**The soundtrack:** six stems from ElevenLabs Music (lounge, bass, drums, guitar, brass, perc: one E
+minor vamp, 120 BPM, 8 bars) and four stings. `python3 tools/sfx/stems.py <folder of takes>` finds
+tempo, beat phase and key, aligns every stem to the drums, cuts and packs `63b-music-assets.js`.
+The engine starts all stems on one clock tick and only opens gains, so layers cannot drift.
+
+@@STATUS@@
+
+## v1 release 2026-09-26
 
 Stewart (2026-09-25, going to bed): "finish development ... add whatever makes this a proper
 v1 with enough content to ship, then ship it", a high-quality README, a landing page with

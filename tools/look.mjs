@@ -93,7 +93,19 @@ if (!flag('ui') && !flag('title')) await page.addStyleTag({ content: '#ui{displa
 const shots = opt('shots') ? opt('shots').split(';').filter(Boolean).map((s) => { const [n, p, t] = s.split(':'); return { file: out.replace(/(\.png|\.jpg)?$/, '-' + n + '.png'), pos: vec(p), target: vec(t) }; })
   : [{ file: out, pos: opt('pos') && vec(opt('pos')), target: opt('target') && vec(opt('target')) }];
 for (const s of shots) {
-  await page.evaluate(({ pos, target }) => { if (pos) window.__look(pos, target || [0, 5, 0]); for (let i = 0; i < 2; i++) HW.main.step(1 / 60); }, s);
+  await page.evaluate(({ pos, target }) => {
+    const real = HW.render.render;
+    if (pos) {
+      // a jump cut: the lens racks to the target at once instead of easing there over half a second
+      const t = target || [0, 5, 0];
+      window.__look(pos, t);
+      HW.render.render = () => {};
+      HW.cam.focusDist = Math.hypot(pos[0] - t[0], pos[1] - t[1], pos[2] - t[2]);
+      for (let i = 0; i < 40; i++) HW.cam.update(1 / 60, HW.sim);
+      HW.render.render = real;
+    }
+    for (let i = 0; i < 2; i++) HW.main.step(1 / 60);
+  }, s);
   fs.mkdirSync(path.dirname(path.resolve(s.file)), { recursive: true });
   await page.screenshot({ path: s.file, timeout: 120000 });
   console.log(s.file);

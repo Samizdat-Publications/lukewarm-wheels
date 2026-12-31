@@ -202,7 +202,7 @@
       FX.dustRing(p, Math.min(1, k * 0.8), 6 + 10 * k, null);
       FX.glow(p, 7 + 12 * k, 0.13, 5, 3.4, 1.7, 1);
       FX.glow(p, 16 + 24 * k, 0.32, 1.1, 0.42, 0.1, 0.5);
-      FX.ring(p, 0, 1, 0, 14 + 24 * k, 0.3 + 0.08 * k, 2.2, 1.7, 1.2, 0.65);
+      FX.ring(p, 0, 1, 0, 14 + 24 * k, 0.3 + 0.08 * k, 2, 1.4, 0.8, 0.4);
       FX.flash(p, 1500 * k, 0xffb060);
       if (!quiet) FX.smokeT = 0.7 * k, FX.smokeP = { x: p.x, y: p.y, z: p.z };
     },

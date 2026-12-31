@@ -38,6 +38,8 @@
     }
     for (const b of L.solids || []) { const q = b.q; G.boxes.push({ c: b.c, h: b.h, q: q ? { x: -q.x, y: -q.y, z: -q.z, w: q.w } : null }); }
     for (const s of L.supports || []) if (s.kind === 'post') G.boxes.push({ c: [s.x, s.top / 2, s.z], h: [1.2, s.top / 2, 1.2], q: null });
+    // the booster hub is a solid red block up to its deck
+    if (L.view && L.view.cross) G.boxes.push({ c: [0, 2.3, 0], h: [19, 2.4, 19], q: null });
     // the two built walls stand on the far sides of the opening view (51b): keep well off them
     const lo = L.bounds.lo.slice(), hi = L.bounds.hi.slice(), v = L.view || {}, cam = v.camera || [0, 0, 1], aim = v.orbit || [0, 0, 0];
     for (const b of L.solids || []) if (b.furniture) for (const k of [0, 2]) { lo[k] = Math.min(lo[k], b.c[k] - b.h[k]); hi[k] = Math.max(hi[k], b.c[k] + b.h[k]); }
@@ -102,7 +104,7 @@
         const vis = sight(c.p, c.q, tracksToo); if (vis < 0.8) continue;
         // the set itself should be what is behind the subject, never bare wall
         const to = c.q.clone().sub(c.p).normalize(), in_ = mid.clone().sub(c.p).normalize();
-        const sc = vis * 3 + to.dot(in_) * 2 + Math.min(cl, 5) * 0.1 + (c.k || 0);
+        const sc = vis * 7 + to.dot(in_) * 2 + Math.min(cl, 5) * 0.1 + (c.k || 0);
         if (!win || sc > win.sc) { win = c; win.sc = sc; }
       }
       return win;
@@ -126,8 +128,9 @@
     for (const side of [-1, 1]) {
       const c = [];
       for (const t of L.tracks) for (let i = 120; i < t.N - 40; i += 14) {
-        if (t.U.y[i] < 0.93 || Math.abs(t.T.y[i]) > 0.16 || t.P.y[i] > low + 10) continue;
-        const p = at(t, i, side * 6.4); p.y = t.P.y[i] + 2.5;
+        if (t.U.y[i] < (L.view.cross ? 0.7 : 0.93) || Math.abs(t.T.y[i]) > 0.16 || t.P.y[i] > low + 10) continue;
+        const p = at(t, i, side * 6.4); p.y = t.P.y[i] + 3;
+        if (L.view.cross && Math.hypot(p.x, p.z) < 21) continue;                       // the hub's walls would fill the lens
         c.push({ p, q: at(t, i - 85, 0, 1), t, i, k: -Math.abs(1 - t.U.y[i - 85]) * 2 });
       }
       const w = best(c, 1.2, false);
@@ -142,7 +145,11 @@
         const h = t.P.y[top] - bot; i = j + 100;
         if (h < 9) continue;
         const c = [];
-        for (const r of [-13, -10, -7, 7, 10, 13]) for (const u of [0.5, 0.7, 0.85]) for (const f of [-8, 0, 8]) c.push({ p: at(t, top, r, h * u, f), q: at(t, top, 0, 1.5), t, i: top });
+        for (const r of [-13, -10, -7, 7, 10, 13]) for (const u of [0.5, 0.7, 0.85]) for (const f of [-8, 0, 8]) {
+          // shoot towards the middle of the set, not out at the wallpaper
+          const p = at(t, top, r, h * u, f), q = at(t, top, 0, 1.5), a = q.clone().sub(p).setY(0).normalize(), m = mid.clone().sub(q).setY(0).normalize();
+          c.push({ p, q, t, i: top, k: a.dot(m) * 3 - u });
+        }
         const w = best(c, 1.4, false);
         if (w) out.push(planted({ name: 'loop' + out.length, size: 'mid', tr: t, s: top * t.ds, p: w.p, q: w.q, fov: 52, ap: 0.75, follow: 0.6, reach: 20, drift: w.q.clone().sub(w.p).multiplyScalar(0.12) }));
       }
@@ -162,7 +169,7 @@
     // 4. the crossing from bumper height
     if (L.view.cross) {
       const q = new T.Vector3(...L.view.cross.centre), c = [];
-      for (let a = 0; a < 24; a++) for (const r of [15, 19, 24]) for (const y of [0.5, 2, 4]) c.push({ p: new T.Vector3(q.x + Math.sin(a * Math.PI / 12) * r, q.y + y, q.z + Math.cos(a * Math.PI / 12) * r), q, k: -y * 0.15 - r * 0.02 });
+      for (let a = 0; a < 24; a++) for (const r of [17, 21, 25]) for (const y of [5, 6.5, 8.5]) c.push({ p: new T.Vector3(q.x + Math.sin(a * Math.PI / 12) * r, q.y + y, q.z + Math.cos(a * Math.PI / 12) * r), q, k: -Math.abs(y - 6.5) * 0.15 - r * 0.02 + Math.cos(a * Math.PI / 12 - Math.atan2(L.view.camera[0], L.view.camera[2])) * 1.5 });
       const w = best(c, 0.8, false);
       if (w) { const t = L.tracks[0]; let n = 0, m = 1e9; for (let i = 0; i < t.N; i += 3) { const e = at(t, i).distanceTo(q); if (e < m) { m = e; n = i; } } out.push(planted({ name: 'crossing', size: 'macro', tr: t, s: n * t.ds, p: w.p, q, fov: 42, ap: 0.9, follow: 0.35, drift: q.clone().sub(w.p).multiplyScalar(0.12) })); }
     }
@@ -190,7 +197,7 @@
       const c = [];
       for (const t of L.tracks) for (let i = 100; i < t.N - 60; i += 16) {
         if (t.U.y[i] > 0.86 || t.U.y[i] < 0.2) continue;
-        for (const r of [-1, 1]) for (const d of [15, 21]) { const p = at(t, i, 0); p.x += t.R.x[i] * r * d; p.z += t.R.z[i] * r * d; p.y = Math.max(2.2, t.P.y[i] + 2); c.push({ p, q: at(t, i - 25, 0, 1), t, i }); }
+        for (const r of [-1, 1]) for (const d of [15, 21]) { const p = at(t, i, 0); p.x += t.R.x[i] * r * d; p.z += t.R.z[i] * r * d; p.y = Math.max(5, t.P.y[i] + 6); c.push({ p, q: at(t, i - 25, 0, 1), t, i }); }
       }
       const w = best(c, 1.8, true);
       if (w) out.push(planted({ name: 'bank', size: 'mid', tr: w.t, s: w.i * w.t.ds, p: w.p, q: w.q, fov: 40, ap: 0.85, follow: 0.8, reach: 34 }));
@@ -292,7 +299,7 @@
           x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
         t.addScaledVector(right, (x0 + x1) / 2 * far * tx * 0.8).addScaledVector(up, (y0 + y1) / 2 * far * ty * 0.8);
-        far = M.clamp(far * Math.max((x1 - x0) / 1.44, (y1 - y0) / 1.4), 40, 315);
+        far = M.clamp(far * Math.max((x1 - x0) / 1.5, (y1 - y0) / 1.45), 40, 315);
       }
       // the frame's centre line may pass above the floor or below it: orbit a point near the set
       if (t.y < 2) t.addScaledVector(from, (2 - t.y) / from.y);
@@ -448,8 +455,8 @@
         // taped to the roof just behind the windscreen, tipped down so the bonnet is in frame;
         // it buzzes with speed, a few hundredths of a centimetre
         const e = car.entry, t = C.clock * 9, k = C.calm ? 0 : fast * 0.035;
-        D.pos.copy(X.a).addScaledVector(X.u, e.heightCm * 1.16 + 0.25 + wob(t, 1) * k).addScaledVector(X.f, -e.lengthCm * 0.16);
-        D.look.copy(D.pos).addScaledVector(X.f, 20).addScaledVector(X.u, -4.2 + wob(t, 7) * k * 5);
+        D.pos.copy(X.a).addScaledVector(X.u, e.heightCm * 1.16 + 0.55 + wob(t, 1) * k).addScaledVector(X.f, -e.lengthCm * 0.12);
+        D.look.copy(D.pos).addScaledVector(X.f, 20).addScaledVector(X.u, -2 + wob(t, 7) * k * 5);
         D.up.copy(X.u); D.focus.copy(D.pos).addScaledVector(X.f, 26); D.fov = 66 + fast * 12; D.near = 0.05; D.rigid = true; D.ap = 0.15;
         return D;
       }

@@ -1,7 +1,8 @@
 // 75-trophies.js - trophies: small goals across the sets, earned from what the sim already
 // reports on the bus (crashes, jumps, laps, races, the challenge), kept in localStorage
 // (hw.trophies) with a few lifetime counters. A toast and a chime when one is earned; the
-// cabinet (Y, or the trophy button) lists them all, with a hint for each one still to get.
+// cabinet (Y, or the trophy button) puts the one closest to done at the top ("next up", with
+// its progress), then the shelf of earned ones, then a hint for each one still to get.
 (function (HW) {
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -43,7 +44,52 @@
     ['replay', 'Instant Replay', 'Watch a replay.', ''],
     ['showroom', 'Window Shopping', 'Visit the Showroom.', ''],
     ['cheese', 'Say Cheese', 'Save a photo in photo mode (P).', ''],
+    // heat (48-heat.js) and the timed run
+    ['bank1', 'Room Temperature', 'Bank a pot. Any pot.', ''],
+    ['bankHot', 'Oven Mitts', 'Bank a pot at HOT or above.', ''],
+    ['bankBoil', 'Rolling Boil', 'Bank a pot at BOILING.', ''],
+    ['paint', 'Paint Not Included', 'A near miss with less than 1 cm in it.', ''],
+    ['five', 'Excuse Me, Pardon Me', 'Five near misses in a row without burning the pot.', ''],
+    ['burnt', 'Burnt Toast', 'Lose a pot of more than 5,000. There was a button.', ''],
+    ['gold', 'Gold, Plastic', 'Win a gold medal in a timed run.', ''],
   ];
+  // how far along a trophy is, for the ones that can be counted: [now, needed, unit]
+  const heatPot = (l) => { const H = HW.heat; return H && H.active ? [H.pot, H.T.at[l], 'in the pot'] : null; };
+  const PROGRESS = {
+    crash100: () => [Y.data.crashes, 100, 'crashes'],
+    laps50: () => [Y.data.laps, 50, 'laps'],
+    tourist: () => { const r = realSets(); return [r.filter((s) => Y.data.sets[s.id]).length, r.length, 'sets']; },
+    five: () => [Y.nearRun, 5, 'in a row'],
+    gold: () => { const R = HW.run; return R && R.enabled && R.targets ? [Math.max(R.best, R.score), R.targets()[2], 'in one run'] : null; },
+    bankHot: () => heatPot(3),
+    bankBoil: () => heatPot(5),
+    fullHouse: () => (Y.setId === 'crissCross' ? [Y.sim.cars.filter((c) => c.mode === 'track').length, 5, 'on the track'] : null),
+  };
+  const realSets = () => Object.values(HW.sets).filter((s) => s && s.id && !s.custom && s.id !== '__test' && s.id !== '__preview');
+
+  const css = `
+  #ui #trophies { width: 372px; padding: 0 0 6px; gap: 0; overflow: hidden; }
+  #trophies > .row { padding: 9px 9px 9px 16px; margin: 4px 4px 0; border-radius: 3px 3px 0 0; background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 0 0/7px 7px, var(--red); }
+  #ui #trophies h3 { color: #fff6e2; } #trophies > .row .lbl { color: var(--flame); font-size: 15px; font-variant-numeric: tabular-nums; }
+  #ui #trophies .close { width: 34px; height: 34px; font-size: 20px; background: var(--card); border-color: var(--ink); }
+  .tnext { position: relative; margin: 14px 14px 4px; padding: 13px 12px 10px; border-radius: 4px; background: var(--flame); border: 1.5px solid var(--ink); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: end; }
+  .tnext .flag { position: absolute; left: 9px; top: -9px; padding: 3px 7px; border-radius: 3px; background: var(--ink); color: #fff6e2; font: 700 12px/1 var(--label); letter-spacing: .07em; text-transform: uppercase; }
+  .tnext b { font: 400 19px/1.1 var(--display); color: var(--ink); } .tnext .of { font: 700 14px/1.1 var(--label); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tnext .how { grid-column: 1 / -1; font: 500 13px/1.3 var(--body); color: #3f3617; }
+  .tnext .bar { grid-column: 1 / -1; height: 11px; margin-top: 5px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 3px; background: #fffaf0; overflow: hidden; }
+  .tnext .bar i { display: block; height: 100%; background: repeating-linear-gradient(115deg, #ff6a13 0 8px, #c4141c 8px 16px); }
+  #ui #trophies .tlist { padding: 4px 14px 8px; gap: 0; flex: 1; min-height: 0; align-content: start; }
+  #trophies .tlist > .lbl { padding: 11px 0 6px; }
+  #trophies .trow { padding: 7px 8px; } #trophies .trow b { font-size: 16px; }
+  #trophies .trow.got { background: #fffaf0; border: 1.5px solid var(--ink); border-radius: 4px; margin-bottom: 5px; }
+  #trophies .trow.got .how { color: var(--muted); }
+  @media (min-width: 721px) { #ui #trophies { max-height: calc(100% - 62px - var(--gut) - var(--st)); } }
+  /* narrow enough to leave the BANK button in reach */
+  @media (min-width: 721px) and (max-width: 1040px) { #ui #trophies { width: 300px; } .tnext { grid-template-columns: 1fr; } .tnext .of { order: 5; margin-top: 3px; } }
+  @media (max-width: 720px) { #ui #trophies { width: auto; } }
+  @media (max-width: 720px) { body.building #ui #trophy-toast { bottom: auto; top: calc(100px + var(--st)); } }
+  /* with the cabinet open the new one is already on the shelf */
+  #ui:has(#trophies:not([hidden])) #trophy-toast { display: none; }`;
   const KEY = 'hw.trophies';
 
   const Y = (HW.trophies = {
@@ -53,13 +99,14 @@
       Y.sim = sim;
       try { Y.data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { Y.data = null; }
       Y.data = Object.assign({ got: {}, crashes: 0, laps: 0, sets: {} }, Y.data || {});
-      Y.got = Y.data.got;
+      Y.got = Y.data.got; Y.nearRun = 0;
       const set = sim.layout.set, B = HW.bus, on = (t, f) => B.on(t, (e) => { try { f(e || {}); } catch (err) { console.warn(err); } });
+
+      Y.setId = set.id;
 
       // where we are
       if (!set.custom) { Y.data.sets[set.id] = 1; Y.save(); }
-      const real = Object.values(HW.sets).filter((s) => s && s.id && !s.custom && s.id !== '__test');
-      if (real.every((s) => Y.data.sets[s.id])) Y.earn('tourist');
+      if (realSets().every((s) => Y.data.sets[s.id])) Y.earn('tourist');
       if (set.custom) {
         const feat = (HW.builderCodec.FEATURED || []).some((f) => f.code === set.code);
         Y.earn(feat ? 'testDriver' : 'architect');
@@ -95,6 +142,16 @@
       on('split', () => Y.earn('fork'));
       on('camera', (e) => { if (e.mode === 'onboard') Y.earn('onboard'); });
       on('replay', (e) => { if (e.on) Y.earn('replay'); });
+      // heat: a hard crash ends a run of near misses even when the pot was too small to report
+      on('heatBank', (e) => { Y.earn('bank1'); if (e.level >= 3) Y.earn('bankHot'); if (e.level >= 5) Y.earn('bankBoil'); });
+      on('nearMiss', (e) => { if (e.gap < 1) Y.earn('paint'); if (++Y.nearRun >= 5) Y.earn('five'); });
+      on('heatBust', (e) => { Y.nearRun = 0; if (e.lost > 5000) Y.earn('burnt'); });
+      on('crash', (e) => {
+        const H = HW.heat, lim = H && (Array.isArray(H.T.hardHit) ? H.T.hardHit[H.level] : H.T.hardHit);
+        if (!(e.speed <= lim)) Y.nearRun = 0;
+      });
+      on('whack', () => { Y.nearRun = 0; });
+      on('runEnd', (e) => { if (e.medal === 3 || e.medal === 'gold') Y.earn('gold'); });
       // the counters are saved now and then, not on every crash
       setInterval(() => {
         if (Y.dirty) { Y.dirty = false; Y.save(); }
@@ -103,17 +160,20 @@
           if (sim.power.telemetry().soc < 0.25) Y.earn('flat');
         }
         if (HW.showroom.active) Y.earn('showroom');
+        if (Y.isOpen) Y.renderNext();
       }, 500);
 
       // the cabinet and the toast
+      const st = document.createElement('style'); st.id = 'trophy-css'; st.textContent = css; document.head.append(st);
       Y.btn = h('button', { id: 'btn-trophies', class: 'iconbtn panel', title: 'Trophies (Y)', 'aria-label': 'Trophies', html: CUP, onclick: () => Y.toggle() });
       const bar = document.getElementById('cambar');
       if (bar) bar.insertBefore(Y.btn, document.getElementById('btn-sound'));
       Y.list = h('div', { class: 'tlist' });
+      Y.nextEl = h('div', { class: 'tnext' });
       Y.head = h('span', { class: 'lbl' });
       Y.panel = h('div', { id: 'trophies', class: 'panel', role: 'dialog', 'aria-label': 'Trophies' },
         h('div', { class: 'row' }, h('h3', { text: 'Trophies' }), Y.head, h('button', { class: 'close iconbtn', 'aria-label': 'Close', onclick: () => Y.toggle(false), text: '×' })),
-        Y.list);
+        Y.nextEl, Y.list);
       Y.panel.hidden = true;
       Y.toastEl = h('div', { id: 'trophy-toast', class: 'panel', role: 'status', 'aria-live': 'polite' });
       const root = document.getElementById('ui');
@@ -148,13 +208,38 @@
       Y.panel.hidden = !Y.isOpen;
       if (Y.isOpen) Y.render();
     },
+    // the locked trophy closest to done; if nothing is under way, the first that can be earned here
+    nextUp() {
+      let best = null;
+      for (const t of LIST) {
+        if (Y.got[t[0]] || (t[3] && t[3] !== Y.setId)) continue;
+        const p = PROGRESS[t[0]] && PROGRESS[t[0]](), f = p ? Math.min(1, p[0] / p[1]) : 0;
+        if (!best || f > best.f) best = { t, p, f };
+      }
+      return best;
+    },
+    renderNext() {
+      const n = Y.nextUp();
+      Y.nextEl.hidden = !n;
+      if (!n) return;
+      const num = (x) => Math.floor(x).toLocaleString('en-US'), key = n.t[0] + (n.p ? num(n.p[0]) : '');
+      if (Y.nextKey === key && Y.nextEl.firstChild) return;
+      Y.nextKey = key;
+      Y.nextEl.replaceChildren(h('span', { class: 'flag', text: 'Next up' }), h('b', { text: n.t[1] }),
+        h('span', { class: 'of', text: n.f > 0 ? num(n.p[0]) + ' / ' + num(n.p[1]) + ' ' + n.p[2] : '' }), h('div', { class: 'how', text: n.t[2] }),
+        ...(n.f > 0 ? [h('div', { class: 'bar' }, h('i', { style: 'width:' + (n.f * 100).toFixed(1) + '%' }))] : []));
+    },
     render() {
       const c = Y.count(), names = {};
       for (const s of Object.values(HW.sets)) if (s && s.id) names[s.id] = s.name;
       Y.head.textContent = c.got + ' / ' + c.all;
-      Y.list.replaceChildren(...LIST.map(([id, name, how, where]) => h('div', { class: 'trow' + (Y.got[id] ? ' got' : '') },
+      Y.renderNext();
+      const row = ([id, name, how, where]) => h('div', { class: 'trow' + (Y.got[id] ? ' got' : '') },
         h('span', { class: 'cup', html: CUP }),
-        h('div', {}, h('b', { text: name }), h('div', { class: 'how', text: how + (where && !Y.got[id] && Y.sim.layout.set.id !== where ? '  · ' + names[where] : '') })))));
+        h('div', {}, h('b', { text: name }), h('div', { class: 'how', text: how + (where && !Y.got[id] && Y.setId !== where ? '  · ' + names[where] : '') })));
+      const got = LIST.filter(([id]) => Y.got[id]).sort((a, b) => Y.got[b[0]] - Y.got[a[0]]), left = LIST.filter(([id]) => !Y.got[id]);
+      Y.list.replaceChildren(h('div', { class: 'lbl', text: got.length ? 'On the shelf' : 'The shelf is empty. It dusts easily.' }), ...got.map(row),
+        ...(left.length ? [h('div', { class: 'lbl', text: 'Still to get' }), ...left.map(row)] : [h('div', { class: 'lbl', text: 'That is all of them. Well done, probably.' })]));
     },
   });
 })(window.HW);

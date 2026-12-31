@@ -20,6 +20,33 @@
   ];
   const FAIL = { lift: 'falls off', drift: 'drifts out of the lane', hit: 'crashes', hazard: 'is knocked off', stopped: 'runs out of speed', 'missed the catch': 'misses the catch', 'off the track': 'leaves the track', 'still going': 'is still going after 14 s', laps: 'keeps lapping' };
 
+  const css = `
+  body.building #brand { display: none !important; }
+  #ui #builder { top: calc(var(--gut) + var(--st)); padding: 0; gap: 0; overflow: hidden; }
+  #builder > .bhead { padding: 7px 8px 7px 16px; margin: 4px 4px 0; border-radius: 3px 3px 0 0; background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 0 0/7px 7px, var(--red); }
+  #builder .bhead h3 { margin: 0; font: 400 23px/1 var(--display); color: #fff6e2; transform: skewX(-6deg); }
+  #ui #builder .close { width: 34px; height: 34px; font-size: 20px; background: var(--card); border-color: var(--ink); }
+  #builder .bbody { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  #builder .bbody > * { flex: none; }
+  #builder .row { gap: 6px; } #builder .bbody .row button, #builder .bbody select { padding: 7px 9px; font-size: 13px; }
+  #ui #builder .bbody .seg button { border-color: var(--line); background: var(--panel-2); } #ui #builder .bbody .seg button[aria-pressed="true"] { background: var(--ink); }
+  #ui #builder #b-featured { width: 108px; }
+  #ui #builder .strip { background: #fffaf0; border-color: var(--muted); border-radius: 4px; }
+  #ui #builder .strip .chip { background: var(--card-2); border-color: var(--ink); font-size: 13px; }
+  #ui #builder .strip .chip.on { background: var(--orange); }
+  #ui #builder .pc { font-size: 13px; padding: 5px 7px; }
+  #builder .bfoot { flex: none; padding: 9px 14px 13px; margin: 0 4px; border-top: 1.5px solid var(--ink); display: grid; gap: 8px; }
+  #builder .bfoot .status { max-height: 58px; overflow-y: auto; } #builder .bfoot .status p { margin: 0 0 2px; }
+  #builder .bfoot .row { flex-wrap: nowrap; } #builder .bfoot input[type=text] { min-width: 0; width: 0; height: 36px; box-sizing: border-box; }
+  #builder .bfoot button { height: 36px; white-space: nowrap; } #builder .bfoot button.hot { padding: 0 20px; font-size: 16px; }
+  @media (max-width: 720px) {
+    #ui #builder { top: auto; } #builder .bbody { padding: 8px 10px; gap: 6px; } #builder .bfoot { padding: 7px 10px 11px; }
+    #builder .bbody .row { gap: 4px; } #builder .bbody .row button { padding: 7px 6px; } #builder .bbody .seg .lbl { display: none; }
+    #ui #builder #b-power { width: 86px; padding: 7px 4px; } #ui #builder #b-featured { width: 74px; padding: 7px 2px; }
+    /* no room for headings: every piece, one after the other */
+    #ui #builder .palette { display: flex; flex-wrap: wrap; gap: 5px; } #builder .grp, #builder .grp .keys { display: contents; } #builder .grp > .lbl { display: none; } #ui #builder .pc { padding: 7px 8px; }
+  }`;
+
   const B = (HW.builderUI = {
     open() {
       if (B.panel) return;
@@ -40,7 +67,8 @@
     play() { location.hash = 't.' + C.encode(B.model); location.reload(); },
 
     build() {
-      const root = document.getElementById('ui');
+      const root = document.getElementById('ui'), st = document.createElement('style');
+      st.id = 'builder-css'; st.textContent = css; document.head.append(st);
       B.startBtns = Object.entries(C.STARTS).map(([k, name]) => h('button', { 'aria-pressed': 'false', onclick: () => { B.model.start = k; B.refresh(); } }, name));
       // the launcher's pull: random each shot, or fixed (it rides in the code as L1..L9)
       B.power = h('select', { id: 'b-power', 'aria-label': 'Launcher strength' },
@@ -55,8 +83,8 @@
       const palette = GROUPS.map(([name, keys]) => h('div', { class: 'grp' }, h('div', { class: 'lbl', text: name }),
         h('div', { class: 'keys' }, [...keys].map((k) => h('button', { class: 'pc', title: C.PIECES[k].name + ' (' + k + ')', onclick: () => B.add(k) }, h('b', { text: k }), ' ', C.PIECES[k].name)))));
       B.panel = h('div', { id: 'builder', class: 'panel' },
-        h('div', { class: 'row' }, h('span', { class: 'lbl', text: 'Track Builder' }), h('button', { class: 'close iconbtn', 'aria-label': 'Leave the builder', onclick: B.close, text: '×' })),
-        h('div', { class: 'row seg' }, h('span', { class: 'lbl', text: 'Start' }), B.startBtns, B.power),
+        h('div', { class: 'row bhead' }, h('h3', { text: 'Track Builder' }), h('button', { class: 'close iconbtn', 'aria-label': 'Leave the builder', onclick: B.close, text: '×' })),
+        h('div', { class: 'bbody' }, h('div', { class: 'row seg' }, h('span', { class: 'lbl', text: 'Start' }), B.startBtns, B.power),
         B.tabs, B.strip,
         h('div', { class: 'row' },
           h('button', { onclick: () => B.remove(), title: 'Remove the selected piece (Backspace)' }, 'Remove'),
@@ -65,11 +93,10 @@
           h('button', { onclick: () => { B.model = C.decode(B.model.start); B.run = 0; B.sel = null; B.refresh(); } }, 'Clear'),
           B.featured = h('select', { id: 'b-featured', 'aria-label': 'Start from a featured track' },
             h('option', { value: '', text: 'Featured…' }), C.FEATURED.map((f) => h('option', { value: f.code, text: f.name })))),
-        h('div', { class: 'palette' }, palette),
-        B.status,
-        h('div', { class: 'row' }, h('label', { for: 'b-code', class: 'lbl', text: 'Code' }), B.code,
+        h('div', { class: 'palette' }, palette)),
+        h('div', { class: 'bfoot' }, B.status, h('div', { class: 'row' }, h('label', { for: 'b-code', class: 'lbl', text: 'Code' }), B.code,
           h('button', { onclick: () => B.copy(), title: 'Copy a link to this track' }, 'Copy link'),
-          h('button', { class: 'hot', onclick: () => B.play(), title: 'Load this track and run it' }, 'Play')));
+          h('button', { class: 'hot', onclick: () => B.play(), title: 'Load this track and run it' }, 'Play'))));
       B.featured.addEventListener('change', () => { const m = C.decode(B.featured.value); B.featured.value = ''; if (m) { B.model = m; B.run = 0; B.sel = null; B.refresh(); } });
       root.append(B.panel);
       addEventListener('keydown', B.onKey);
@@ -173,12 +200,24 @@
       // frame the preview: keep the whole track in view as it grows, from wherever the camera
       // has been turned to, and (on a wide screen) clear of the builder panel on the left
       const b = L.bounds, c = b.centre, r = Math.max(30, b.radius), cam = HW.render.camera, ctl = HW.cam.controls;
-      if (!B.framed) { cam.position.set(c[0] - r * 0.3, r * 1.1, c[2] + r * 1.5); B.framed = true; }
+      if (!B.framed) { ctl.target.set(c[0], 0, c[2]); cam.position.set(c[0] - r * 0.3, r * (innerWidth <= 720 ? 1.9 : 1.1), c[2] + r * 1.5); B.framed = true; }
       const dir = cam.position.clone().sub(ctl.target).normalize();
       const tgt = new T.Vector3(c[0], Math.max(2, c[1] * 0.4), c[2]);
-      if (innerWidth > 900) tgt.addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), -r * 0.45);
+      let far = r * 2.3;
+      if (innerWidth > 720) {
+        // centre it in what the panel (456 px) leaves: half the view's width there, times that share
+        const side = far * Math.tan(cam.fov * Math.PI / 360) * (innerWidth / innerHeight) * Math.min(0.5, 456 / innerWidth);
+        tgt.addScaledVector(new T.Vector3(dir.z, 0, -dir.x).normalize(), -side);
+      }
+      else {
+        // on a phone the panel has the bottom 58%: slide the view along the floor towards the
+        // camera, which lifts the track into the part of the screen that is left
+        far = r * 2.2;
+        const flat = Math.hypot(dir.x, dir.z) || 1, lift = far * Math.tan(cam.fov * Math.PI / 360) * 0.56 / Math.max(0.5, dir.y);
+        tgt.x += dir.x / flat * lift; tgt.z += dir.z / flat * lift;
+      }
       ctl.target.copy(tgt);
-      cam.position.copy(tgt).addScaledVector(dir, r * 2.3);
+      cam.position.copy(tgt).addScaledVector(dir, far);
       ctl.update();
       // test drive, after the edits settle
       clearTimeout(B.testT);

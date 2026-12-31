@@ -178,7 +178,7 @@
   #launch output { font: italic 800 16px var(--label); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
   #launch .check { gap: 5px; } #launch button { margin-left: auto; }
   #launch .last { font: 600 13px var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
-  #race { position: absolute; left: var(--gut); top: calc(108px + var(--st)); width: 348px; box-sizing: border-box; padding: 13px 14px; display: grid; gap: 8px; max-height: calc(100% - 200px); overflow-y: auto; }
+  #race { position: absolute; left: var(--gut); top: calc(114px + var(--st)); width: 348px; box-sizing: border-box; padding: 13px 14px; display: grid; gap: 8px; max-height: calc(100% - 200px); overflow-y: auto; }
   #race .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   #race .tree { margin-left: auto; display: flex; gap: 4px; padding: 4px 5px; background: var(--ink); border-radius: 3px; }
   #race .lamp { width: 12px; height: 12px; border-radius: 50%; background: #46506d; }
@@ -208,7 +208,7 @@
   #overlay .ekey { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 600 12px var(--label); color: var(--muted); }
   #overlay .ekey i { display: inline-block; width: 8px; height: 8px; border: 1px solid var(--ink); margin-right: 4px; }
   body.building #garage, body.building #power, body.building #launch, body.building #race, body.building #actions, body.building #speedo, body.building #overlay, body.building #challenge, body.building #hint, body.building #cambar .seg { display: none !important; }
-  #showroom { position: absolute; left: var(--gut); top: calc(108px + var(--st)); width: 360px; box-sizing: border-box; max-height: calc(100% - 124px); overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+  #showroom { position: absolute; left: var(--gut); top: calc(114px + var(--st)); width: 360px; box-sizing: border-box; max-height: calc(100% - 130px); overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
   #showroom .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #showroom .row .close { margin-left: auto; }
   #showroom .nav { justify-content: space-between; flex-wrap: nowrap; }
@@ -221,7 +221,7 @@
   #showroom .lbl2 { font: 700 13px var(--label); color: var(--muted); }
   #showroom input[type=color] { width: 44px; height: 28px; border: 0; background: none; padding: 0; }
   body.showroom #ui > :not(#showroom):not(#brand):not(#toast) { display: none !important; }
-  #builder { position: absolute; left: var(--gut); top: calc(108px + var(--st)); bottom: var(--gut); width: 440px; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  #builder { position: absolute; left: var(--gut); top: calc(114px + var(--st)); bottom: var(--gut); width: 440px; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
   #builder .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #builder .row.seg { padding: 0; }
   #builder .close { margin-left: auto; }
@@ -240,7 +240,7 @@
   #builder .status p.warn { color: #97340a; }
   #builder input[type=text] { flex: 1; min-width: 120px; font: 600 13px ui-monospace, monospace; background: #fffaf0; color: var(--text); border: 1.5px solid var(--line); border-radius: 4px; padding: 6px 8px; }
   #builder .hint { font: 500 13px var(--label); color: var(--muted); }
-  #challenge { position: absolute; left: var(--gut); top: calc(108px + var(--st)); width: 300px; box-sizing: border-box; padding: 12px 14px; display: grid; gap: 6px; }
+  #challenge { position: absolute; left: var(--gut); top: calc(114px + var(--st)); width: 300px; box-sizing: border-box; padding: 12px 14px; display: grid; gap: 6px; }
   #challenge .row { display: flex; align-items: center; } #challenge .row button { margin-left: auto; }
   #challenge p { margin: 0; font: 600 14px/1.3 var(--label); }
   #challenge .st.won { color: #1c6b35; } #challenge .st.lost { color: var(--hi); }
@@ -480,6 +480,7 @@
 <script src="src/46-race.js"></script>
 <script src="src/47-challenge.js"></script>
 <script src="src/48-heat.js"></script>
+<script src="src/49-heat-run.js"></script>
 <script src="src/50-render-core.js"></script>
 <script src="src/51-render-world.js"></script>
 <script src="src/51b-render-room.js"></script>
@@ -497,6 +498,8 @@
 <script src="src/62-thumbs.js"></script>
 <script src="src/63-music.js"></script>
 <script src="src/63b-music-assets.js"></script>
+<script src="src/64-voice.js"></script>
+<script src="src/64b-voice-assets.js"></script>
 <script src="src/70-ui.js"></script>
 <script src="src/71-ui-race.js"></script>
 <script src="src/72-builder.js"></script>
@@ -505,6 +508,8 @@
 <script src="src/75-trophies.js"></script>
 <script src="src/76-photo.js"></script>
 <script src="src/77-heat-ui.js"></script>
+<script src="src/78-run-ui.js"></script>
+<script src="src/79-overdrive.js"></script>
 <script src="src/90-main.js"></script>
 <!-- /HW:SCRIPTS -->
 

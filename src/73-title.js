@@ -357,8 +357,8 @@
   const see = (sel) => { for (const s of sel) for (const e of document.querySelectorAll(s)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) return r; } return null; };
   const STEPS = [
     { key: 'A', tap: 'Tap', text: 'adds a car', touch: 'Add car puts one more on the track', at: ['#btn-add'], secs: 14 },
-    { text: 'Near misses heat the pot', at: ['#heat-pot', '#heat', '#heat-ui', '#heatui', '.heat'], secs: 16 },
-    { key: 'B', text: 'banks it before the crash', touch: 'Bank it before the crash', at: ['#btn-bank', '#heat-bank', '.heat-bank', '#heat button', '#heat-ui button', '#heat'], secs: 16 },
+    { text: 'Near misses heat the pot', at: ['#heat'], secs: 16 },
+    { key: 'B', text: 'banks it before the crash', touch: 'Bank it before the crash', at: ['#heat button', '#heat'], secs: 16 },
   ];
   const coach = (T.coach = {
     i: -1, done: [false, false, false], el: null, wired: false,
@@ -403,7 +403,7 @@
       else {
         const cx = r.left + r.width / 2;
         x = Math.max(12, Math.min(innerWidth - w - 12, cx - w / 2)); px = Math.max(16, Math.min(w - 16, cx - x));
-        const say = r.top < innerHeight * 0.4 && see(['#heat-say']);   // the gauge's own caption hangs there
+        const say = r.top < innerHeight * 0.4 && (see(['#heat-say']) || see(['#heat']));   // clear of the gauge and its caption
         if (r.top > innerHeight * 0.4) { y = r.top - hh - gap; cls = 'above'; } else { y = Math.max(r.bottom, say && s !== STEPS[0] ? say.bottom : 0) + gap; cls = 'below'; }
       }
       const key = [x | 0, y | 0, cls, px | 0].join();

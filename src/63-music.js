@@ -29,7 +29,7 @@
     ],
     lights: { drums: 0.8, perc: 1 },             // race lights: just the rattle, waiting
     lp: [2600, 5200, 9000, 13000, 16000, 20000],
-    sting: { nearMiss: 0.5, bank: 0.85, bust: 0.8, levelUp: 0.7 },
+    sting: { nearMiss: 0.5, bank: 0.85, bust: 0.8, levelUp: 0.7, boil: 0.45 },   // boil: the kettle
     gap: { nearMiss: 0.7, bank: 0.5, bust: 1.2, levelUp: 1.5 },     // s between two of a kind
     combo: [1, 1.189, 1.335, 1.498, 1.335, 1.189], // near misses in a row walk up and down an E minor pentatonic
     stopFor: 0.8, restAfter: 0.35,              // the bust: tape stop, then a breath of nothing
@@ -285,7 +285,7 @@
       if (sting('nearMiss', { pos: e.pos, rate, gain: soft })) { combo++; comboT = ctx.currentTime; }
     });
     on('heatBank', () => { if (sting('bank')) duckFor(0.7, 0.5); });
-    on('heat', (e) => { if (e.level > e.prev) sting('levelUp'); });
+    on('heat', (e) => { if (e.level > e.prev && !(e.level === 5 && sting('boil'))) sting('levelUp'); });
     on('heatBust', () => { combo = 0; sting('bust'); bust(); });
     on('crash', () => duckFor(0.5, 0.3));
     for (const t of ['raceLight', 'raceGo', 'raceDone', 'replay']) on(t, () => tick());
@@ -342,6 +342,7 @@
     }),
     update: () => { if (ctx && performance.now() - lastTick > 45) tick(); },
     setEnabled: safe(setEnabled), setVolume: safe(setVolume), sting: (name, o) => sting(name, o) || false, button,
+    duck: safe((depth, hold) => duckFor(depth, hold)),     // the announcer dips the band while he talks
     get enabled() { return enabled; }, get volume() { return volume; },
     params: P, stats, meter,
   };

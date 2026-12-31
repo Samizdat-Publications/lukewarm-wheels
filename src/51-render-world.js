@@ -347,7 +347,7 @@
           float fwd = 0.35 + 0.65 * pow(clamp(dot(normalize(p - cameraPosition), normalize(vec3(-95.0, 150.0, 70.0))) * 0.5 + 0.5, 0.0, 1.0), 2.0);
           float tw = 0.55 + 0.45 * sin(uT * (0.8 + aRnd.z * 1.7) + aRnd.x * 50.0);
           float sz = size * uPx / dist;
-          vA = beam * fwd * tw * 1.7 / (1.0 + 9.0 * coc * coc) * smoothstep(3.0, 9.0, dist) * min(1.0, sz / 1.5);
+          vA = beam * fwd * tw * 2.4 / (1.0 + 9.0 * coc * coc) * smoothstep(3.0, 9.0, dist) * min(1.0, sz / 1.5);
           gl_PointSize = clamp(sz, 1.5, 34.0);
           gl_Position = projectionMatrix * mv;
         }`,

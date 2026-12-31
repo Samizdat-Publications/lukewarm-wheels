@@ -170,7 +170,7 @@ it was captured. `tools/media.mjs` cuts it.
 ## Credits and the fine print
 
 Built with [Claude Code](https://claude.com/claude-code). Rendering by [three.js](https://threejs.org),
-free-body physics by [Rapier](https://rapier.rs). Sound effects partly generated with ElevenLabs.
+free-body physics by [Rapier](https://rapier.rs). Sound effects partly generated with ElevenLabs, soundtrack made with ElevenLabs Music.
 
 **Lukewarm Wheels is a fan-made parody and a physics study.** It is not affiliated with, endorsed
 by or connected to Mattel or any toy company. Hot Wheels and Criss Cross Crash are trademarks of

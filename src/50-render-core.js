@@ -146,7 +146,7 @@ void main(){
   float spin = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) * 6.2832;
   vec3 sum = c0.rgb; float w = 1.0, near = 0.0, own = abs(c0.a);
   for (int i = 0; i < TAPS; i++) {
-    float r = sqrt((float(i) + 0.5) / float(TAPS)) * maxC, an = float(i) * 2.39996 + spin * 0.35;
+    float r = sqrt((float(i) + 0.5) / float(TAPS)) * maxC, an = float(i) * 2.39996 + spin * 0.12;
     vec4 t = texture2D(tPre, vUv + vec2(cos(an) / aspect, sin(an)) * r);
     // something behind this pixel may not blur wider than this pixel does
     float reach = t.a > c0.a ? min(abs(t.a), own * 1.5) : abs(t.a);
@@ -161,7 +161,9 @@ void main(){
   const MIX_FS = `
 uniform sampler2D tPre, tBlur; uniform float high; varying vec2 vUv;
 void main(){
-  vec4 a = texture2D(tPre, vUv), b = texture2D(tBlur, vUv);
+  // the gather is dithered from pixel to pixel: four taps average the dither away
+  vec2 o = 1.0 / vec2(textureSize(tBlur, 0));
+  vec4 a = texture2D(tPre, vUv), b = 0.25 * (texture2D(tBlur, vUv + o) + texture2D(tBlur, vUv - o) + texture2D(tBlur, vUv + vec2(o.x, -o.y)) + texture2D(tBlur, vUv + vec2(-o.x, o.y)));
   float k = max(smoothstep(0.6, 2.6, abs(a.a) * high), b.a);
   gl_FragColor = vec4(mix(a.rgb, b.rgb, k), 1.0);
 }`;

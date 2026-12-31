@@ -1,5 +1,5 @@
-// 71-ui-race.js - the Race Day panel (heats, knockout, results board, "why it won"), the car
-// tuner, and the physics overlay's readout (g-load and an energy bar for the followed car).
+// 71-ui-race.js - the Race Day slip (which car is yours, the lights, who won, the streak and
+// "why it won" as the hint for the next pick), the car tuner, and the physics overlay's readout (g-load and an energy bar for the followed car).
 (function (HW) {
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -13,40 +13,253 @@
   const STATE = { idle: 'Ready to stage', staging: 'Staging the cars', staged: 'On the gate', countdown: 'Get set', running: 'GO', done: 'Results' };
   const LOSS = [['roll', 'axles', '#e23a2a'], ['air', 'air', '#4aa3ff'], ['wall', 'wall', '#ff8a1a'], ['side', 'scrub', '#b36bff'], ['impact', 'joints', '#8d949c']];
 
+  // ------------------------------------------------------------ the call slip: look and copy
+  const CSS = `
+  #ui #race { width: 340px; gap: 8px; padding: 0 13px; }
+  #race .head { display: flex; align-items: center; gap: 8px; margin: 0 -13px; padding: 8px 10px 8px 13px; border-radius: var(--r) var(--r) 0 0; color: #fff6e2;
+    background: radial-gradient(circle, rgba(255,214,120,.30) 1.2px, transparent 1.6px) 0 0 / 6px 6px, var(--red); }
+  #race .head b { font: 400 20px/1 var(--display); letter-spacing: .02em; }
+  #race .ask { margin: 2px 0 0; font: 400 22px/1.05 var(--display); text-wrap: balance; } #race .ask.good { color: #1c6b35; } #race .ask.bad { color: var(--red); }
+  #race .line { margin: -4px 0 0; font: 600 15px/1.25 var(--label); color: var(--muted); } #race .line:empty { display: none; }
+  #race .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  #ui #race .lane { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 6px; align-content: center; height: 58px; padding: 3px 6px 3px 7px; text-align: left; text-transform: none; letter-spacing: 0;
+    background: #fffaf0; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 2px 0 rgba(20,32,63,.35); transition: transform .12s, background .12s; }
+  #race .lane canvas { grid-row: 1 / 3; width: 54px; height: 27px; align-self: center; }
+  #race .lane .nm { align-self: end; font: 700 15px/1.1 var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #race .lane .pay { font: 600 13px/1.15 var(--label); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #race .lane .k { position: absolute; left: 5px; top: 4px; font: italic 800 13px/1 var(--label); }
+  #ui #race .lane.mine { background: var(--flame); transform: translateY(-2px) rotate(-1deg); box-shadow: 0 4px 0 var(--ink); } #race .lane.mine .pay { color: var(--ink); }
+  #race .lane.mine::after { content: 'YOURS'; position: absolute; right: -5px; top: -8px; padding: 3px 6px; border-radius: 3px; background: var(--red); color: #fff6e2; font: 700 12px/1 var(--label); letter-spacing: .05em; transform: rotate(5deg); }
+  #race[data-st="countdown"] .lane:not(.mine), #race[data-st="running"] .lane:not(.mine) { opacity: .72; }
+  #race[data-st="countdown"] .lane, #race[data-st="running"] .lane { pointer-events: none; }
+  #race[data-st="done"] .lanes, #race:not([data-st="done"]) .board { display: none; }
+  #race .board li.mine .nm::after { content: 'yours'; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: var(--red); color: #fff6e2; font: 700 11px/1.2 var(--label); }
+  #race .why .lead { font: 700 12px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--hi); }
+  #race .score { display: flex; justify-content: space-between; font: 600 13px/1 var(--label); color: var(--muted); } #race .score b { font: italic 800 17px/1 var(--label); color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 3px; }
+  #race .foot { position: sticky; bottom: 0; margin: 0 -13px; padding: 7px 13px 11px; display: grid; gap: 9px; background: var(--card); border-radius: 0 0 var(--r) var(--r); }
+  #ui #race #btn-race { width: 100%; height: 50px; border: 2px solid var(--ink); border-radius: 8px; font: 400 26px/1 var(--display); letter-spacing: .04em; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+  #ui #race #btn-race:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  #ui #race #btn-race:disabled { background: var(--card-2); color: #6d6350; border-color: #a89b7e; box-shadow: none; cursor: default; }
+  #race.shake { animation: raceShake .4s linear; }
+  @keyframes raceShake { 20% { margin-left: -8px; } 45% { margin-left: 7px; } 70% { margin-left: -4px; } }
+  #race-call { position: absolute; left: calc(50% + 118px); top: calc(126px + var(--st)); width: min(560px, calc(100% - 520px)); transform: translateX(-50%); text-align: center; pointer-events: none !important; z-index: 4; opacity: 0; transition: opacity .18s; }
+  #race-call.show { opacity: 1; }
+  #race-call .big { display: inline-block; padding: 9px 22px 11px; border-radius: 9px; background: var(--flame); color: var(--ink); font: 400 36px/1.02 var(--display); text-wrap: balance; transform: rotate(-1.5deg); box-shadow: 0 0 0 4px var(--card), 0 0 0 6px var(--ink), 0 9px 20px rgba(35,16,4,.4); }
+  #race-call.count .big { min-width: 74px; font-size: 92px; line-height: .95; } #race-call.go .big { background: #1c6b35; color: #fff6e2; } #race-call.bad .big { background: var(--red); color: #fff6e2; }
+  #race-call .sub { display: inline-block; margin-top: 9px; padding: 6px 13px 7px; border-radius: 5px; background: var(--ink); color: #fff6e2; font: 600 17px/1.2 var(--label); } #race-call .sub:empty { display: none; }
+  #race-call.pop .big { animation: racePop .3s cubic-bezier(.2,1.6,.4,1); } @keyframes racePop { 0% { transform: scale(1.7) rotate(4deg); } }
+  body.building #race-call { display: none; }
+  @media (max-width: 720px) {
+    #ui #race { width: auto; max-height: 40%; gap: 7px; } #race .ask { font-size: 20px; }
+    #race .lanes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    #ui #race .lane { display: flex; flex-direction: column; align-items: stretch; justify-content: center; height: 72px; padding: 9px 3px 3px; gap: 1px; text-align: center; } #race .lane canvas { width: 54px; height: 27px; } #race .lane .nm { align-self: stretch; font-size: 13px; }
+    #race .lane .pay .ln, #race .board .loss, #race .board .pb { display: none; } #race .board li { padding: 3px 6px; }
+    #race-call { left: 50%; top: calc(108px + var(--st)); width: calc(100% - 28px); } #race-call .big { font-size: 27px; padding: 8px 16px 9px; } #race-call.count .big { font-size: 72px; } #race-call .sub { font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #race, #race *, #race-call * { animation: none !important; transition: none !important; } }`;
+  // [headline, line]; {me} is the car that was picked, {won} the winner, {gap} how far behind it was
+  const SAY = {
+    right: [['YOU CALLED IT', 'Nobody else was in the room, but still.'], ['YOU CALLED IT', 'Write it down. Nobody else will.'], ['CORRECT', 'Somewhere, a small trophy is not being made.'], ['THAT WAS YOUR CAR', 'The {me} looked pleased. It is die-cast.'], ['WELL SPOTTED', 'You may be insufferable until bedtime.']],
+    long: [['NOBODY SAW THAT COMING', 'Except you. Act normal.'], ['YOU CALLED IT', 'Against the evidence, the odds and the car.']],
+    wrong: [['IT WAS NEVER GOING TO BE THAT ONE', 'The {me} finished {gap} behind. It had a nice time.'], ['NOT THAT ONE', 'The {me} was also there.'], ['WRONG CAR, RIGHT TRACK', 'It was the {won}. It did not make a fuss.'], ['A BRAVE CHOICE', 'Brave is the word we use. {gap} behind.'], ['NO', 'The {won}, as it turns out.']],
+    near: [['SO NEARLY', 'The {me} lost by {gap}. Blink and it won.'], ['ROBBED, SLIGHTLY', '{gap}. You could not fit a decal in that.']],
+    last: [['LAST', 'Somebody had to be. The {me} volunteered.'], ['IT WAS NEVER GOING TO BE THAT ONE', 'The {me} enjoyed the view of the others.']],
+    dnf: [['YOURS IS STILL OUT THERE', 'The {me} did not finish. It has other interests.'], ['TECHNICALLY UNBEATEN', 'The {me} never reached the line, so who can say.']],
+    none: [['NOBODY ASKED YOU', 'You did not pick one. Very safe. It was the {won}.'], ['THE {won}', 'You had no opinion, and it shows.']],
+    nobody: [['NOBODY WINS', 'Not one car reached the line. Gravity is looking into it.']],
+  };
+  const NOTED = ['Noted.', 'Bold.', 'If you say so.', 'A choice was made.', 'It has been told.'];
+  const ORD = ['', '1st', '2nd', '3rd', '4th', '5th'];
+
   const R = (HW.uiRace = {
     init(sim, root) {
       R.sim = sim;
       R.buildOverlay(root);
       R.buildTuner(root);
       if (sim.challenge) R.buildChallenge(root, sim.challenge);
-      const race = sim.race;
-      if (!race) return;
+      if (sim.race) R.buildRace(root, sim.race);
+    },
+
+    // ---------------------------------------------------------------- which one is yours?
+    buildRace(root, race) {
+      document.head.append(h('style', { id: 'race-css', text: CSS }));
+      race.auto = false;                       // the player drops the gate; Auto is for watching
+      Object.assign(R, { mine: null, form: new Map(), streak: 0, points: 0, best: 0, armed: false, dared: false, judged: false, wait: 0, begun: false, said: Math.floor(Math.random() * 60), callT: 0, tiles: [] });
+      try { R.best = +localStorage.getItem('hw.race.streak') || 0; } catch (e) { /* storage blocked */ }
       R.state = h('span', { class: 'chip', text: STATE.idle });
       R.tree = [0, 1, 2, 3].map((k) => h('i', { class: 'lamp ' + (k < 3 ? 'amber' : 'green') }));
+      R.ask = h('p', { class: 'ask', text: 'Which one is yours?', 'aria-live': 'polite' });
+      R.line = h('p', { class: 'line' });
+      R.lanes = h('div', { class: 'lanes', role: 'group', 'aria-label': 'Pick a car' });
       R.board = h('ol', { class: 'board' });
       R.why = h('div', { class: 'why' });
       R.tour = h('div', { class: 'tour' });
+      R.score = h('div', { class: 'score' });
+      R.btn = h('button', { id: 'btn-race', class: 'hot', onclick: () => R.race(), title: 'Drop the gate, or set up the next heat (G or Enter)' }, 'RACE');
       const auto = h('input', { id: 'race-auto', type: 'checkbox' }); auto.checked = race.auto;
       auto.addEventListener('change', () => { race.auto = auto.checked; });
-      root.append(h('div', { id: 'race', class: 'panel' },
-        h('div', { class: 'row' }, h('span', { class: 'lbl', text: 'Race Day' }), R.state, h('span', { class: 'tree' }, R.tree)),
-        h('div', { class: 'row' },
-          h('button', { id: 'btn-race', class: 'hot', onclick: () => R.race(), title: 'Stage the next heat, or drop the gate (G)' }, 'Race!'),
-          h('button', { id: 'btn-ko', onclick: () => race.knockout(), title: 'Knockout: the slowest car in each heat is out' }, 'Knockout'),
-          h('button', { id: 'btn-tune2', onclick: () => R.toggleTuner(), title: 'Tune a car' }, 'Tuner'),
-          h('label', { class: 'check', for: 'race-auto' }, auto, 'Auto')),
-        R.board, R.why, R.tour));
-      HW.bus.on('raceDone', (e) => R.showResult(e.result));
-      HW.bus.on('raceStage', () => { R.why.textContent = ''; });
-      HW.bus.on('raceChampion', (e) => { R.tour.replaceChildren(h('b', { text: 'Champion: ' + e.car.name })); });
-      addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'g' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) R.race(); });
-      if (HW.config.autoStart) setTimeout(() => { if (race.state === 'idle') race.stage(); }, 900);
+      R.panel = h('div', { id: 'race', class: 'panel', 'data-st': 'idle' },
+        h('div', { class: 'head' }, h('b', { text: 'Race Day' }), R.state, h('span', { class: 'tree' }, R.tree)),
+        R.ask, R.line, R.lanes, R.board, R.why, R.tour,
+        h('div', { class: 'foot' }, R.score, R.btn,
+          h('div', { class: 'row' },
+            h('button', { id: 'btn-ko', onclick: () => race.knockout(), title: 'Knockout: the slowest car in each heat is out' }, 'Knockout'),
+            h('button', { id: 'btn-tune2', onclick: () => R.toggleTuner(), title: 'Tune a car' }, 'Tuner'),
+            h('label', { class: 'check', for: 'race-auto', title: 'Run heat after heat without being asked' }, auto, 'Auto'))));
+      R.callBig = h('span', { class: 'big' }); R.callSub = h('span', { class: 'sub' });
+      R.callEl = h('div', { id: 'race-call', role: 'status' }, R.callBig, h('br'), R.callSub);
+      root.append(R.callEl, R.panel);
+      R.showScore();
+      const on = (t, f) => HW.bus.on(t, f);
+      on('raceStage', () => R.deal());
+      on('raceLight', (e) => { if (e.n < 4) R.call(String(4 - e.n), '', 'count', 0.7); });
+      on('raceGo', () => R.call('GO', '', 'count go', 0.8));
+      on('raceCross', (e) => R.cross(e.entry));
+      on('raceDone', (e) => { R.judge(e.result); R.showResult(e.result); });
+      on('raceChampion', (e) => { R.tour.replaceChildren(h('b', { text: 'Champion: ' + e.car.name })); });
+      // While the slip is open, following a car (its garage tile, a tap on the car itself) is
+      // picking it, and never steals the camera from the start line.
+      R.follow = HW.ui.follow;
+      HW.ui.follow = (car, silent) => (R.open() && !silent ? R.pick(car) : R.follow.call(HW.ui, car, silent));
+      addEventListener('keydown', (e) => {
+        const a = document.activeElement, k = e.key.toLowerCase();
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) || !R.playing()) return;
+        if (k >= '1' && k <= '5' && k.length === 1) {
+          const car = R.sim.cars[+k - 1];
+          // a parked car is not in this heat: the key must not drop it on the strip
+          if (car && (R.open() || car.mode === 'parked')) { e.stopImmediatePropagation(); R.pick(car); }
+        } else if (k === 'g' || (k === 'enter' && !(a && a.closest && a.closest('button, a, [role="button"]')))) R.race();
+      }, true);
+      const cv = document.getElementById('stage');
+      let dn = null;
+      cv.addEventListener('pointerdown', (e) => { dn = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+      cv.addEventListener('pointerup', (e) => {
+        if (!dn || Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 8 || performance.now() - dn.t > 500 || !R.open() || !R.playing()) return;
+        const r = R.laneAt(e.clientX, e.clientY);
+        if (r) R.pick(r.car);
+      });
     },
 
+    playing() { return !((HW.title && HW.title.isOpen) || (HW.showroom && HW.showroom.active) || (HW.builderUI && HW.builderUI.panel) || (HW.photo && HW.photo.on)); },
+    open() { const r = R.sim.race, s = r && r.state; return s === 'staging' || s === 'staged'; },
+
+    // the chance of winning this heat, from this session's results, softened so one race proves little
+    chance(car) {
+      const s = (c) => { const f = R.form.get(c) || { w: 0, n: 0 }; return (f.w + 0.5) / (f.n + 2); };
+      const all = (R.sim.race.current || []).reduce((a, r) => a + s(r.car), 0);
+      return all ? s(car) / all : 0.25;
+    },
+    pays(car) { return HW.math.clamp(Math.round(5 / R.chance(car)) * 10, 60, 900); },
+
+    // a new heat: one tile per lane, in the order the lanes lie on the floor
+    deal() {
+      const race = R.sim.race, cur = [...race.current].sort((a, b) => a.lane - b.lane);
+      const keep = R.mine && cur.some((r) => r.car === R.mine) && (race.auto || !R.judged) ? R.mine : null;
+      R.judged = false; R.dared = false; R.armed = false; R.mine = null;
+      if (HW.renderRace) HW.renderRace.pick = null;
+      R.tiles = cur.map((r) => {
+        let pic = null;
+        try { pic = HW.carModels.thumbnail(r.car.entry); } catch (e) { /* the name will do */ }
+        const pay = h('span', { class: 'pay' }, h('span', { class: 'ln', text: `L${r.lane + 1} · ` }), `pays ${R.pays(r.car)}`);
+        return { car: r.car, pay, el: h('button', { class: 'lane', type: 'button', 'aria-pressed': 'false', title: 'Call it for the ' + r.name, onclick: () => R.pick(r.car) },
+          pic, h('span', { class: 'nm', text: r.name }), pay, h('span', { class: 'k', 'aria-hidden': 'true', text: String(R.sim.cars.indexOf(r.car) + 1) })) };
+      });
+      R.lanes.replaceChildren(...R.tiles.map((t) => t.el));
+      R.ask.className = 'ask'; R.ask.textContent = 'Which one is yours?';
+      const last = race.last && race.last.why.lines;
+      R.line.textContent = last ? '' : 'Tap a lane, a car, or press 1 to 5.';
+      R.why.replaceChildren(...(last ? [h('p', { class: 'lead', text: 'From the last heat' }), h('p', { text: last[1] || last[0] })] : []));
+      if (keep) R.pick(keep);
+    },
+
+    pick(car) {
+      if (!R.open()) return false;
+      if (!R.sim.race.current.some((r) => r.car === car)) { R.line.textContent = `The ${car.name} is sitting this one out. It asked to.`; return false; }
+      R.mine = car;
+      if (HW.renderRace) HW.renderRace.pick = car;
+      for (const t of R.tiles) { t.el.classList.toggle('mine', t.car === car); t.el.setAttribute('aria-pressed', t.car === car ? 'true' : 'false'); }
+      R.ask.textContent = 'The ' + car.name + '. ' + NOTED[R.said++ % NOTED.length];
+      R.line.textContent = `Pays ${R.pays(car)} if it wins.`;
+      R.follow.call(HW.ui, car, true);
+      HW.bus.emit('racePick', { car, pays: R.pays(car) });
+      return true;
+    },
+
+    // the lane nearest a tap on the scene, within a fingertip
+    laneAt(px, py) {
+      const race = R.sim.race, v = new window.THREE.Vector3();
+      let best = null, bd = 28;
+      for (const r of race.current) {
+        const tr = race.lanes[r.lane];
+        let a = null;
+        for (let s = 0; s <= tr.length; s += 5) {
+          const f = tr.frame(Math.min(s, tr.length - 0.01), {});
+          v.set(f.px, f.py, f.pz).project(HW.render.camera);
+          const b = v.z > 1 ? null : { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+          if (a && b) {
+            const ex = b.x - a.x, ey = b.y - a.y, u = HW.math.clamp(((px - a.x) * ex + (py - a.y) * ey) / (ex * ex + ey * ey || 1), 0, 1);
+            const d = Math.hypot(a.x + ex * u - px, a.y + ey * u - py);
+            if (d < bd) { bd = d; best = r; }
+          }
+          a = b;
+        }
+      }
+      return best;
+    },
+
+    // the one big button (also G and Enter)
     race() {
-      const race = R.sim.race;
-      if (race.state === 'staged') race.start();
-      else if (race.state === 'idle' || race.state === 'done') race.next();
+      const race = R.sim.race, s = race.state;
+      if (s === 'idle' || s === 'done') { race.next(); return; }
+      if (!R.open()) return;
+      if (!R.mine && !R.dared) {
+        R.dared = true; R.line.textContent = 'Pick one first. Or press again and just watch.';
+        R.panel.classList.add('shake'); setTimeout(() => R.panel.classList.remove('shake'), 420);
+        return;
+      }
+      R.armed = true;                          // still staging: the lights start once they are all on the gate
+    },
+
+    call(big, sub, cls, secs) {
+      R.callBig.textContent = big; R.callSub.textContent = sub || '';
+      R.callEl.className = 'show ' + (cls || '');
+      R.callT = secs;
+      requestAnimationFrame(() => R.callEl.classList.add('pop'));
+    },
+
+    cross(r) {
+      const t = R.tiles.find((x) => x.car === r.car);
+      if (t) t.pay.textContent = `${ORD[r.place]} · ${r.time.toFixed(2)} s`;
+      if (r.place === 1) R.call(r.name, `First across, ${r.time.toFixed(3)} s`, 'first', 3);
+    },
+
+    // was it that one? Streak, points (paid at the odds before this heat), and something to say
+    judge(res) {
+      const done = res.entries.filter((r) => r.time != null).sort((a, b) => a.time - b.time), W = done[0];
+      const me = R.mine && res.entries.find((r) => r.car === R.mine), right = !!(me && W && me === W);
+      const pays = me ? R.pays(me.car) : 0, p = me ? R.chance(me.car) : 0;
+      for (const r of res.entries) { const f = R.form.get(r.car) || { w: 0, n: 0 }; f.n++; if (r === W) f.w++; R.form.set(r.car, f); }
+      const gap = me && W && me.time != null ? me.time - W.time : 0;
+      const kind = !W ? 'nobody' : !me ? 'none' : right ? (p < 0.16 ? 'long' : 'right') : me.time == null ? 'dnf' : gap < 0.03 ? 'near' : me === done[done.length - 1] && done.length > 2 ? 'last' : 'wrong';
+      const fill = (s) => s.replace(/\{me\}/g, me ? me.name : '').replace(/\{won\}/g, W ? W.name : '').replace(/\{gap\}/g, gap < 1 ? Math.max(1, Math.round(gap * 1000)) + ' ms' : gap.toFixed(2) + ' s');
+      const pair = SAY[kind][R.said++ % SAY[kind].length], head = fill(pair[0]).toUpperCase(), line = fill(pair[1]);
+      if (right) {
+        R.streak++; R.points += pays;
+        if (R.streak > R.best) { R.best = R.streak; try { localStorage.setItem('hw.race.streak', String(R.best)); } catch (e) { /* storage blocked */ } }
+        HW.bus.emit('heatAdd', { points: pays, label: 'CALLED IT', kind: 'race', pos: { x: me.car.pos.x, y: me.car.pos.y + 3, z: me.car.pos.z }, car: me.car });
+      } else if (me && W) R.streak = 0;
+      R.judged = true;
+      const more = right ? `+${pays}` + (R.streak > 1 ? ` · ${R.streak} in a row. ` : ' points. ') : '';
+      R.ask.className = 'ask ' + (right ? 'good' : me ? 'bad' : ''); R.ask.textContent = head;
+      R.line.textContent = more + line;
+      const lead = W && me && !right && !line.includes(W.name) ? W.name + ' won. ' : '';
+      R.call(head, lead + more + line, right ? 'go' : me ? 'bad' : '', 4.5);
+      R.showScore();
+      HW.bus.emit('raceCall', { car: me ? me.car : null, right, points: right ? pays : 0, streak: R.streak, best: R.best });
+    },
+    showScore() {
+      const cell = (label, n) => h('span', {}, label, h('b', { text: String(n) }));
+      R.score.replaceChildren(cell('Streak', R.streak), cell('Best', R.best), cell('Points', R.points.toLocaleString('en-US')));
     },
 
     showResult(res) {
@@ -55,7 +268,7 @@
       const rows = [...res.entries].sort((a, b) => (a.time == null ? 1e9 : a.time) - (b.time == null ? 1e9 : b.time));
       for (const r of rows) {
         const lost = LOSS.map(([k, , col]) => `<i style="width:${Math.max(0, r.lostPct ? r.lostPct[k] : 0) * 2}px;background:${col}"></i>`).join('');
-        R.board.append(h('li', { class: r.place === 1 ? 'win' : '' },
+        R.board.append(h('li', { class: (r.place === 1 ? 'win' : '') + (r.car === R.mine ? ' mine' : '') },
           h('span', { class: 'dot', style: 'background:' + ((r.car.tuned && r.car.tuned.paint) || r.car.entry.color) }),
           h('span', { class: 'nm', text: r.name }),
           h('span', { class: 'ln', text: 'L' + (r.lane + 1) }),
@@ -64,7 +277,7 @@
           r.pb ? h('span', { class: 'pb', text: 'PB' }) : '',
           h('span', { class: 'loss', html: lost, title: 'Energy lost from the drop: axles, air, wall, scrub, joints' })));
       }
-      R.why.replaceChildren(...res.why.lines.map((l) => h('p', { text: l })));
+      R.why.replaceChildren(h('p', { class: 'lead', text: 'Why it won' }), ...res.why.lines.map((l) => h('p', { text: l })));
       const T = race.tourney;
       if (T && !T.champion) R.tour.textContent = `Knockout round ${T.round}: out so far ${T.out.map((c) => c.name).join(', ') || 'nobody'}.`;
       else if (!T) R.tour.textContent = '';
@@ -73,11 +286,18 @@
     update(dt, sim) {
       const race = sim.race;
       if (race) {
-        const st = race.tourney && race.state === 'staging' ? `Knockout round ${race.tourney.round}` : STATE[race.state] || race.state;
+        const s = race.state;
+        if (!R.begun) { R.wait += dt; if (R.wait > 0.9) { R.begun = true; if (HW.config.autoStart && s === 'idle') race.stage(); } }
+        if (R.armed && s === 'staged' && race.t > 0.15) { R.armed = false; race.start(); }
+        const st = race.tourney && s === 'staging' ? `Knockout round ${race.tourney.round}` : STATE[s] || s;
         if (R.state.textContent !== st) R.state.textContent = st;
-        const cls = 'chip ' + (race.state === 'running' ? 'running' : race.state === 'done' ? 'incoming' : 'parked');
+        const cls = 'chip ' + (s === 'running' ? 'running' : s === 'done' ? 'incoming' : 'parked');
         if (R.state.className !== cls) R.state.className = cls;
-        R.tree.forEach((el, k) => el.classList.toggle('on', k < 3 ? race.lights > k && race.lights < 4 : race.lights === 4 && race.state === 'running'));
+        if (R.panel.dataset.st !== s) R.panel.dataset.st = s;
+        const word = s === 'done' ? 'AGAIN' : s === 'running' ? 'RACING' : s === 'countdown' ? 'GET SET' : R.armed ? 'HOLD ON' : 'RACE';
+        if (R.btn.textContent !== word) { R.btn.textContent = word; R.btn.disabled = s === 'running' || s === 'countdown'; }
+        R.tree.forEach((el, k) => el.classList.toggle('on', k < 3 ? race.lights > k && race.lights < 4 : race.lights === 4 && s === 'running'));
+        if (R.callT > 0) { R.callT -= dt; if (R.callT <= 0) R.callEl.classList.remove('show', 'pop'); }
       }
       R.updateOverlay(sim);
       const ch = sim.challenge;

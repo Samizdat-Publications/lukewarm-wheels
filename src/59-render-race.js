@@ -22,7 +22,7 @@
       const grey = new T.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.35, metalness: 0.6 });
       const W = L.dims.W, wt = L.dims.wallT;
       // start gate: a flap across each lane just ahead of the held car, hinged at the floor
-      this.flaps = [];
+      this.flaps = []; this.nums = [];
       for (const tr of race.lanes) {
         const f = tr.frame(race.holdS + 4.2, {});
         const hinge = new T.Group();
@@ -41,6 +41,7 @@
         num.position.set(b.px + b.ux * 0.02, b.py + b.uy * 0.02, b.pz + b.uz * 0.02);
         num.lookAt(num.position.x + b.ux, num.position.y + b.uy, num.position.z + b.uz);
         g.add(num);
+        this.nums.push(num.material);
       }
       // the light tree beside lane 4 at the top of the hill
       const f4 = race.lanes[race.lanes.length - 1].frame(race.holdS, {});
@@ -86,6 +87,66 @@
       g.traverse((o) => { if (o.isMesh && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
       scene.add(g);
       this.group = g;
+      this.buildFlag(scene);
+      // the showroom borrows this camera and wants it centred
+      const S = HW.showroom, open = S && S.open;
+      if (open) S.open = (...a) => { HW.render.camera.clearViewOffset(); this.viewKey = null; return open.apply(S, a); };
+    },
+
+    // The paper flag on the car the player called: HW.renderRace.pick, set by 71-ui-race.js.
+    // Unlit, never brighter than paper (so it does not bloom), and always turned to the camera.
+    pick: null,
+    buildFlag(scene) {
+      const T = window.THREE, c = HW.tex.canvas(256, 128), x = c.getContext('2d');
+      const cut = () => { x.beginPath(); x.moveTo(6, 8); x.lineTo(250, 8); x.lineTo(216, 64); x.lineTo(250, 120); x.lineTo(6, 120); x.closePath(); };
+      const draw = () => {
+        x.clearRect(0, 0, 256, 128);
+        cut(); x.fillStyle = '#ffc93c'; x.fill();
+        x.save(); x.clip();
+        x.fillStyle = '#c4141c'; x.fillRect(0, 0, 38, 128);
+        x.fillStyle = '#f0604c';
+        for (let j = 0; j < 11; j++) for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(10 + i * 11 + (j % 2) * 5.5, 8 + j * 11, 2.6, 0, 7); x.fill(); }
+        x.restore();
+        cut(); x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = '#14203f'; x.stroke();
+        x.fillStyle = '#14203f'; x.font = '400 58px "Racing Sans One", "Arial Black", sans-serif';
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('YOURS', 127, 67, 160);
+      };
+      draw();
+      const tex = HW.tex.three(c);
+      const paper = new T.Mesh(new T.PlaneGeometry(5.6, 2.8, 12, 1), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.DoubleSide, toneMapped: false, fog: false }));
+      paper.geometry.translate(2.75, 0, 0);
+      paper.position.y = 5.6;
+      const stick = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 6.9, 8), new T.MeshBasicMaterial({ color: 0xd9bf8a, toneMapped: false, fog: false }));
+      stick.position.y = 3.6;
+      const f = (this.flag = new T.Group());
+      f.add(stick, paper); f.visible = false; f.rotation.order = 'YXZ';
+      this.paper = paper; this.stick = stick; this.lift = 1; this.flagT = 0; this.flagPop = 1; this.flagCar = null;
+      scene.add(f);
+      // the sticker face may arrive after the first draw
+      if (document.fonts && document.fonts.load) document.fonts.load('58px "Racing Sans One"').then(() => { draw(); tex.needsUpdate = true; }, () => { /* fallback face stays */ });
+    },
+    updateFlag(dt) {
+      const f = this.flag, car = this.pick, cam = HW.render.camera;
+      if (!f) return;
+      if (car !== this.flagCar) { this.flagCar = car; this.flagPop = 0; }
+      const show = !!car && car.mode !== 'parked' && !(HW.photo && HW.photo.on) && !(HW.title && HW.title.isOpen);
+      if (!show) { f.visible = false; return; }
+      this.flagT += dt; this.flagPop = Math.min(1, this.flagPop + dt * 3.2);
+      const dx = cam.position.x - car.pos.x, dy = cam.position.y - car.pos.y, dz = cam.position.z - car.pos.z;
+      const flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy), t = this.flagT;
+      f.visible = d > 15;                                    // riding on the car: it would fill the lens
+      // hold a readable size from across the room, and stand up with a small overshoot when planted
+      const k = HW.math.clamp(d * Math.tan(cam.fov * Math.PI / 360) / 38, 1, 3.4), p = this.flagPop;
+      f.scale.setScalar(k * (p < 1 ? 1 - Math.pow(1 - p, 3) * Math.cos(p * 9) : 1));
+      f.position.set(car.pos.x, car.pos.y + 1.2 + 0.28 * Math.sin(t * 3), car.pos.z);
+      f.rotation.set(-0.7 * Math.max(0, Math.atan2(dy, flat) - 0.45), Math.atan2(dx, dz), 0.05 * Math.sin(t * 2.1));
+      // on the gate it stands taller, clear of the light tree; off the gate it comes down
+      this.lift += ((car.held ? 1 : 0) - this.lift) * Math.min(1, dt * 5);
+      this.paper.position.y = 5.6 + 4.2 * this.lift;
+      this.stick.scale.y = 1 + 0.6 * this.lift; this.stick.position.y = 0.15 + 3.45 * this.stick.scale.y;
+      const a = this.paper.geometry.attributes.position;     // a slow ripple, stiff at the stick
+      for (let i = 0; i < a.count; i++) { const u = a.getX(i); a.setZ(i, 0.05 * u * Math.sin(u * 1.5 - t * 6)); }
+      a.needsUpdate = true;
     },
 
     update(dt, sim) {
@@ -101,6 +162,21 @@
         if (r && r.place && race.state !== 'staging') { m.emissive.setHex(PLACE[Math.min(3, r.place - 1)]); m.emissiveIntensity = r.place === 1 ? 3 : 1.4; }
         else m.emissiveIntensity = 0;
       });
+      // the number on the picked lane turns sticker yellow
+      this.nums.forEach((m, lane) => m.color.setHex(cur.some((r) => r.lane === lane && r.car === this.pick) ? 0xffc93c : 0xffffff));
+      this.updateFlag(dt);
+      this.frameView();
+    },
+    // The slip covers part of the picture, so the picture moves over: the strip is framed in the
+    // part of the screen that is free. Only the projection shifts; the camera itself is not touched.
+    frameView() {
+      const cam = HW.render.camera, W = innerWidth, H = innerHeight;
+      const off = (HW.photo && HW.photo.on) || (HW.title && HW.title.isOpen), key = off ? '' : W + 'x' + H;
+      if (key === this.viewKey) return;
+      this.viewKey = key;
+      if (off) { cam.clearViewOffset(); return; }
+      const phone = W <= 720, k = phone ? 1.12 : 1.1;
+      cam.setViewOffset(W, H, -W * (k - 1) / 2 - (phone ? 0 : 122 * k), -H * (k - 1) / 2 + (phone ? H * 0.225 * k : 0), W * k, H * k);
     },
   };
 

@@ -14,11 +14,11 @@
     const c = HW.tex.canvas(1024, 1024), x = c.getContext('2d'), rect = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
     // box front, 1024 x 640
     x.save(); x.beginPath(); x.rect(0, 0, 1024, 640); x.clip();
-    const g = x.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, '#12263f'); g.addColorStop(0.55, '#a8381c'); g.addColorStop(1, '#eda03a'); x.fillStyle = g; x.fillRect(0, 0, 1024, 640);
-    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; x.fillStyle = 'rgba(255,214,120,0.17)'; x.beginPath(); x.moveTo(600, 400); x.lineTo(600 + Math.cos(a) * 1200, 400 + Math.sin(a) * 1200); x.lineTo(600 + Math.cos(a + 0.12) * 1200, 400 + Math.sin(a + 0.12) * 1200); x.fill(); }
+    const g = x.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, '#0d1c30'); g.addColorStop(0.6, '#1d4654'); g.addColorStop(1, '#3f7a72'); x.fillStyle = g; x.fillRect(0, 0, 1024, 640);
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; x.fillStyle = 'rgba(190,230,200,0.10)'; x.beginPath(); x.moveTo(600, 400); x.lineTo(600 + Math.cos(a) * 1200, 400 + Math.sin(a) * 1200); x.lineTo(600 + Math.cos(a + 0.12) * 1200, 400 + Math.sin(a + 0.12) * 1200); x.fill(); }
     const ribbon = () => { x.beginPath(); x.moveTo(-40, 600); x.bezierCurveTo(260, 600, 520, 640, 770, 560); x.bezierCurveTo(1000, 470, 960, 270, 790, 270); x.bezierCurveTo(620, 270, 600, 470, 770, 550); x.bezierCurveTo(880, 600, 980, 590, 1080, 570); };
     x.lineCap = 'round'; ribbon(); x.lineWidth = 74; x.strokeStyle = '#7d2208'; x.stroke(); x.lineWidth = 60; x.strokeStyle = '#ff6a1a'; x.stroke(); x.lineWidth = 34; x.strokeStyle = '#e2500c'; x.stroke(); x.lineWidth = 3; x.strokeStyle = '#ffd6a0'; x.stroke();
-    x.save(); x.translate(330, 585); x.rotate(0.02); HW.drawCar(x, 0, 0, 3.6, '#1c6f9c'); x.restore(); x.save(); x.translate(925, 365); x.rotate(-1.25); HW.drawCar(x, 0, 0, 1.8, '#f0bf33'); x.restore();
+    x.save(); x.translate(330, 585); x.rotate(0.02); HW.drawCar(x, 0, 0, 3.6, '#c9321c'); x.restore(); x.save(); x.translate(925, 365); x.rotate(-1.25); HW.drawCar(x, 0, 0, 1.8, '#f0bf33'); x.restore();
     for (let k = 0; k < 9; k++) rect(20 + k * 9, 505 + k * 9, 120 - k * 8, 4, 'rgba(255,240,200,0.75)');
     x.save(); x.translate(46, 150); x.rotate(-0.06); x.transform(1, 0, -0.16, 1, 0, 0); x.lineJoin = 'round';
     for (const [t, y, s] of [['LUKEWARM', 0, 146], ['WHEELS', 142, 160]]) { x.font = `900 ${s}px ${FONT}`; x.lineWidth = 34; x.strokeStyle = '#160d14'; x.strokeText(t, 0, y, 680); x.lineWidth = 14; x.strokeStyle = '#fff0cb'; x.strokeText(t, 0, y, 680); x.fillStyle = y ? '#ffb52b' : '#e2381c'; x.fillText(t, 0, y, 680); }
@@ -40,12 +40,12 @@
 
   const S = {};                                                     // the props, each built round 0,0,0 facing +z
   S.box = (K) => {
-    const w = 44, h = 27.5, d = 8, card = 0x8d6b42, side = 0x7d2614;
+    const w = 44, h = 27.5, d = 8, card = 0x8d6b42, side = 0x14283a;
     K.shade(w + 14, d + 16, 0, 0.05, 1);
     K.box(w, h, 0.4, 0, h / 2, d / 2, side, { r: 0 }).box(w, h, 0.4, 0, h / 2, -d / 2, card, { r: 0 }).box(0.4, h, d, -w / 2, h / 2, 0, side, { r: 0 }).box(0.4, h, d, w / 2, h / 2, 0, side, { r: 0 }).box(w, 0.4, d, 0, 0.25, 0, card, { r: 0 }).box(w - 0.8, 0.3, d - 0.8, 0, h - 5, 0, 0x1a0f08, { r: 0 });
     K.print(w, h, uv(0, 0, 1024, 640), 0, h / 2, d / 2 + 0.24);
     K.box(w, 0.35, 9, 0, h + 3.2, -d / 2 - 3, card, { r: 0, rx: 0.8 }).box(7, 0.35, d - 0.6, -w / 2 - 2.6, h + 1.8, 0, card, { r: 0, rz: -0.65 }).box(7, 0.35, d - 0.6, w / 2 + 2.9, h + 1.0, 0, card, { r: 0, rz: -0.36 });
-    for (const a of [-9, 8]) { K.box(3.9, 26, 0.35, a, h - 1, -0.6, 0xe2500c, { bin: 'gloss', r: 0, rz: a * 0.016 }); }   // spare track poking out
+    for (const a of [-9, 8]) { K.box(3.9, 26, 0.35, a, h - 7, -0.6, 0xa83a0a, { bin: 'gloss', r: 0, rz: a * 0.016 }); }   // spare track poking out
   };
   S.track = (K) => {
     const strip = (x, y, z, ry, rx, L) => { const c = Math.cos(ry), s = Math.sin(ry); K.box(4, 0.3, L, x, y, z, 0xd94a0a, { bin: 'gloss', r: 0.1, ry, rx }); for (const k of [-1, 1]) K.box(0.35, 1, L, x + c * 2 * k, y + 0.35, z - s * 2 * k, 0xe85a12, { bin: 'gloss', r: 0.12, ry, rx }); };
@@ -86,7 +86,7 @@
 
   // [what, radius, wanted lateral, wanted depth (view frame, 1 = the edge of the set), facing]
   const WISH = [
-    ['box', 24, -0.62, 1.55, 'cam'], ['dino', 10, 0.3, 1.32, 'track'], ['blocks', 11, 1.45, 0.75, 'cam'], ['robot', 7, 0.02, 1.36, 'track'],
+    ['box', 24, -1.15, 1.6, 'cam'], ['dino', 10, 0.78, 1.36, 'track'], ['blocks', 11, 1.6, 0.6, 'cam'], ['robot', 7, 0.1, 1.4, 'track'],
     ['track', 18, 1.5, -0.1, 'turn'], ['duck', 6, -1.32, 0.35, 'track'], ['drawing', 18, -1.55, -0.35, 'cam'], ['juice', 5, 1.32, 1.15, 'cam'],
     ['cells', 7, -1.3, 0.85, 'turn'], ['leaflet', 12, 1.35, -0.75, 'cam'],
   ];

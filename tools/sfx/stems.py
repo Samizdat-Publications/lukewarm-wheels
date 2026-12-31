@@ -2,7 +2,7 @@
 """tools/sfx/stems.py - turns raw ElevenLabs music takes into the game's layered soundtrack.
 
   python3 tools/sfx/stems.py <folder with lounge.mp3 bass.mp3 drums.mp3 guitar.mp3 brass.mp3
-                              perc.mp3 nearMiss.mp3 bank.mp3 bust.mp3 levelUp.mp3> [--report]
+                              perc.mp3 nearMiss.mp3 bank.mp3 bust.mp3 levelUp.mp3 boil.mp3> [--report]
 
 Every take was prompted as a one-chord E minor vamp at 120 BPM, so layers may stack in any
 combination. A generator only keeps those promises roughly, so for each stem this finds the real
@@ -31,7 +31,7 @@ STEMS = {
     'brass':  (-19.0, 130, 13000, 1, 56, True),
     'perc':   (-21.0, 220, 15000, 1, 56, False),
 }
-STINGS = {'nearMiss': (0.9, -17), 'bank': (2.2, -17), 'bust': (1.5, -16), 'levelUp': (1.1, -18)}
+STINGS = {'nearMiss': (0.9, -17), 'bank': (2.2, -17), 'bust': (1.5, -16), 'levelUp': (1.1, -18), 'boil': (2.7, -18)}   # boil: a kettle
 NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 
