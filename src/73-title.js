@@ -97,7 +97,8 @@
   @media (max-width: 720px) {
     #title .shade { background: linear-gradient(180deg, rgba(24,9,3,.5) 0%, rgba(24,9,3,.1) 30%, rgba(24,9,3,0) 44%, rgba(20,8,3,.35) 58%, rgba(20,8,3,.9) 100%); }
     #title .head { position: static; width: auto; }
-    #title .badge { position: absolute; left: 50%; margin-left: -134px; top: calc(54px + env(safe-area-inset-top, 0px)); width: 268px; }
+    /* between the top buttons and the shelf (430px tall), and never over the set's two loops */
+    #title .badge { position: absolute; left: 0; right: 0; margin: 0 auto; top: calc(54px + env(safe-area-inset-top, 0px)); width: clamp(120px, calc((100vh - 494px) * 2.1), 268px); }
     #title .pitch, #title .side .opt { display: none; }
     #title .fine { display: block; }
     #title .side { background: none; padding: 0; left: 6px; right: 6px; top: calc(6px + env(safe-area-inset-top, 0px)); justify-content: space-between; }
@@ -115,6 +116,7 @@
     #title .pack { height: 158px; } #title .pack .tg { display: none; } #title .pack .nm { padding-bottom: 9px; }
     #title .head { width: min(36vw, 62vh); }
   }
+  @media (max-height: 430px) and (min-width: 721px) { #title .head { top: 10px; width: 44vh; } #title .cta { margin-top: 8px; } }
   #coach { position: absolute; z-index: 12; width: max-content; max-width: min(270px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 12px; border-radius: 10px; background: #fff3d6; color: #35100a; box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 -4px 0 #ffb21c; font: 700 17px/1.15 var(--label); transition: opacity .2s; }
   #coach::after { content: ''; position: absolute; left: var(--px, 50%); margin-left: -9px; border: 9px solid transparent; }
   #coach.above::after { top: 100%; border-top-color: #ffb21c; border-bottom: 0; }
