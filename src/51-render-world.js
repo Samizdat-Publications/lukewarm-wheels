@@ -87,7 +87,7 @@
         .replace('#include <common>', `#include <common>
           varying vec3 vRoomPos; uniform sampler2D uGrain; ${NOISE}
           const float BW = 11.0;   // board width, cm
-          vec2 oakSeam; float oakId, oakLum, oakFade;`)
+          vec2 oakSeam; float oakId, oakLum, oakFade, oakPore, oakScuff;`)
         .replace('#include <map_fragment>', `
           vec2 op = vRoomPos.xz;
           float row = floor(op.y / BW), rr = rHash(vec2(row, 7.0));
@@ -115,10 +115,15 @@
           oakFade = clamp(0.25 / max(px.x, px.y), 0.0, 1.0);
           oakSeam = (1.0 - smoothstep(0.02, 0.17, dE)) * sgn * oakFade;
           oak *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.6, min(dE.x, dE.y))) * oakFade;
+          // open pores and pale scuffs, only where a pixel is fine enough to hold them
+          float fine = 1.0 - smoothstep(0.012, 0.03, px.y);   // a pore is 0.3 mm: gone before it can sparkle
+          oakPore = smoothstep(0.66, 0.86, rNoise(vec2(op.x * 2.6 + oakId * 91.0, op.y * 34.0))) * fine;
+          oakScuff = smoothstep(0.74, 0.92, rNoise(vec2(dot(op, vec2(0.8, 0.6)) * 0.35, dot(op, vec2(-0.6, 0.8)) * 7.0))) * smoothstep(0.45, 0.75, rNoise(op * 0.09 + 13.0)) * oakFade;
+          oak *= 1.0 - 0.42 * oakPore; oak = mix(oak, oak * 1.25 + 0.012, oakScuff * 0.5);
           oak = mix(oak, vec3(0.022, 0.012, 0.006), max(gap.x, gap.y) * 0.9);
           diffuseColor.rgb *= oak;`)
         .replace('#include <roughnessmap_fragment>', `
-          float roughnessFactor = roughness + 0.10 * (oakId - 0.5) + 0.9 * (0.14 - oakLum) + 0.12 * (rNoise(vRoomPos.xz * 0.07) - 0.5);
+          float roughnessFactor = roughness + 0.10 * (oakId - 0.5) + 0.9 * (0.14 - oakLum) + 0.12 * (rNoise(vRoomPos.xz * 0.07) - 0.5) + 0.2 * oakPore + 0.22 * oakScuff;
           roughnessFactor = clamp(roughnessFactor, 0.3, 0.9);`)
         .replace('#include <normal_fragment_maps>', `
           // bevels lean away from the seam; the open grain is a shallow furrow
@@ -148,18 +153,12 @@
     const cx = 121, cy = RH / 2;
     c.fillStyle = '#1a2447'; c.fillRect(0, 0, RW, RH);
     g.fillStyle = '#fff'; g.fillRect(0, 0, RW, RH);
-    // the sunburst: tonal wedges fanning from the middle of the turn, one shade apart
-    for (let i = 0; i < 28; i += 2) {
-      const a0 = (i / 28) * Math.PI * 2, a1 = ((i + 1) / 28) * Math.PI * 2;
-      c.fillStyle = '#1e2a53';
-      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, 260, a0, a1); c.closePath(); c.fill();
-    }
     const uturn = (x, r) => { x.beginPath(); x.moveTo(-6, cy - r); x.lineTo(cx, cy - r); x.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2); x.lineTo(-6, cy + r); };
     const carve = (path, wd) => {
       path(c); c.strokeStyle = 'rgba(7,10,26,0.62)'; c.lineWidth = wd; c.stroke();
       path(g); g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = wd * 1.1; g.stroke();
     };
-    // clear the wedges out from under the stripes, then lay the stripes
+    // a darker bed for the stripes, then the stripes (the field stays plain: it reads as shadow)
     uturn(c, 47); c.strokeStyle = '#171f40'; c.lineWidth = 37; c.stroke();
     for (const [ro, ri, colr] of STRIPES) {
       uturn(c, (ro + ri) / 2); c.strokeStyle = colr; c.lineWidth = ro - ri; c.stroke();
@@ -172,13 +171,13 @@
     // hand-dyed yarn never takes the colour evenly: faint bands across the weft (abrash)
     for (let y = 0; y < RH;) {
       const t = 0.4 + rng() * 2.6;
-      c.fillStyle = rng() < 0.5 ? `rgba(0,0,12,${rng() * 0.09})` : `rgba(150,175,255,${rng() * 0.045})`;
+      c.fillStyle = rng() < 0.5 ? `rgba(0,0,12,${rng() * 0.027})` : `rgba(150,175,255,${rng() * 0.014})`;
       c.fillRect(0, y, RW, t); y += t;
     }
     // where it has been brushed one way or the other, the nap turns lighter or darker
     for (let i = 0; i < 26; i++) {
       const bx = rng() * RW, by = rng() * RH, br = 10 + rng() * 24, light = rng() < 0.5;
-      const gr = c.createRadialGradient(bx, by, br * 0.2, bx, by, br), a = 0.05 + rng() * 0.06;
+      const gr = c.createRadialGradient(bx, by, br * 0.2, bx, by, br), a = 0.015 + rng() * 0.018;
       gr.addColorStop(0, light ? `rgba(140,165,235,${a})` : `rgba(0,0,14,${a * 1.7})`); gr.addColorStop(1, light ? 'rgba(140,165,235,0)' : 'rgba(0,0,14,0)');
       c.fillStyle = gr; c.fillRect(bx - br, by - br, br * 2, br * 2);
     }
@@ -207,32 +206,44 @@
             // the cut end of a tuft is a brush of fibres, not a bead: fray its outline
             float fray = rHash(floor(p / (TF * 0.17) + h * 3.0));
             return vec3(length(f - lean) + (fray - 0.5) * 0.34, r3, 0.5 * r1 + 0.5 * fray);
-          }`)
+          }
+          // the hand-tufted loops, 3 mm apart: offset from the loop's middle (xy), its shade (z)
+          const float LP = 0.30;
+          vec3 loopAt(vec2 p){
+            vec2 q = p / LP; q.x += 0.5 * mod(floor(q.y), 2.0);
+            vec2 id = floor(q); float a = rHash(id + 211.0), b = rHash(id + 307.0);
+            return vec3(fract(q) - 0.5 - (vec2(a, b) - 0.5) * 0.3, a);
+          }
+          vec3 lp; float lpVis;`)
         .replace('#include <map_fragment>', `
           float camD = distance(cameraPosition, vRoomPos);
           float nearK = 1.0 - smoothstep(34.0, 72.0, camD);
           float cut = texture2D(uPile, vMapUv).r;
+          lp = loopAt(vRoomPos.xz);
+          lpVis = smoothstep(1.3, 3.6, 2.0 * LP / (fwidth(vRoomPos.x) + fwidth(vRoomPos.z)));   // gone before it can shimmer
           vec3 tf;
           ${layer ? `
           if (nearK <= 0.0) discard;
           tf = tuft(vRoomPos.xz, uH);
-          float tall = (0.62 + 0.38 * tf.y) * mix(0.28, 1.0, cut) * mix(0.0, 1.0, nearK);
+          float tall = (0.62 + 0.38 * tf.y) * mix(0.28, 1.0, cut) * nearK * (1.0 - 0.9 * dot(lp.xy, lp.xy));
           if (uH > tall || tf.x > 0.56 - 0.30 * uH * uH) discard;
           ` : 'tf = tuft(vRoomPos.xz, 0.0);'}
           #include <map_fragment>
           // two scales of heather: single yarns up close, clumps at arm's length
           float heather = 0.90 + 0.20 * rNoise(vRoomPos.xz * 1.9) * (0.6 + 0.4 * rNoise(vRoomPos.xz * 0.35));
-          diffuseColor.rgb *= heather;
+          diffuseColor.rgb *= heather * (1.0 + 0.16 * (lp.z - 0.5) * lpVis);
           // low sun is orange and would grey the indigo out: the blue yarns are dyed to survive it
           diffuseColor.rgb *= diffuseColor.b > diffuseColor.r ? vec3(0.76, 0.87, 0.99) : vec3(1.0);
           ${layer ? 'diffuseColor.rgb *= mix(0.36, 1.12, uH) * (0.76 + 0.48 * tf.z);'
                   : `float px2 = fwidth(vRoomPos.x) + fwidth(vRoomPos.z);
           float vis = smoothstep(1.6, 4.5, 2.0 * TF / px2);   // gone before it can shimmer
           float nub = mix(1.0, 0.72 + 0.56 * (1.0 - smoothstep(0.05, 0.6, tf.x)), vis);
-          diffuseColor.rgb *= mix(nub * (1.0 + 0.24 * (tf.z - 0.5) * vis), 0.42, nearK);`}
+          diffuseColor.rgb *= mix(nub * (1.0 + 0.24 * (tf.z - 0.5) * vis) * (1.0 - 0.5 * smoothstep(0.08, 0.34, dot(lp.xy, lp.xy)) * lpVis), 0.42, nearK);`}
           // wool catches light along its tips when you look across it
           float graze = pow(1.0 - abs(normalize(cameraPosition - vRoomPos).y), 3.0);
-          diffuseColor.rgb += diffuseColor.rgb * graze * 0.28 ${layer ? '* uH' : '* (1.0 - nearK * 0.8)'};`)
+          diffuseColor.rgb += diffuseColor.rgb * vec3(0.7, 0.9, 1.3) * graze * 0.2 ${layer ? '* uH' : '* (1.0 - nearK * 0.8)'};`)
+        // each loop is a little dome: this is what gives the rug its scale in the sun
+        .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(lp.x, 0.0, lp.y, 0.0)).xyz * 0.9 * lpVis);')
         // no gloss on wool: a full-strength Fresnel edge greys the indigo at low angles
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.0; material.specularColorBlended = vec3(0.0);');
     };

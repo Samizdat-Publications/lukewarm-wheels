@@ -105,6 +105,14 @@
   #btn-menu { display: inline-flex; align-items: center; gap: 7px; }
   #btn-menu .burger { width: 13px; height: 10px; background: linear-gradient(currentColor 0 0) top/100% 2px no-repeat, linear-gradient(currentColor 0 0) center/100% 2px no-repeat, linear-gradient(currentColor 0 0) bottom/100% 2px no-repeat; }
 
+  /* the plate is the set picker: the select covers it, invisible, and the chevron says so */
+  #brand .plate { position: relative; order: -1; pointer-events: auto; }
+  #brand .plate .logo { padding-right: 38px; }
+  #brand .plate .logo::after { content: ''; position: absolute; right: 16px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid #fff6e2; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  #ui #brand .plate select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  #brand .plate:hover .logo { filter: brightness(1.08); }
+  #brand .plate:has(select:focus-visible) .logo { outline: 3px solid #14203f; outline-offset: 3px; }
+
   /* cameras: icons, and only the one in use says its name */
   #cambar { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); top: calc(12px + var(--st)); display: flex; gap: 5px; align-items: center; }
   .seg { display: flex; padding: 5px; gap: 2px; }
@@ -121,7 +129,7 @@
   #garage { position: absolute; right: calc(var(--gut) + env(safe-area-inset-right, 0px)); top: calc(62px + var(--st)); width: 104px; transition: width .16s ease-out; z-index: 3; }
   #garage:hover, #garage:focus-within { width: 262px; }
   #garage .list { display: grid; gap: 4px; }
-  #btn-showroom { width: 100%; height: 26px; padding: 0; margin-bottom: 4px; font-size: 13px; background: var(--card); border-color: #14203f; }
+  #btn-showroom { width: 100%; height: 26px; padding: 0; margin-top: 4px; font-size: 13px; background: var(--card); border-color: #14203f; }
   .carrow { position: relative; display: flex; align-items: center; height: 46px; overflow: hidden; background: var(--card); border-radius: var(--r); box-shadow: inset 0 0 0 1.5px var(--line), 0 3px 8px rgba(35,16,4,.24); }
   .carrow.followed { background: var(--flame); box-shadow: inset 0 0 0 2px var(--ink), 0 3px 8px rgba(35,16,4,.24); }
   .carrow .who { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 0 0 5px; border: 0; background: none; text-align: left; text-transform: none; letter-spacing: .01em; }
@@ -133,6 +141,13 @@
   .carrow .dot.retrieving, .carrow .dot.incoming { background: #5a86f0; }
   .carrow .thumb { width: 58px; height: 29px; flex: none; margin-left: 10px; }
   .carrow.off .thumb { opacity: .5; }
+  .carrow .pic { flex: none; width: 62px; margin-left: 6px; display: block; }
+  .carrow .pic .thumb { display: block; width: 54px; height: 27px; margin-left: 6px; }
+  .carrow .short { display: block; margin-left: 11px; font: 700 11px/1 var(--label); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #garage:hover .short, #garage:focus-within .short { visibility: hidden; }
+  .carrow.lead { box-shadow: inset 0 0 0 2.5px var(--orange), 0 3px 8px rgba(35,16,4,.24); }
+  .carrow.lead.followed { box-shadow: inset 0 0 0 2px var(--ink), 0 3px 8px rgba(35,16,4,.24); }
+  #garage .title { font: 800 13px/1 var(--label); letter-spacing: .05em; text-transform: uppercase; background: var(--ink); color: #fff6e2; padding: 5px 8px; margin-bottom: 4px; border-radius: 3px; }
   .carrow .info { opacity: 0; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; transition: opacity .1s; }
   #garage:hover .info, #garage:focus-within .info { opacity: 1; }
   .carrow .name { font: 700 15px/1.1 var(--label); }
@@ -151,6 +166,7 @@
 
   /* power: the slide switch, four D cells, the foam. The rest of the meters open above it. */
   #power { position: absolute; left: calc(var(--gut) + env(safe-area-inset-left, 0px)); bottom: calc(var(--gut) + var(--sb)); padding: 10px 14px 10px 11px; display: flex; gap: 14px; align-items: center; }
+  #power .sw .lbl { margin-bottom: 5px; white-space: nowrap; color: var(--text); } #power .sw kbd { font-size: 10px; margin-left: 5px; }
   .switch { width: 82px; height: 40px; border-radius: 5px; background: #3a2b26; border: 2px solid var(--ink); position: relative; padding: 0; }
   #ui .switch:hover { background: #4a3831; }
   .switch::before, .switch::after { position: absolute; top: 50%; transform: translateY(-50%); font: 800 13px var(--label); color: #f7edd8; }
@@ -262,6 +278,11 @@
   #speedo .big small { font-size: 16px; font-style: normal; margin-left: 4px; }
   #speedo .scale, #speedo .jumps { font: 700 13px/1.2 var(--label); padding: 0 11px; font-variant-numeric: tabular-nums; }
 
+  /* score popups are little cards too, so they read over orange track and red plastic alike */
+  #ui .hpop { background: #fff6e2; border: 2px solid #14203f; border-radius: 4px; padding: 4px 10px 5px; }
+  #ui .hpop b { font-size: 25px; color: #14203f; text-shadow: none; }
+  #ui .hpop i { font-size: 14px; letter-spacing: .04em; color: #c4141c; text-shadow: none; }
+
   /* the crash banner sits under the heat gauge (which owns the first 140 px of the middle) */
   #toast { position: absolute; left: 50%; top: calc(152px + var(--st)); transform: translateX(-50%) scale(.7) rotate(-4deg); opacity: 0; pointer-events: none; text-align: center; transition: opacity .12s, transform .2s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
   /* #ui raises these above the fallback positions 77-heat-ui.js gives them */
@@ -288,6 +309,10 @@
   #help ul { padding-left: 18px; margin: 8px 0; }
   #help b { color: var(--hi); font-weight: 600; }
   #help .close { position: absolute; right: 14px; top: 14px; }
+  #help h4 { margin: 14px 0 4px; font: 800 14px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; }
+  #help p { margin: 6px 0; } #help li { margin: 3px 0; }
+  #help .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px 12px; margin-top: 8px; font: 600 14px/1.2 var(--label); }
+  #help .keys kbd { margin: 0 7px 0 0; min-width: 14px; background: #fffaf0; opacity: 1; }
 
   #hint { position: absolute; left: 50%; bottom: calc(88px + var(--sb)); transform: translateX(-50%); padding: 6px 12px; font: 600 14px/1.2 var(--label); background: var(--ink); color: #fff6e2; border-radius: 3px; box-shadow: none; white-space: nowrap; pointer-events: none; }
   #ui > #hint { pointer-events: none; }
@@ -378,6 +403,7 @@
     /* two short rows on top (100 px), then the heat gauge; at the bottom actions, cars, booster and speed */
     #ui #brand { top: calc(8px + var(--st)); width: 200px; gap: 9px 5px; }
     #brand .logo { font-size: 17px; padding: 9px 13px 9px 9px; max-width: 190px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
+    #brand .plate .logo { padding-right: 30px; } #brand .plate .logo::after { right: 12px; width: 7px; height: 7px; margin-top: -6px; }
     #btn-build, #btn-menu .t { display: none; }
     #btn-menu { padding: 0 11px; }
     #brand select { width: 138px; font-size: 13px; }
@@ -394,8 +420,9 @@
     #garage .list { grid-template-columns: repeat(5, 1fr); }
     .carrow { flex-direction: column; height: 72px; }
     .carrow .who { width: 100%; justify-content: center; padding: 0; min-height: 38px; }
-    .carrow .info { display: none; }
-    .carrow .thumb { width: 50px; height: 25px; margin: 6px 0 0 8px; }
+    .carrow .info, .carrow .short, #garage .title, #power .sw .lbl { display: none; }
+    .carrow .pic { width: auto; margin: 0; }
+    .carrow .pic .thumb { width: 50px; height: 25px; margin: 6px 0 0 8px; }
     .carrow .act { width: calc(100% - 8px); height: 26px; margin: 0 0 4px; }
     .carrow .dot { bottom: auto; top: 22px; }
     #power { bottom: calc(var(--gut) + 146px + var(--sb)); padding: 8px 11px 8px 8px; gap: 10px; }
@@ -500,6 +527,7 @@
 <script src="src/63b-music-assets.js"></script>
 <script src="src/64-voice.js"></script>
 <script src="src/64b-voice-assets.js"></script>
+<script src="src/65-cues.js"></script>
 <script src="src/70-ui.js"></script>
 <script src="src/71-ui-race.js"></script>
 <script src="src/72-builder.js"></script>

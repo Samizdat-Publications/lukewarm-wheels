@@ -88,7 +88,8 @@ void main(){
 
   const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const ZGLSL = 'uniform vec2 zr; float viewZ(float d){ return zr.x * zr.y / (zr.y - d * (zr.y - zr.x)); }\n';
-  const COC = 'uniform vec2 lens; float coc(float z){ float k = (z - lens.x) / z; return clamp(sign(k) * max(0.0, abs(k) - 0.10), -0.8, 1.0) * lens.y; }\n';
+  // lens = focus distance, blur radius at infinity, sharp band (share of the distance)
+  const COC = 'uniform vec3 lens; float coc(float z){ float k = (z - lens.x) / z; return clamp(sign(k) * max(0.0, abs(k) - lens.z), -0.8, 1.0) * lens.y; }\n';
 
   // contact occlusion, half size: scalable ambient obscurance, small world radius. x = open, y = view z
   const AO_FS = ZGLSL + `
@@ -119,7 +120,7 @@ void main(){
   const PRE_FS = ZGLSL + COC + `
 uniform sampler2D tColor, tDepth, tAO; uniform vec2 px; uniform float aoAmount; varying vec2 vUv;
 void main(){
-  vec3 c = min(texture2D(tColor, vUv).rgb, vec3(24.0));
+  vec3 c = min(texture2D(tColor, vUv).rgb, vec3(8.0));
   float z = viewZ(texture2D(tDepth, vUv).x);
   float s = 0.0, w = 0.0;
   for (int i = 0; i < 16; i++) {
@@ -143,27 +144,36 @@ void main(){
 uniform sampler2D tPre; uniform float aspect, maxC; varying vec2 vUv;
 void main(){
   vec4 c0 = texture2D(tPre, vUv);
-  float spin = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) * 6.2832;
-  vec3 sum = c0.rgb; float w = 1.0, near = 0.0, own = abs(c0.a);
+  // the disc turns and breathes per pixel; the noise is even over any 3x3 texels, which is just
+  // what SOFT_FS averages. Glints are held to 4 so no single tap can print a dot
+  float spin = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+  vec3 sum = min(c0.rgb, vec3(4.0)); float w = 1.0, near = 0.0, own = abs(c0.a);
   for (int i = 0; i < TAPS; i++) {
-    float r = sqrt((float(i) + 0.5) / float(TAPS)) * maxC, an = float(i) * 2.39996 + spin * 0.12;
+    float r = sqrt((float(i) + spin) / float(TAPS)) * maxC, an = float(i) * 2.39996 + spin * 6.2832;
     vec4 t = texture2D(tPre, vUv + vec2(cos(an) / aspect, sin(an)) * r);
+    t.rgb = min(t.rgb, vec3(4.0));
     // something behind this pixel may not blur wider than this pixel does
     float reach = t.a > c0.a ? min(abs(t.a), own * 1.5) : abs(t.a);
     float k = smoothstep(r - maxC * 0.12, r + maxC * 0.04, reach);
     near += t.a < 0.0 && t.a < c0.a - 0.001 ? k : 0.0;
     float l = max(t.r, max(t.g, t.b));
-    k *= 1.0 + 2.5 * smoothstep(1.0, 4.0, l);
+    k *= 1.0 + 1.5 * smoothstep(1.0, 4.0, l);
     sum += t.rgb * k; w += k;
   }
   gl_FragColor = vec4(sum / w, clamp(near * 2.2 / float(TAPS), 0.0, 1.0));
 }`;
+  // half size, so nine taps here cost less than four at full size did
+  const SOFT_FS = `
+uniform sampler2D tBlur; varying vec2 vUv;
+void main(){
+  vec2 p = 1.0 / vec2(textureSize(tBlur, 0)); vec4 s = vec4(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) s += texture2D(tBlur, vUv + vec2(float(x), float(y)) * p);
+  gl_FragColor = s / 9.0;
+}`;
   const MIX_FS = `
 uniform sampler2D tPre, tBlur; uniform float high; varying vec2 vUv;
 void main(){
-  // the gather is dithered from pixel to pixel: four taps average the dither away
-  vec2 o = 1.0 / vec2(textureSize(tBlur, 0));
-  vec4 a = texture2D(tPre, vUv), b = 0.25 * (texture2D(tBlur, vUv + o) + texture2D(tBlur, vUv - o) + texture2D(tBlur, vUv + vec2(o.x, -o.y)) + texture2D(tBlur, vUv + vec2(-o.x, o.y)));
+  vec4 a = texture2D(tPre, vUv), b = texture2D(tBlur, vUv);
   float k = max(smoothstep(0.6, 2.6, abs(a.a) * high), b.a);
   gl_FragColor = vec4(mix(a.rgb, b.rgb, k), 1.0);
 }`;
@@ -175,15 +185,31 @@ uniform sampler2D tDiffuse; uniform float exposure, amount, grain, time; varying
 float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 neutral(vec3 c){
   float x = min(c.r, min(c.g, c.b)), o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o;
-  float p = max(c.r, max(c.g, c.b)); if (p < 0.76) return c;
-  float d = 0.24, q = 1.0 - d * d / (p + d - 0.76); c *= q / p;
+  float p = max(c.r, max(c.g, c.b)); if (p < 0.64) return c;
+  float d = 0.36, q = 1.0 - d * d / (p + d - 0.64); c *= q / p;
   return mix(c, vec3(q), 1.0 - 1.0 / (0.03 * (p - q) + 1.0));   // Neutral's own 0.15 turns sunlit orange coral
 }
+// Multisampling resolves in linear light, so a sunlit rail against shade still steps. Smooth along
+// the edge on compressed values (FXAA's search, early out on flat areas), then expand again.
+vec3 tm(vec2 uv){ vec3 c = max(texture2D(tDiffuse, uv).rgb, 0.0); return c / (1.0 + max(c.r, max(c.g, c.b))); }
+float lu(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 smoothed(){
+  vec2 p = 1.0 / vec2(textureSize(tDiffuse, 0));
+  vec3 m = tm(vUv);
+  float lm = lu(m), a = lu(tm(vUv + vec2(-p.x, p.y))), b = lu(tm(vUv + p)), c = lu(tm(vUv - p)), e = lu(tm(vUv + vec2(p.x, -p.y)));
+  float lo = min(lm, min(min(a, b), min(c, e))), hi = max(lm, max(max(a, b), max(c, e)));
+  if (hi - lo < max(0.03, hi * 0.14)) return m;
+  vec2 d = vec2((c + e) - (a + b), (a + c) - (b + e));
+  d = clamp(d / (min(abs(d.x), abs(d.y)) + max((a + b + c + e) * 0.03125, 0.0078)), -6.0, 6.0) * p;
+  vec3 x = 0.5 * (tm(vUv - d * 0.1667) + tm(vUv + d * 0.1667)), y = 0.5 * x + 0.25 * (tm(vUv - d * 0.5) + tm(vUv + d * 0.5));
+  float ly = lu(y);
+  return ly < lo || ly > hi ? x : y;
+}
 void main(){
-  vec3 c = max(texture2D(tDiffuse, vUv).rgb, 0.0) * exposure;
+  vec3 c = smoothed(); c *= exposure / max(1.0 - max(c.r, max(c.g, c.b)), 0.02);
   vec2 d = vUv - 0.5; d.x *= 1.2;
   c *= mix(1.0, 1.0 - amount, smoothstep(0.30, 0.95, length(d)));
-  vec3 film = 1.0 - exp(-c * (1.12 + 0.35 * c));
+  vec3 film = 1.0 - exp(-c * (1.16 + 0.12 * c));
   c = mix(neutral(c), film, 0.5);
   c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   c = clamp(c, 0.0, 1.0);
@@ -270,19 +296,20 @@ void main(){
       const U = (v) => ({ value: v });
       const depthTexture = q.dof ? new T.DepthTexture(W, H, T.UnsignedIntType) : null;
       const rtScene = target(1, { depthBuffer: true, samples: q.samples, depthTexture });
-      const zr = U(new T.Vector2()), lens = U(new T.Vector2()), pxHalf = U(new T.Vector2());
-      let ao, pre, dof, mix, rtAO, rtPre, rtBlur, rtOut = rtScene;
+      const zr = U(new T.Vector2()), lens = U(new T.Vector3()), pxHalf = U(new T.Vector2());
+      let ao, pre, dof, soft, mix, rtAO, rtPre, rtBlur, rtSoft, rtOut = rtScene;
       if (q.dof) {
         const near = { minFilter: T.NearestFilter, magFilter: T.NearestFilter };
-        rtAO = target(2, near); rtPre = target(1); rtBlur = target(2); rtOut = target(1);
+        rtAO = target(2, near); rtPre = target(1); rtBlur = target(2); rtSoft = target(2); rtOut = target(1);
         ao = mat(AO_FS, { tDepth: U(depthTexture), zr, px: pxHalf, tanF: U(new T.Vector2()) }, { TAPS: q.ao });
         pre = mat(PRE_FS, { tColor: U(rtScene.texture), tDepth: U(depthTexture), tAO: U(rtAO.texture), zr, lens, px: pxHalf, aoAmount: U(0.85) });
         dof = mat(DOF_FS, { tPre: U(rtPre.texture), aspect: U(1), maxC: U(0.01) }, { TAPS: q.dof });
-        mix = mat(MIX_FS, { tPre: U(rtPre.texture), tBlur: U(rtBlur.texture), high: U(1) });
+        soft = mat(SOFT_FS, { tBlur: U(rtBlur.texture) });
+        mix = mat(MIX_FS, { tPre: U(rtPre.texture), tBlur: U(rtSoft.texture), high: U(1) });
       }
       R.bloomPass = null; R.aoPass = ao || null;
       if (q.bloom) {
-        const b = (R.bloomPass = new X.UnrealBloomPass(new T.Vector2(W, H), 0.16, 0.5, 1.5));
+        const b = (R.bloomPass = new X.UnrealBloomPass(new T.Vector2(W, H), 0.16, 0.5, 2.6));
         // halation: the wider the halo, the redder, as light scattering back through film
         [[1, 1, 1], [1, 0.9, 0.78], [1, 0.74, 0.5], [1, 0.58, 0.32], [1, 0.48, 0.24]].forEach((c, i) => b.bloomTintColors[i].set(c[0], c[1], c[2]));
       }
@@ -298,7 +325,8 @@ void main(){
           if (R.bloomPass) R.bloomPass.setSize(W, H);
         },
         render(dt) {
-          const g = R.renderer, c = R.camera;
+          const g = R.renderer, c = R.camera, k = HW.cam || {};
+          const focus = Math.max(1, k.focusDist > 0 ? k.focusDist : k.controls ? c.position.distanceTo(k.controls.target) : 120);
           g.setRenderTarget(rtScene);
           g.render(R.scene, c);
           if (q.dof) {
@@ -306,18 +334,19 @@ void main(){
             pxHalf.value.set(1 / rtAO.width, 1 / rtAO.height);
             const th = Math.tan(c.fov * Math.PI / 360) / c.zoom;
             ao.uniforms.tanF.value.set(th * c.aspect, th);
-            const k = HW.cam || {};
-            const focus = k.focusDist > 0 ? k.focusDist : k.controls ? c.position.distanceTo(k.controls.target) : 120;
             const ap = Math.min(1, Math.max(0, k.aperture == null ? 0.35 : k.aperture));
             const wide = 0.032 * ap;      // blur radius at infinity, share of picture height
-            lens.value.set(Math.max(1, focus), wide);
+            // sharp band: a whole car (7.5 cm) up close, the whole set in the wide views
+            const far = Math.min(1, Math.max(0, (focus - 55) / 50));
+            lens.value.set(focus, wide, Math.max(0.13, Math.min(0.32, 5.5 / focus)) * (1 - far) + 0.46 * far);
             dof.uniforms.aspect.value = W / H;
             dof.uniforms.maxC.value = Math.max(1e-4, wide);
             mix.uniforms.high.value = H;
-            draw(ao, rtAO); draw(pre, rtPre); draw(dof, rtBlur); draw(mix, rtOut);
+            draw(ao, rtAO); draw(pre, rtPre); draw(dof, rtBlur); draw(soft, rtSoft); draw(mix, rtOut);
           }
           if (R.bloomPass) R.bloomPass.render(g, null, rtOut, dt || 0, false);
-          R.finish.uniforms.exposure.value = g.toneMappingExposure;
+          // close to a sunlit car the eye stops down a touch
+          R.finish.uniforms.exposure.value = g.toneMappingExposure * (0.92 + 0.08 * Math.min(1, Math.max(0, (focus - 28) / 30)));
           draw(R.finish, null);
         },
         dispose() {

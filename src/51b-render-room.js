@@ -59,7 +59,7 @@
           matte: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
           gloss: () => new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.22 }),
           metal: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.95 }),
-          shade: () => new T.MeshBasicMaterial({ map: shadeTex(), transparent: true, depthWrite: false, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+          shade: () => new T.MeshBasicMaterial({ map: shadeTex(cast ? 7 : 16), transparent: true, depthWrite: false, opacity: cast ? 0.85 : 0.55, polygonOffset: !cast, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
         };
         for (const k in bins) {
           const m = new T.Mesh(X.mergeGeometries(bins[k]), (mats && mats[k]) || std[k]());
@@ -71,16 +71,17 @@
     };
     return K;
   }
-  let shadeMap = null;
-  function shadeTex() {
-    if (shadeMap) return shadeMap;
+  // fade = how much of the 64 px edge is falloff: wide under furniture, tight under a small toy
+  const shadeMap = {};
+  function shadeTex(fade) {
+    if (shadeMap[fade]) return shadeMap[fade];
     const c = HW.tex.canvas(64, 64), x = c.getContext('2d'), img = x.createImageData(64, 64);
     for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) {
-      const a = Math.min(1, Math.min(i, 63 - i) / 16), b = Math.min(1, Math.min(j, 63 - j) / 16), s = (t) => t * t * (3 - 2 * t);
+      const a = Math.min(1, Math.min(i, 63 - i) / fade), b = Math.min(1, Math.min(j, 63 - j) / fade), s = (t) => t * t * (3 - 2 * t);
       img.data[(j * 64 + i) * 4 + 3] = 255 * s(a) * s(b);
     }
     x.putImageData(img, 0, 0);
-    return (shadeMap = HW.tex.three(c));
+    return (shadeMap[fade] = HW.tex.three(c));
   }
   HW.propKit = kit;
 

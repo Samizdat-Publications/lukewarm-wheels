@@ -91,6 +91,15 @@
     say,
     setEnabled(v) { enabled = !!v; try { localStorage.setItem('hw.voice', enabled ? '1' : '0'); } catch (e) { /* storage blocked */ } if (!enabled && src) { try { src.stop(); } catch (e) { /* over */ } } },
     get enabled() { return enabled; },
+    // a plain labelled switch for the help card
+    button() {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn-voice';
+      const paint = () => { b.textContent = 'Announcer: ' + (enabled ? 'on' : 'off'); b.setAttribute('aria-pressed', enabled ? 'true' : 'false'); };
+      b.addEventListener('click', () => { HW.voice.setEnabled(!enabled); paint(); });
+      paint();
+      return b;
+    },
     stats: () => ({ state: ctx ? ctx.state : 'none', lines: Object.keys(buf).length, said: Object.assign({}, said), broken }),
   };
 })(window.HW);

@@ -68,7 +68,7 @@
 
   const CSS = `
   #title { overflow: hidden; color: #fff6e2; user-select: none; -webkit-user-select: none; }
-  #title .shade { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(24,9,3,.74) 0%, rgba(24,9,3,.42) 27%, rgba(24,9,3,0) 52%), linear-gradient(0deg, rgba(20,8,3,.82) 0%, rgba(20,8,3,.4) 26%, rgba(20,8,3,0) 46%); }
+  #title .shade { position: absolute; inset: 0; background: linear-gradient(96deg, rgba(9,13,36,.88) 0%, rgba(9,13,36,.74) 24%, rgba(9,13,36,.5) 36%, rgba(9,13,36,0) 52%), linear-gradient(0deg, rgba(12,9,20,.84) 0%, rgba(12,9,20,.42) 26%, rgba(12,9,20,0) 44%); }
   #title .wrap { position: absolute; inset: 0; display: block; padding: 0; margin: 0; max-width: none; min-height: 0; }
   #title .head { position: absolute; left: clamp(20px, 3.6vw, 60px); top: clamp(14px, 4vh, 44px); width: min(39vw, 68vh, 640px); }
   #title .badge { margin: 0; line-height: 0; transform: rotate(-3deg); transform-origin: 20% 60%; filter: drop-shadow(0 16px 20px rgba(0,0,0,.45)); }
@@ -83,13 +83,18 @@
   #title #title-go:hover { filter: brightness(1.06); }
   #title #title-go:active { transform: skewX(-7deg) translateY(4px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 2px 0 #9a3a04, 0 6px 12px rgba(0,0,0,.4); }
   #title #title-go:focus-visible { outline: 3px solid #fff6e2; outline-offset: 4px; }
-  #title .txt { background: none; border: 0; border-radius: 6px; min-height: 40px; padding: 8px 10px; color: #fff3d8; font: 700 15px/1 var(--label); letter-spacing: .04em; text-transform: none; cursor: pointer; white-space: nowrap; text-shadow: 0 1px 6px rgba(20,6,0,.9); }
-  #title .txt:hover { color: #ffd24d; background: rgba(30,10,2,.35); }
-  #title .side { position: absolute; right: clamp(10px, 2.4vw, 36px); top: clamp(10px, 2.6vh, 26px); display: flex; gap: 0; padding: 0 6px; border-radius: 10px; background: rgba(42,15,5,.72); }
+  /* small buttons are printed card, like the packs and the HUD */
+  #title .txt { background: #fff6e2; border: 2px solid #17306f; border-radius: 6px; min-height: 40px; padding: 8px 13px; color: #2b0a00; font: 700 15px/1 var(--label); letter-spacing: .02em; text-transform: none; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #17306f, 0 8px 14px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+  #title .txt:hover { color: #2b0a00; background: #ffe39a; }
+  #title .txt:active { transform: translateY(2px); box-shadow: 0 1px 0 #17306f, 0 3px 6px rgba(0,0,0,.35); }
+  #title .txt:focus-visible { outline: 3px solid #ffc93c; outline-offset: 3px; }
+  #title .side { position: absolute; right: clamp(10px, 2.4vw, 36px); top: clamp(10px, 2.6vh, 26px); display: flex; gap: 10px; }
   #title .shelf { position: absolute; left: 0; right: 0; bottom: 0; }
   #title .shelfbar { display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 3.6vw, 60px); margin-bottom: 2px; }
   #title .shelfbar h2 { margin: 0; font: 700 17px/1 var(--label); letter-spacing: .02em; color: #fff3d8; text-shadow: 0 1px 6px rgba(20,6,0,.9); }
-  @media (min-width: 721px) { #title .shelfbar { justify-content: flex-end; } #title .shelfbar h2 { display: none; } #title .shelfbar .txt { margin-bottom: 4px; background: rgba(42,15,5,.72); padding: 8px 14px; } }
+  @media (min-width: 721px) { #title .shelfbar { justify-content: flex-end; } #title .shelfbar h2 { display: none; } /* a paper tag on a string over the rail */
+    #title .shelfbar .txt { position: relative; z-index: 1; margin-bottom: 0; min-height: 38px; padding: 8px 16px 8px 32px; border-radius: 6px 6px 6px 18px; transform: rotate(-1.5deg); }
+    #title .shelfbar .txt::before { content: ''; position: absolute; left: 12px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #241009; box-shadow: 0 0 0 2px #e8b04a; } }
   /* the rail: a steel bar the packs hang from, drawn behind the scroller */
   #title .shelf .bar { position: absolute; left: 0; right: 0; top: 52px; height: 10px; background: linear-gradient(180deg, #fbf3e2, #b9a992 38%, #6b5a49 72%, #3c2f26); box-shadow: 0 6px 10px rgba(0,0,0,.45); }
   #title .rack { position: relative; display: flex; gap: clamp(12px, 1.5vw, 24px); align-items: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 4px clamp(16px, 3.6vw, 60px) 28px; scroll-snap-type: x proximity; touch-action: pan-x; }
@@ -105,8 +110,8 @@
   #title .pack .mini { position: absolute; right: 9px; bottom: 5px; font: 400 11px/.86 var(--display); color: #fff6e2; transform: skewX(-7deg); text-align: right; }
   /* the blister: a moulded lip, then the picture under clear plastic */
   #title .pack .art { position: relative; flex: 1 1 0; min-height: 0; aspect-ratio: auto; margin: 8px 9px 0; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, var(--b), var(--a)); border: 3px solid rgba(255,255,255,.95); box-shadow: 0 0 0 1px rgba(80,30,8,.25), 0 4px 8px rgba(70,25,5,.38); }
-  #title .pack .art img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.22); filter: saturate(1.25) contrast(1.05) brightness(1.08); }
-  #title .pack .art::after { content: ''; position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(112deg, rgba(255,255,255,.62) 0 8%, rgba(255,255,255,.1) 22%, transparent 23% 70%, rgba(255,255,255,.26) 71% 77%, transparent 78%); box-shadow: inset 0 3px 5px rgba(255,255,255,.75), inset 0 -7px 10px rgba(50,15,0,.3); }
+  #title .pack .art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.1) brightness(1.1); }
+  #title .pack .art::after { content: ''; position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(112deg, rgba(255,255,255,.2) 0 7%, rgba(255,255,255,.05) 20%, transparent 21% 72%, rgba(255,255,255,.1) 73% 78%, transparent 79%); box-shadow: inset 0 3px 5px rgba(255,255,255,.75), inset 0 -7px 10px rgba(50,15,0,.3); }
   #title .pack .art .ph { display: grid; place-items: center; height: 100%; font: 400 40px var(--display); color: #fff3d6; }
   #title .pack .nm { flex: none; padding: 9px 10px 0 11px; font: 400 19px/1 var(--display); color: #35100a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #title .pack .tg { flex: none; min-height: 30px; padding: 4px 10px 9px 11px; font: 600 13px/1.16 var(--label); letter-spacing: 0; color: #6d3f28; }
@@ -297,13 +302,13 @@
       if (!cam || !cam.setViewOffset) return;
       if (!(k > 0)) { if (cam.view) cam.clearViewOffset(); return; }
       const W = innerWidth, H = innerHeight;
-      const sx = phone() ? 0 : -0.19, sy = 0.115;
+      const sx = phone() ? 0 : -0.2, sy = 0.125;
       cam.setViewOffset(W, H, sx * W * k, sy * H * k, W, H);
     },
     pose() {
       const C = HW.cam, v = C.view || {}, o = v.orbit || [0, 6, 4], c = v.camera || [-18, 78, 112];
       const dx = c[0] - o[0], dy = c[1] - o[1], dz = c[2] - o[2];
-      const flat = Math.hypot(dx, dz) || 1, d = Math.hypot(dx, dy, dz) * (phone() ? 1.1 : 0.8), el = 0.4;
+      const flat = Math.hypot(dx, dz) || 1, d = Math.hypot(dx, dy, dz) * (phone() ? 1.1 : 1.03), el = 0.4;
       C.blend = null;
       C.camera.position.set(o[0] + dx / flat * d * Math.cos(el), o[1] + d * Math.sin(el), o[2] + dz / flat * d * Math.cos(el));
       C.controls.target.set(o[0], o[1], o[2]);

@@ -118,7 +118,7 @@
         const near = car ? Math.max(0, 1 - Math.hypot(car.pos.x - o.q.x, car.pos.y - o.q.y, car.pos.z - o.q.z) / (o.reach || 28)) : 0;
         D.look.copy(o.q);
         if (near > 0) { const e = (o.follow || 0.5) * near * near * (3 - 2 * near); D.look.x += (car.pos.x - o.q.x) * e; D.look.y += (car.pos.y + 1 - o.q.y) * e; D.look.z += (car.pos.z - o.q.z) * e; }
-        D.focus.copy(o.q); if (near > 0.05) D.focus.set(car.pos.x, car.pos.y + 1, car.pos.z);
+        D.focus.copy(o.q); if (near > 0.05) { D.focus.set(car.pos.x, car.pos.y + 0.6, car.pos.z); D.pull = 14; }
         D.fov = o.fov; D.ap = o.ap; D.hand = o.hand == null ? 1 : o.hand;
       },
     });
@@ -282,27 +282,35 @@
       if (!L || !L.bounds) return;
       geometry(L);
       const b = L.bounds, t = new T.Vector3(b.centre[0], b.centre[1] * 0.6, b.centre[2]);
-      const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); from.y = Math.min(from.y * 0.8, Math.hypot(from.x, from.z) * 0.55);
-      // a long thin set reads best from its side: swing half of the way round towards broadside
-      const wx = b.hi[0] - b.lo[0], wz = b.hi[2] - b.lo[2];
-      if (wx > wz * 2) from.x *= 0.45; else if (wz > wx * 2) from.z *= 0.45;
+      const from = new T.Vector3(...(C.view.camera || [0, 60, 120])).sub(t); let pitch = 0.45;
+      // square on, a long thin set is a ribbon across a room: look down it from one corner, low,
+      // so the near end is big and the rest falls away behind it (never past the walls' side)
+      const wx = b.hi[0] - b.lo[0], wz = b.hi[2] - b.lo[2], flat = Math.hypot(from.x, from.z);
+      if (Math.max(wx, wz) > Math.min(wx, wz) * 1.6) {
+        const a = 42 * Math.PI / 180, long = Math.cos(a) * flat, side = Math.sin(a) * flat, sx = from.x < 0 ? -1 : 1, sz = from.z < 0 ? -1 : 1;
+        from.x = sx * (wx > wz ? long : side); from.z = sz * (wx > wz ? side : long); pitch = 0.31;
+      }
+      from.y = Math.min(from.y * 0.8, flat * pitch);
       from.normalize();
       const right = new T.Vector3(from.z, 0, -from.x).normalize(), up = new T.Vector3().crossVectors(from, right), v = new T.Vector3();
       const ty = Math.tan(fit(38) * Math.PI / 360), tx = ty * aspect();
       let far = b.radius * 2.4;
       // project the track itself, slide it to the middle of the frame, close in until it fills it
-      for (let n = 0; n < 10; n++) {
-        let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (let n = 0; n < 30; n++) {
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, a0 = far, a1 = far, b0 = far, b1 = far;
         for (const tr of L.tracks) for (let i = 0; i < tr.N; i += 25) for (let g = 0; g < 2; g++) {
           v.set(tr.P.x[i], g ? 0 : tr.P.y[i] + 2, tr.P.z[i]).sub(t);
           const z = Math.max(5, far - v.dot(from)), x = v.dot(right) / (z * tx), y = v.dot(up) / (z * ty);
-          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+          if (x < x0) { x0 = x; a0 = z; } if (x > x1) { x1 = x; a1 = z; } if (y < y0) { y0 = y; b0 = z; } if (y > y1) { y1 = y; b1 = z; }
         }
-        t.addScaledVector(right, (x0 + x1) / 2 * far * tx * 0.8).addScaledVector(up, (y0 + y1) / 2 * far * ty * 0.8);
-        far = M.clamp(far * Math.max((x1 - x0) / 1.5, (y1 - y0) / 1.45), 40, 315);
+        // a slide moves the near end of the set across the frame faster than the far end: allow for
+        // the depth of whichever points are at the edges, or a set seen end-on never settles
+        t.addScaledVector(right, ((x0 + x1) / 2 + 0.04) * tx * 1.4 / (1 / a0 + 1 / a1)).addScaledVector(up, ((y0 + y1) / 2 + 0.1) * ty * 1.4 / (1 / b0 + 1 / b1));
+        far = M.clamp(far * Math.pow(Math.max((x1 - x0) / 1.56, (y1 - y0) / 1.4), 0.5), 40, 315);
       }
       // the frame's centre line may pass above the floor or below it: orbit a point near the set
-      if (t.y < 2) t.addScaledVector(from, (2 - t.y) / from.y);
+      // (the lens stays where the fit put it: only the point it turns about comes nearer)
+      if (t.y < 2) { const k = Math.min((2 - t.y) / from.y, far * 0.6); t.addScaledVector(from, k); far -= k; }
       C.home = { pos: t.clone().addScaledVector(from, far), target: t };
       C.camera.position.copy(C.home.pos); C.controls.target.copy(t); C.camera.lookAt(t);
     },
@@ -406,7 +414,7 @@
     desired(dt, sim) {
       const D = C.D, car = C.car && C.car.mode !== 'parked' ? C.car : null;
       if (HW.replay && HW.replay.active) return HW.replay.camera(dt);
-      D.up.set(0, 1, 0); D.near = 0.3; D.rigid = false; D.soft = 0; D.hand = 0; D.ap = 0.5; D.pull = 5;
+      D.up.set(0, 1, 0); D.near = 0.3; D.rigid = false; D.soft = 0; D.hand = 0; D.ap = 0.5; D.pull = 5; D.turn = 0;
       if (C.crash) {
         const K = C.crash; K.real += dt;
         if (K.real > K.dur) { C.crash = null; C.after(); }
@@ -486,8 +494,48 @@
       H.lift += (up - H.lift) * damp(up > H.lift ? 16 : 3, dt);
       D.pos.y += H.lift; if (room(D.pos.x, D.pos.y, D.pos.z) < -1.5) { D.pos.y += up - H.lift; H.lift = up; }
       D.look.copy(H.pos).addScaledVector(H.ahead, 0.62); D.look.y += 1.6;
-      D.up.copy(H.up); D.focus.copy(X.a); D.fov = 44 + fast * 17; D.near = 0.15; D.ap = 0.6; D.rigid = true; D.hand = 0.35 + fast * 0.4;
+      D.up.copy(H.up); D.turn = 22;
+      // on the track the camera stands in the channel the car has just come through, over the
+      // track's own floor: close behind and a little above it everywhere, loops included
+      if (car.mode === 'track' && tr) {
+        const go = car.v < 0 ? -1 : 1;
+        C.onTrack(tr, car.s - go * (10.6 + fast * 1.6), 3.9, D.pos, D.up);
+        let n = 0; while (n++ < 5 && boxRoom(D.pos.x, D.pos.y, D.pos.z) < 0.4) D.pos.addScaledVector(D.up, 0.8);
+        C.onTrack(tr, car.s + go * 2.6, 1.2, D.look, null);
+        // on the flat, lean only part of the way with the banking; in a loop, go all the way round
+        const flat = M.clamp((D.up.y - 0.35) / 0.4, 0, 1) * 0.45; D.up.y += flat; D.up.normalize(); H.up.copy(D.up);
+        D.turn = 90;
+      }
+      D.focus.copy(X.a); D.fov = 39 + fast * 8; D.near = 0.15; D.ap = 0.26; D.pull = 40; D.rigid = true; D.hand = 0.2 + fast * 0.25;
       return D;
+    },
+
+    // a point h above the floor of a track at arc length s (run on straight past an open end)
+    onTrack(t, s, h, out, up) {
+      let f = s / t.ds, over = 0;
+      if (t.closed) f = ((f % t.N) + t.N) % t.N; else { const c = M.clamp(f, 0, t.N - 1.001); over = (f - c) * t.ds; f = c; }
+      const i = Math.floor(f) % t.N, j = t.closed ? (i + 1) % t.N : Math.min(i + 1, t.N - 1), w = f - Math.floor(f), P = t.P, U = t.U, F = t.T;
+      const ux = M.lerp(U.x[i], U.x[j], w), uy = M.lerp(U.y[i], U.y[j], w), uz = M.lerp(U.z[i], U.z[j], w);
+      out.set(M.lerp(P.x[i], P.x[j], w) + ux * h + F.x[i] * over, M.lerp(P.y[i], P.y[j], w) + uy * h + F.y[i] * over, M.lerp(P.z[i], P.z[j], w) + uz * h + F.z[i] * over);
+      if (up) up.set(ux, uy, uz);
+      return out;
+    },
+    // what an orbit view is about: the followed car, else the car that looks biggest in the
+    // middle of the frame, else whatever is being orbited. Returns the distance to focus at.
+    heroDist(cam, sim) {
+      const v = C.D.tmp; let win = null, far = 1e9;
+      cam.updateMatrixWorld();
+      for (const c of (sim && sim.cars) || []) {
+        if (c.mode === 'parked') continue;
+        const d = cam.position.distanceTo(v.set(c.pos.x, c.pos.y, c.pos.z));
+        v.applyMatrix4(cam.matrixWorldInverse); if (v.z > -1) continue;
+        v.applyMatrix4(cam.projectionMatrix);
+        if (Math.abs(v.x) > 0.8 || Math.abs(v.y) > 0.8) continue;
+        const e = d * (c === C.car ? 0.4 : 1) * (c === C.hero ? 0.85 : 1);      // keep the one it has
+        if (e < far) { far = e; win = c; C.heroD = d; }
+      }
+      C.hero = win;
+      return win ? C.heroD : cam.position.distanceTo(C.controls.target);
     },
 
     // the auto-director: pick a shot that a car is about to enter, hold it until the car has gone
@@ -548,7 +596,7 @@
         cam.position.lerpVectors(I.a, C.home.pos, u); cam.position.y = M.lerp(I.a.y, C.home.pos.y, u * u); stand(cam.position, 1.5);
         X.look.lerpVectors(I.q, C.controls.target, v); cam.up.set(0, 1, 0); cam.lookAt(X.look);
         cam.fov = fit(M.lerp(46, 38, u)); cam.near = 0.3; cam.updateProjectionMatrix();
-        focus = cam.position.distanceTo(X.look); ap = M.lerp(0.95, 0.35, u); pull = 9; hand = (1 - u) * 0.6;
+        focus = cam.position.distanceTo(X.look); ap = M.lerp(0.7, 0.14, u); pull = 9; hand = (1 - u) * 0.6;
         if (I.t >= I.dur) { C.intro = null; C.orb.p.copy(cam.position); }
       } else {
         const des = C.desired(dt, sim);
@@ -560,13 +608,13 @@
           if (C.blend) C.applyBlend(dt, null);
           const want = fit(38);
           if (!C.blend && (Math.abs(cam.fov - want) > 0.05 || cam.near !== 0.5)) { cam.fov = want; cam.near = 0.5; cam.updateProjectionMatrix(); }
-          focus = cam.position.distanceTo(C.controls.target); ap = M.lerp(0.7, 0.35, M.clamp((focus - 14) / 80, 0, 1)); pull = 7;
+          focus = C.heroDist(cam, sim); ap = M.lerp(0.4, 0.14, M.clamp((focus - 14) / 80, 0, 1)); pull = 9;
         } else {
           X.m.lookAt(des.pos, des.look, des.up); X.q.setFromRotationMatrix(X.m);
           const fov = fit(des.fov); let k = damp(6, dt);
           if (C.cut) { C.blend = null; cam.position.copy(des.pos); cam.quaternion.copy(X.q); k = 1; }
           else if (C.blend) C.applyBlend(dt, { pos: des.pos, q: X.q, fov });
-          else if (des.rigid) { cam.position.copy(des.pos); if (C.mode === 'top') cam.quaternion.copy(X.q); else cam.quaternion.slerp(X.q, damp(des.near < 0.1 ? 38 : 22, dt)); }
+          else if (des.rigid) { cam.position.copy(des.pos); if (C.mode === 'top') cam.quaternion.copy(X.q); else cam.quaternion.slerp(X.q, damp(des.turn || (des.near < 0.1 ? 38 : 22), dt)); }
           else { cam.position.lerp(des.pos, damp(14, dt)); cam.quaternion.slerp(X.q, damp(des.soft || 9, dt)); }
           if (!C.blend && (Math.abs(cam.fov - fov) > 0.01 || cam.near !== des.near)) { cam.fov = M.lerp(cam.fov, fov, k); cam.near = des.near; cam.updateProjectionMatrix(); }
           focus = cam.position.distanceTo(des.focus || des.look); ap = des.ap == null ? 0.6 : des.ap; hand = des.hand || 0; pull = des.pull || 5;

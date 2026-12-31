@@ -17,9 +17,9 @@
   // just above the best bot run of all. Measure again if 48-heat.js pays differently.
   const TARGETS = {
     crissCross: [6000, 20000, 35000],
-    dropJump: [2500, 8000, 16000],
+    dropJump: [4000, 12000, 24000],
     loopLeap: [6000, 20000, 45000],
-    kitchenGP: [6000, 10000, 18000],
+    kitchenGP: [3000, 7000, 13000],
     other: [4000, 12000, 25000],               // Track Builder tracks: a guess, not measured
   };
   const SECS = 90, BEATS = 3, BEAT = 0.8, MINCARS = 2, TOPUP = 3;

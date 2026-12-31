@@ -5,7 +5,7 @@
 // piece joints with their connector clips, end buffers, and the TRACK SUPPORT towers /
 // sweep blocks from layout.supports (one lattice tower mould in deep blue, which flatters orange).
 (function (HW) {
-  const TRACK_ORANGE = 0xff5e00, FRAME_BLUE = 0x142f86;
+  const TRACK_ORANGE = 0xec5c0a, FRAME_BLUE = 0x142f86;
   const PIECE = 30.5;              // cm of track one repeat of the moulding texture covers
   // rows of the moulding texture: the floor takes most of it, every other face shares the plain strip
   const FLOOR_V = 0.86, WALL_V0 = 0.9, WALL_V1 = 0.98;
@@ -55,7 +55,8 @@
       const m = prof[pi].length;
       for (let i = 0; i < ss.length; i++) {
         path.frame(ss[i], f);
-        const shade = (nearJoint(ss[i]) ? 0.3 : 1) * LIP[pi], pts = rings ? rings[i][pi] : prof[pi];
+        // a seam is a dark line on the walls and floor, and a stress-whitened nick on the lips
+        const shade = (nearJoint(ss[i]) ? (pi === 2 || pi === 6 ? 1.3 : 0.38) : 1) * LIP[pi], pts = rings ? rings[i][pi] : prof[pi];
         const half = Math.abs(pts[0][0]) || 1;
         for (const [r, u, nr, nu, v] of pts) {
           pos.push(f.px + f.rx * r + f.ux * u, f.py + f.ry * r + f.uy * u, f.pz + f.rz * r + f.uz * u);
@@ -109,6 +110,22 @@
       k.addColorStop(0, 'rgba(120,70,50,0)'); k.addColorStop(0.5, 'rgba(120,70,50,.16)'); k.addColorStop(1, 'rgba(120,70,50,0)');
       cx.fillStyle = k; cx.fillRect(0, Y(t) - 24, S, 48);
     }
+    // tyre marks: a grey streak down each wheel lane, laid by many passes that never quite agree
+    for (const t of [0.17, 0.23, 0.77, 0.83]) for (let k = 0; k < 9; k++) {
+      const x0 = rng() * S * 0.8, l = S * (0.2 + rng() * 0.6), y = Y(t) + (rng() - 0.5) * 9;
+      cx.strokeStyle = `rgba(58,50,52,${0.07 + rng() * 0.09})`; cx.lineWidth = 2.5 + rng() * 5;
+      cx.beginPath(); cx.moveTo(x0, y); cx.quadraticCurveTo(x0 + l / 2, y + (rng() - 0.5) * 12, x0 + l, y + (rng() - 0.5) * 6); cx.stroke();
+    }
+    // gloss is never even: broad cloudy patches break up the highlight
+    for (let i = 0; i < 150; i++) {
+      const x0 = rng() * S, y = rng() * H, r = 14 + rng() * 46, g = rx.createRadialGradient(x0, y, 0, x0, y, r), v = rng() < 0.5 ? 60 : 200;
+      g.addColorStop(0, `rgba(${v},${v},${v},.26)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); rx.fillStyle = g; rx.fillRect(x0 - r, y - r, 2 * r, 2 * r);
+    }
+    // ejector pins leave a faint ring wherever they pushed the piece out of its mould
+    for (const x0 of [150, 1010, 1330, 1890]) for (const t of [0.5]) {
+      hx.strokeStyle = '#4c4c4c'; hx.lineWidth = 2.5; hx.beginPath(); hx.arc(x0, Y(t), 15, 0, 6.3); hx.stroke();
+      cx.strokeStyle = 'rgba(110,40,16,.3)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x0, Y(t), 15, 0, 6.3); cx.stroke();
+    }
     // scuffs run with the track, because that is the way the cars go
     for (let i = 0; i < 260; i++) {
       const y = Y(rng()), x0 = rng() * S, l = 20 + rng() * rng() * 420, a = 0.05 + rng() * 0.16, light = rng() < 0.55;
@@ -160,18 +177,66 @@
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aThin;\nvarying float vThin;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvThin = aThin;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vThin;')
+        // moulded detail smaller than a pixel only sparkles: fade seams and ribs out by cm per pixel
+        .replace('#include <color_fragment>', `float lwFar = smoothstep(0.06, 0.2, length(fwidth(vViewPosition)));
+          #ifdef USE_COLOR
+            diffuseColor.rgb *= mix(vColor.rgb, vec3(1.0), lwFar);
+          #endif`)
+        .replace('#include <normal_fragment_maps>', `vec3 lwFlat = normal;
+          #include <normal_fragment_maps>
+          normal = normalize(mix(normal, lwFlat, lwFar * 0.9));`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           vec3 deep = diffuseColor.rgb * vec3(1.0, 0.72, 0.5);
           #if NUM_DIR_LIGHTS > 0
             float thru = max(0.0, -dot(normal, directionalLights[0].direction));
             float into = pow(max(0.0, dot(-normalize(vViewPosition) * -1.0, -directionalLights[0].direction)), 3.0);
-            reflectedLight.directDiffuse += directionalLights[0].color * deep * vThin * thru * (0.11 + 0.16 * into);
+            reflectedLight.directDiffuse += directionalLights[0].color * deep * vThin * thru * (0.2 + 0.2 * into);
           #endif
           reflectedLight.indirectDiffuse += deep * 0.05 * (0.4 + vThin);
           reflectedLight.directSpecular *= vec3(1.0, 0.74, 0.5);
           reflectedLight.indirectSpecular *= vec3(0.8, 0.42, 0.2);`);
     };
-    m.customProgramCacheKey = () => 'lw-track-2';
+    m.customProgramCacheKey = () => 'lw-track-3';
+    return m;
+  }
+
+  // Wear for solid plastic and painted wood: one tiling canvas (red = scratches, green = gloss,
+  // blue = dust and chips) looked up by world position, so a shell needs no UVs of its own.
+  let wearTex = null;
+  function wearMap() {
+    if (wearTex) return wearTex;
+    const T = window.THREE, S = 512, r = HW.rng(313), c = HW.tex.canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = 'rgb(0,60,50)'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'lighter';
+    const tile = (fn) => { for (const a of [0, S]) for (const b of [0, S]) { x.save(); x.translate(-a, -b); fn(); x.restore(); } };
+    for (let i = 0; i < 90; i++) {
+      const px = r() * S, py = r() * S, R = 20 + r() * 70, col = r() < 0.5 ? '0,120,0' : '0,0,120';
+      tile(() => { const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, `rgba(${col},.42)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(px - R, py - R, 2 * R, 2 * R); });
+    }
+    for (let i = 0; i < 170; i++) {
+      const px = r() * S, py = r() * S, a = r() * 6.3, l = 6 + r() * r() * 110, w = 0.5 + r() * 1.1, k = 0.2 + r() * 0.6;
+      tile(() => { x.strokeStyle = `rgba(255,70,0,${k})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l * 0.5); x.stroke(); });
+    }
+    wearTex = HW.tex.three(c, { srgb: false }); wearTex.wrapS = wearTex.wrapT = T.RepeatWrapping; wearTex.anisotropy = 4;
+    return wearTex;
+  }
+  // k: [scratches on flat faces, wear on rounded edges, dust on top]; pale: what shows underneath
+  function worn(m, k, pale, gloss) {
+    const T = window.THREE, u = { uWear: { value: null }, uWearK: { value: new T.Vector3(...k) }, uPale: { value: new T.Color(...pale) }, uGloss: { value: new T.Vector2(...(gloss || [0.33, 0.62])) } };
+    m.onBeforeCompile = (sh) => {
+      u.uWear.value = wearMap(); Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWearP;\nvarying vec3 vWearN;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvWearP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWearN = mat3(modelMatrix) * objectNormal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWearP;\nvarying vec3 vWearN;\nuniform sampler2D uWear;\nuniform vec3 uWearK, uPale;\nuniform vec2 uGloss;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec3 wn = normalize(vWearN), wa = abs(wn);
+          vec4 wear = texture2D(uWear, (wa.y > 0.6 ? vWearP.xz : (wa.x > wa.z ? vWearP.zy : vWearP.xy)) / 15.0);
+          float rim = smoothstep(0.05, 0.22, 1.0 - max(wa.x, max(wa.y, wa.z)));
+          diffuseColor.rgb *= 0.88 + 0.3 * wear.b;
+          diffuseColor.rgb = mix(diffuseColor.rgb, uPale, clamp(wear.r * uWearK.x + rim * uWearK.y * smoothstep(0.2, 0.42, wear.b + 0.4 * wear.r), 0.0, 0.8));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.39, 0.33), uWearK.z * smoothstep(0.7, 1.0, wn.y) * (0.5 + wear.b));`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(uGloss.x, uGloss.y, clamp(wear.g * 1.5 - 0.2, 0.0, 1.0));');
+    };
+    m.customProgramCacheKey = () => 'lw-worn-1';
     return m;
   }
 
@@ -226,7 +291,7 @@
   }
 
   HW.renderTrack = {
-    materials: null, trackMaterial, bake, PIECE, FLOOR_V,
+    materials: null, trackMaterial, worn, bake, PIECE, FLOOR_V,
     ORANGE: TRACK_ORANGE, BLUE: FRAME_BLUE,
     build(scene, L) {
       const group = this.buildGroup(L);

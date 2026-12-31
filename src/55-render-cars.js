@@ -146,6 +146,7 @@
     return { mesh, pos, tan, col, hist: items.map(() => ({ n: 0, acc: 0, d: new Float32Array(SEG * 7) })) };
   }
 
+  const FEET = 64;                   // room for the shadows under trestle feet, in the same draw call
   const _c = { m: null }, rnd = HW.rng(811);
   HW.renderCars = {
     items: [],
@@ -175,9 +176,10 @@
       }
       bx.putImageData(im, 0, 0);
       const plane = new T.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
-      this.blobs = new T.InstancedMesh(plane, new T.MeshBasicMaterial({ map: HW.tex.three(blob), color: 0x140a08, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, this.items.length));
+      this.blobs = new T.InstancedMesh(plane, new T.MeshBasicMaterial({ map: HW.tex.three(blob), color: 0x140a08, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.items.length + FEET);
       this.blobs.frustumCulled = false; this.blobs.renderOrder = 2; this.blobs.isLine2 = true; this.blobs.raycast = () => {};
       root.add(this.blobs);
+      this.feetOf = null;
       this.helis = buildHelis(T, root);
       this.rib = buildRibbons(T, root, this.items);
       _c.m = new T.Matrix4(); _c.p = new T.Vector3(); _c.q = new T.Quaternion(); _c.s = new T.Vector3(); _c.a = new T.Vector3(); _c.u = new T.Vector3(0, 1, 0); _c.col = new T.Color();
@@ -238,6 +240,7 @@
         if (HW.carModels && HW.carModels.setWheelSpin && m.userData.wheels && !m.userData.isPlaceholder) HW.carModels.setWheelSpin(m, it.spin, Math.abs(w));
         else if (m.userData.wheels) for (const wh of m.userData.wheels) wh.rotation.x = -it.spin;
       }
+      if (this.feetOf !== sim.layout) this.feet(sim.layout);
       this.blobs.instanceMatrix.needsUpdate = true;
       const live = HW.replay && HW.replay.active ? dt * (HW.replay.speed || 1) : HW.main && HW.main.paused ? 0 : dt * (HW.config.timeScale || 1);
       this.fly(live, sim);
@@ -265,6 +268,19 @@
       const k = on ? Math.max(0, 1 - lift / 12) : 0;
       _c.s.set(c.wid * 1.75 * k, 1, c.len * 1.3 * k);
       this.blobs.setMatrixAt(i, _c.m.compose(_c.p, _c.q, _c.s));
+    },
+
+    // a soft shadow on the floor under every standing trestle, so it does not look pasted on
+    feet(L) {
+      this.feetOf = L;
+      let i = this.items.length;
+      const end = i + FEET;
+      _c.q.identity(); _c.s.set(10, 1, 10);
+      for (const sp of (L && L.supports) || []) {
+        if (sp.kind !== 'post' || sp.hang != null || i >= end) continue;
+        this.blobs.setMatrixAt(i++, _c.m.compose(_c.p.set(sp.x, 0.08, sp.z), _c.q, _c.s));
+      }
+      this.blobs.count = i;
     },
 
     // the helicopters: one is called as soon as a crashed car lies still, hooks it, carries it

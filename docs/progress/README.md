@@ -288,6 +288,18 @@ photo mode, rooms closed on all four sides.
 The landing page at https://lukewarm-wheels.pages.dev, the sim at `/play/`. Every clip on it was
 filmed from the sim by `tools/film.mjs` on a virtual clock at 60 fps.
 
+## 24 - 2026-12-31 - golden hour
+`24-2026-12-31-golden-hour.jpg`, `25-2026-12-31-title.jpg`
+
+The whole look rebuilt in one sprint: late sun through a window onto an oak floor and a shell-pile
+rug, a lens that focuses like a macro camera, translucent track, and a HUD printed like the card of a
+toy blister pack. And the name became the game: near misses, laps and landed jumps heat an unbanked
+pot from LUKEWARM to BOILING, a hard crash burns it, B banks it. A 90 second timed heat with medals,
+an overdrive that trips its cut-out, a soundtrack in six stems that builds with the heat, and an
+announcer who is never impressed. Both frames are from the software renderer (`tools/look.mjs`).
+
+*Could it run?* Everything it could before, bit for bit (`tools/regress.mjs` identical).
+
 ## Adding a frame
 
 WebGL canvases cannot be screenshotted from Node, and `toDataURL` returns an empty image once the

@@ -41,6 +41,7 @@
     "src/63b-music-assets.js",
     "src/64-voice.js",
     "src/64b-voice-assets.js",
+    "src/65-cues.js",
     "src/70-ui.js",
     "src/71-ui-race.js",
     "src/72-builder.js",

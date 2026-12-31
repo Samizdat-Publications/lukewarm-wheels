@@ -52,7 +52,8 @@
       pick.addEventListener('change', () => { location.hash = 's.' + pick.value; location.reload(); });
       root.append(h('div', { id: 'brand' },
         h('button', { id: 'btn-menu', title: 'Menu: sets, featured tracks, trophies (Esc)', onclick: () => HW.title && HW.title.open() }, h('span', { class: 'burger', 'aria-hidden': 'true' }), h('span', { class: 't', text: 'Menu' })),
-        h('div', { class: 'logo', title: set.tag || 'live physics', html: U.logoHtml(set.name) }), h('i', { class: 'cut' }), pick,
+        // the title plate is the set picker: the select lies over it, unseen, so the name is said once
+        h('div', { class: 'plate' }, h('div', { class: 'logo', title: 'Change the track set', html: U.logoHtml(set.name) }), pick), h('i', { class: 'cut' }),
         h('button', { id: 'btn-build', title: 'Track Builder', onclick: () => HW.builderUI.open() }, 'Build')));
       document.getElementById('btn-menu').setAttribute('aria-label', 'Menu');
 
@@ -79,7 +80,7 @@
         const meta = h('div', { class: 'meta', text: '' });
         const act = h('button', { class: 'act', title: 'Drop in / pick up', 'aria-label': 'Drop ' + car.name + ' in', text: '+', onclick: () => U.toggleCar(car) });
         const who = h('button', { class: 'who', 'aria-label': 'Follow ' + car.name, title: car.name, onclick: () => U.follow(car) },
-          h('span', { class: 'key', 'aria-hidden': 'true', text: String(sim.cars.indexOf(car) + 1) }), chip, thumb,
+          h('span', { class: 'key', 'aria-hidden': 'true', text: String(sim.cars.indexOf(car) + 1) }), chip, h('span', { class: 'pic' }, thumb, h('span', { class: 'short', 'aria-hidden': 'true', text: car.entry.short || car.name })),
           h('span', { class: 'info' }, h('div', { class: 'name', text: car.name }), meta));
         const row = h('div', { class: 'carrow off', id: 'car-' + car.entry.id }, who, act);
         U.rows.set(car, { row, chip, meta, act, who });
@@ -87,8 +88,9 @@
       }
       U.crashNum = h('span', { class: 'num', text: '0' });
       U.garage = h('div', { id: 'garage', role: 'group', 'aria-label': 'Garage' },
-        h('button', { id: 'btn-showroom', onclick: () => HW.showroom.open(), title: 'Look at the cars up close, and tune them (V)' }, 'Showroom'),
+        h('div', { class: 'title', text: 'Your cars' }),
         list,
+        h('button', { id: 'btn-showroom', onclick: () => HW.showroom.open(), title: 'Look at the cars up close, and tune them (V)' }, 'Showroom'),
         h('div', { class: 'head' }, h('span', {}, h('span', { class: 'lbl', text: 'Crashes ' }), U.crashNum)));
       root.append(U.garage);
 
@@ -99,11 +101,11 @@
         const bar = h('i');
         return { el: h('div', { class: 'gauge' + (cls ? ' ' + cls : '') }, h('div', { class: 'lbl', text: label }), h('div', {}, num, h('span', { class: 'unit', text: unit })), h('div', { class: 'bar' }, bar)), num, bar };
       };
-      U.g = { volt: gauge('volt', 'Volts', 'V'), amp: gauge('amp', 'Current', 'A'), rpm: gauge('rpm', 'Motor', 'rpm'), foam: gauge('foam', 'Foam', 'cm/s', 'foam'), soc: gauge('soc', 'Battery', '%', 'cells'), load: gauge('load', 'Nips busy', '/8') };
+      U.g = { volt: gauge('volt', 'Volts', 'V'), amp: gauge('amp', 'Current', 'A'), rpm: gauge('rpm', 'Motor', 'rpm'), foam: gauge('foam', 'Wheel speed', 'cm/s', 'foam'), soc: gauge('soc', 'Battery', '%', 'cells'), load: gauge('load', 'Nips busy', '/8') };
       U.nNips = L.boosters.length;
       U.g.load.el.querySelector('.unit').textContent = '/' + U.nNips;
       if (U.nNips) root.append(h('div', { id: 'power', class: 'panel' },
-        U.switchEl, U.g.soc.el, U.g.foam.el,
+        h('div', { class: 'sw' }, h('div', { class: 'lbl' }, 'Booster', h('kbd', { 'aria-hidden': 'true', text: 'Space' })), U.switchEl), U.g.soc.el, U.g.foam.el,
         h('div', { class: 'more panel' }, U.g.volt.el, U.g.amp.el, U.g.rpm.el, U.g.load.el)));
 
       // the spring launcher: strength, random shots, fire
@@ -149,6 +151,7 @@
       U.moreBtn = h('button', { id: 'btn-more', 'aria-expanded': 'false', 'aria-controls': 'more-menu', onclick: () => U.toggleMore() }, 'More');
       U.slowBtn.append(key('S'));
       root.append(h('div', { id: 'actions', class: 'panel', role: 'toolbar', 'aria-label': 'Actions' },
+        racing ? (U.raceBtn = h('button', { id: 'btn-race2', class: 'hot', onclick: () => { U.firstGesture(); HW.uiRace.race(); }, title: 'Line them up and drop the gate (G)' }, (U.raceLbl = h('span', { text: 'RACE' })), key('G'))) : '',
         racing ? '' : h('button', { id: 'btn-add', class: 'hot', onclick: () => U.addCar(), title: 'Drop the next car in (A)' }, 'Add car', key('A')),
         racing ? '' : h('button', { id: 'btn-lineup', onclick: () => sim.lineUpAll(), title: 'Line up all five (L)' }, 'Line up', key('L')),
         U.slowBtn,
@@ -181,7 +184,8 @@
       U.toast = h('div', { id: 'toast', 'aria-live': 'polite' }, U.toastWord, U.toastWho);
       root.append(U.toast);
 
-      U.hint = h('div', { id: 'hint', class: 'panel', text: 'Click a car to follow it. Space works the booster. Crashed cars walk back to START.' });
+      U.hint = h('div', { id: 'hint', class: 'panel', text: racing ? 'RACE lines them up and drops the gate. Click a car to follow it.'
+        : 'Click a car to follow it.' + (U.nNips ? ' Space works the booster.' : '') + ' Crashed cars get carried back to START.' });
       root.append(U.hint);
       setTimeout(() => { U.hint.hidden = true; }, 9000);
 
@@ -381,14 +385,25 @@
       U.help = h('div', { id: 'help', class: 'panel', role: 'dialog', 'aria-label': 'How it works' }, close,
         h('h3', { text: 'How it works' }),
         h('p', { html: U.sim.layout.set.blurb || '' }),
-        U.sim.layout.hub ? h('p', { html: 'Four D cells drive one motor, which turns four foam wheels through a gear train. Each wheel sits between two lanes and pinches passing cars against the far wall: <b>eight pushes a lap</b>. Every launch loads the same motor, so the more cars in the nips, the more it bogs. Watch the gauges.' }) : '',
-        h('ul', {},
-          h('li', { html: 'In the channel, a car follows the track exactly: gravity, the track’s push (it can only push), rolling resistance, wall scrub, air drag and the foam nips. Too slow over a loop top and the track stops pushing: the car <b>falls off</b>.' }),
-          h('li', { html: 'Anything that knocks it out of the channel turns it into a free rigid body (Rapier). It tumbles until it lands upright in a lane, or lies still and a hand carries it back to <b>START</b>.' }),
-          U.sim.layout.hub ? h('li', { html: 'Two cars rarely crash: the boosters keep them in step. Uneven foam and clacking joints let them drift until they meet at a crossing. Five cars almost never find a safe rhythm.' }) : '',
-          U.jumpLine && !U.jumpLine.hidden ? h('li', { html: 'Off a lip, a car flies free. Each jump is measured from the lip to where it first touches: <b>airtime and distance</b> show by the speedometer, with this set’s best. The Director camera cuts to a slow-motion side view of a jump now and then; Replay (R) shows the last one again.' }) : ''),
-        h('p', { html: 'The <b>Showroom</b> (V, or the button in the garage) puts one car at a time on a turning plinth: what the real toy is, the numbers the physics uses, what it did this session, and coins, wheels and paint to tune it. <b>Build</b> opens the Track Builder.' }),
-        h('p', { html: '<b>Keys</b>: Space booster · A add car · B bank the heat · L line up all · N nudge · R replay · S slow-mo · C camera · 1 to 5 follow a car · O forces · P photo · Y trophies · T tuning · M sound · V showroom · H this help. Click a car in the scene or the garage to follow it.' }));
+        U.sim.race ? h('ul', {},
+          h('li', { html: '<b>RACE</b> (G) lines the cars up and drops the gate. Gravity does the rest; it is not paid extra.' }),
+          h('li', { html: 'The slip shows where each car lost its time. The <b>Showroom</b> (V) fits coins, wheels and paint, which is where you argue with it.' }))
+        : h('ul', {},
+          h('li', { html: '<b>Heat.</b> Near misses, clean laps and landed jumps go in the pot. More cars and a hotter pot pay more. Left alone, it cools.' }),
+          h('li', { html: '<b>Bank</b> (B) keeps the pot and starts you again at lukewarm. A hard crash burns whatever you did not bank. That is the whole decision.' }),
+          h('li', { html: '<b>Timed run.</b> Ninety seconds, and only banked points count. At the buzzer an unbanked pot pays half, which is generous.' }),
+          U.nNips ? h('li', { html: '<b>Overdrive.</b> Hold SHIFT to lean a spare battery on the booster. Faster laps, about a quarter more crashes. It runs out, then sulks.' }) : ''),
+        h('h4', { text: 'What is real' }),
+        U.sim.layout.hub ? h('p', { html: 'Four D cells, one motor, four foam wheels: <b>eight pushes a lap</b>. Every car in the foam slows the same motor. Point at the booster card for the meters.' }) : '',
+        h('p', { html: 'A car on the track obeys gravity, friction and air. Too slow over the top of a loop and it <b>falls off</b>, because nothing is holding it. Off the track it tumbles as a loose object until it lands in a lane or a hand carries it back.' }),
+        U.jumpLine && !U.jumpLine.hidden ? h('p', { html: 'Jumps are measured from the lip to the first touch. The sticker keeps this set\u2019s best.' }) : '',
+        h('h4', { text: 'Keys' }),
+        h('div', { class: 'keys' }, [['1-5', 'Follow a car'], ['C', 'Next camera'], ['S', 'Slow-mo'], ['R', 'Replay']]
+          .concat(U.sim.race ? [['G', 'Race']] : [['A', 'Add car'], ['L', 'Line up all'], ['B', 'Bank'], ['N', 'Nudge stalled']])
+          .concat(U.nNips ? [['Space', 'Booster'], ['Shift', 'Overdrive']] : []).concat(U.ln ? [['F', 'Fire']] : [])
+          .concat([['O', 'Forces'], ['P', 'Photo'], ['V', 'Showroom'], ['Y', 'Trophies'], ['T', 'Tuning'], ['M', 'Sound'], ['H', 'This help'], ['Esc', 'Close, then menu']])
+          .map(([k, t]) => h('span', {}, h('kbd', { text: k }), t))));
+      if (HW.voice && HW.voice.button) U.help.append(HW.voice.button());
       U.help.hidden = true;
       root.append(U.help);
     },
@@ -421,11 +436,13 @@
       // speed sticker: the followed car, or the fastest one on the track
       let car = U.followed && U.followed.mode !== 'parked' ? U.followed : null;
       if (!car) for (const c of sim.cars) if (c.mode === 'track' && (!car || Math.abs(c.v) > Math.abs(car.v))) car = c;
+      if (U.raceBtn && HW.uiRace.btn) put(U.raceLbl, HW.uiRace.btn.textContent || 'RACE');
+      if (U._lead !== car) { U._lead = car; for (const [c, r] of U.rows) r.row.classList.toggle('lead', c === car); }
       if (car) {
         const v = car.speed;
-        put(U.speedName, car.name); put(U.speedNum, String(Math.round(v)));
+        put(U.speedName, (sim.cars.indexOf(car) + 1) + ' · ' + car.name); put(U.speedNum, String(Math.round(v)));
         put(U.speedScale, U.units === 'mph' ? Math.round(HW.units.scaleMph(v)) + ' mph at 1:64' : Math.round(HW.units.scaleKmh(v)) + ' km/h at 1:64');
-      } else { put(U.speedName, 'No cars running'); put(U.speedNum, '0'); put(U.speedScale, 'Add a car to start'); }
+      } else { put(U.speedName, 'No cars running'); put(U.speedNum, '0'); put(U.speedScale, sim.race ? 'Press RACE. They will not push themselves.' : 'Add a car to start'); }
     },
   });
 })(window.HW);

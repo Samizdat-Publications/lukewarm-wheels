@@ -166,7 +166,8 @@
       if (!L.hub) { this.switchKnob = null; return; }
       const T = window.THREE, X = window.THREEX, hub = L.hub, h0 = hub.deckH, { p, Lh, W } = L.dims;
       const g = new T.Group();
-      const red = new T.MeshPhysicalMaterial({ color: 0xc8141c, roughness: 0.34, clearcoat: 0.45, clearcoatRoughness: 0.22, specularIntensity: 0.5 });
+      // a shell that has been round the house: scratched on its shoulders, dusty on top, uneven gloss
+      const red = HW.renderTrack.worn(new T.MeshPhysicalMaterial({ color: 0xbe1219, roughness: 0.4, clearcoat: 0.22, clearcoatRoughness: 0.3, specularIntensity: 0.6 }), [0.3, 0.4, 0.1], [0.62, 0.27, 0.23]);
       const darkRed = new T.MeshPhysicalMaterial({ color: 0x8e0c12, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 });
       const black = new T.MeshPhysicalMaterial({ color: 0x17181c, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25 });
       const grey = new T.MeshPhysicalMaterial({ color: 0x9aa0aa, roughness: 0.35, clearcoat: 0.4 });

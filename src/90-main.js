@@ -54,6 +54,7 @@
     if (HW.runUI) HW.runUI.init(sim, document.getElementById('ui'));
     if (HW.music && HW.music.init) HW.music.init(sim);
     if (HW.voice) HW.voice.init();
+    if (HW.cues) HW.cues.init();
     setupPicking(canvas, sim);
 
     // open running: booster on, a few cars dropped in one after another (a race strip stages its own)

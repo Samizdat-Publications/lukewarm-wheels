@@ -3,7 +3,7 @@
 // itself in 54-render-hub.js.) Everything here reads the layout the physics uses, so what
 // you see is what the cars hit.
 (function (HW) {
-  const TRACK_ORANGE = 0xff5e00;
+  const TRACK_ORANGE = 0xec5c0a;
   const COND = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
   // Wood with a figure: long grain, cathedral arches, pores, a few knots, optional plank joints.
@@ -105,7 +105,9 @@
     build(scene, sim) {
       const T = window.THREE, X = window.THREEX, L = sim.layout;
       const g = new T.Group();
-      const red = new T.MeshPhysicalMaterial({ color: 0xc2101a, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.4, specularIntensity: 0.4, envMapIntensity: 0.5 });
+      const red = HW.renderTrack.worn(new T.MeshPhysicalMaterial({ color: 0xba1019, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.4, specularIntensity: 0.4, envMapIntensity: 0.5 }), [0.3, 0.4, 0.1], [0.62, 0.27, 0.23]);
+      // the wear is looked up by world position, so a part that swings keeps a plain shell
+      const strike = new T.MeshPhysicalMaterial({ color: 0xba1019, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.4, specularIntensity: 0.4, envMapIntensity: 0.5 });
       const blue = new T.MeshPhysicalMaterial({ color: HW.renderTrack.BLUE || 0x142f86, roughness: 0.42, clearcoat: 0.3 });
       const black = new T.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6 });
       const grey = new T.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.6 });
@@ -120,7 +122,7 @@
         tabletop: new T.MeshPhysicalMaterial(Object.assign({ roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.7 }, wood(5, 26, 40, 35, 5))),
         tableleg: new T.MeshPhysicalMaterial(Object.assign({ roughness: 0.52, clearcoat: 0.2 }, wood(6, 23, 34, 27, 1))),
         // milk paint over wood: the grain still reads through it
-        chair: new T.MeshPhysicalMaterial({ color: 0x55786a, roughness: 0.58, clearcoat: 0.15 }),
+        chair: HW.renderTrack.worn(new T.MeshPhysicalMaterial({ color: 0x55786a, roughness: 0.58, clearcoat: 0.12 }), [0.35, 1, 0.12], [0.42, 0.27, 0.14], [0.42, 0.72]),
         cardboard: new T.MeshStandardMaterial({ map: HW.tex.three(cardCanvas()), roughness: 0.94 }),
         tape: new T.MeshPhysicalMaterial({ color: 0xb98a48, roughness: 0.3, clearcoat: 0.4 }),
         pages: new T.MeshStandardMaterial({ map: HW.tex.three(pagesCanvas()), roughness: 0.9 }),
@@ -140,6 +142,25 @@
           U.setXY(i, q[face === ax ? (ax + 1) % 3 : ax] / scale, q[v] / (scale * 0.5));
         }
         return geo;
+      };
+      // furniture is turned and slatted here; the solid the cars hit stays the plain box
+      const shade = HW.rng(23), tint = (mat) => { const c = mat.clone(); c.onBeforeCompile = mat.onBeforeCompile; c.customProgramCacheKey = mat.customProgramCacheKey; c.color.multiplyScalar(0.94 + shade() * 0.12); return c; };
+      const plank = (w, h, l, rad) => new X.RoundedBoxGeometry(w, h, l, 3, Math.min(rad, w * 0.45, h * 0.45, l * 0.45));
+      const joinery = (b) => {
+        const h = b.h, mat = tint(FURN[b.look] || FURN.chair), thin = h[0] < h[2] ? 0 : 2, wide = 2 - thin;
+        if (b.look === 'chair' && h[1] > 8 && h[wide] > 8) {        // the back: two posts, a crest rail, two slats
+          const grp = new T.Group(), t = h[thin] * 2, pw = 3.4, W2 = h[wide];
+          const put = (w, hh, d, along, y) => { const geo = thin ? plank(w, hh, d, 0.8) : plank(d, hh, w, 0.8), q = new T.Mesh(boardUV(geo, { h: thin ? [w, hh, d] : [d, hh, w] }, 40), mat); q.position.set(thin ? along : 0, y, thin ? 0 : along); grp.add(q); };
+          for (const sg of [-1, 1]) put(pw, h[1] * 2, t, sg * (W2 - pw / 2), 0);
+          for (const [y, hh] of [[0.78, 0.3], [0.2, 0.2], [-0.34, 0.2]]) put(2 * W2 - pw, h[1] * hh, t * 0.62, 0, h[1] * y);
+          return grp;
+        }
+        const geo = boardUV(plank(h[0] * 2, h[1] * 2, h[2] * 2, 1.2), b, b.look === 'tabletop' ? 80 : 40);
+        if (h[1] > 3 * Math.max(h[0], h[2])) {                        // a leg tapers to its foot
+          const P = geo.attributes.position;
+          for (let i = 0; i < P.count; i++) { const k = 1 - 0.18 * (0.5 - P.getY(i) / (2 * h[1])); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); }
+        }
+        return new T.Mesh(geo, mat);
       };
       for (const b of L.solids || []) {
         if (!b.furniture) continue;
@@ -165,9 +186,10 @@
           const coffee = new T.Mesh(new T.CircleGeometry(R - 0.42, 32), FURN.coffee); coffee.rotation.x = -Math.PI / 2; coffee.position.y = H * 0.7;
           const handle = new T.Mesh(new T.TorusGeometry(H * 0.45, 0.42, 14, 30, Math.PI), FURN.mug); handle.rotation.z = -Math.PI / 2; handle.position.x = R - 0.1;
           m.add(cup, base, coffee, handle);
+        } else if (b.look !== 'cardboard') {
+          m = joinery(b);
         } else {
-          m = new T.Mesh(new X.RoundedBoxGeometry(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 2, b.look === 'cardboard' ? 0.05 : 0.3), FURN[b.look] || FURN.chair);
-          if (b.look !== 'cardboard') boardUV(m.geometry, b, b.look === 'tabletop' ? 80 : 40);
+          m = new T.Mesh(new X.RoundedBoxGeometry(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 2, 0.05), FURN.cardboard);
           if (b.label) {
             const tape = new T.Mesh(new T.BoxGeometry(3.2, 0.06, b.h[2] * 2 + 0.2), FURN.tape);
             tape.position.y = b.h[1] + 0.03;
@@ -274,7 +296,7 @@
         }
         // the moving part, in the hazard box's own axes (a0 = axis, a1 = arm, a2)
         const mover = new T.Group();
-        const head = new T.Mesh(new X.RoundedBoxGeometry(hz.half[0] * 2, hz.half[1] * 2, hz.half[2] * 2, 2, 0.2), hz.type === 'hammer' ? red : yellow);
+        const head = new T.Mesh(new X.RoundedBoxGeometry(hz.half[0] * 2, hz.half[1] * 2, hz.half[2] * 2, 2, 0.2), hz.type === 'hammer' ? strike : yellow);
         mover.add(head);
         if (hz.type === 'hammer') {
           const arm = new T.Mesh(new T.BoxGeometry(0.35, hz.armLen - hz.half[1], 0.35), grey);

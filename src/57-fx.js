@@ -2,14 +2,14 @@
 // instant replay.
 // Effects: one pooled, instanced particle batch (one draw call, no allocation once running).
 // Every particle is a quad whose shader decides what it is: a hot spark that stretches along
-// its path, a soft puff of rug dust, a tumbling chip of paint or paper, a glow or a thin
-// ring. Colours are premultiplied, so light that adds and paper that covers share the batch.
+// its path, a soft puff of rug dust, a tumbling chip of paint or paper, a glow, a thin ring,
+// or a printed starburst lying flat on the track (the near miss). Colours are premultiplied, so light that adds and paper that covers share the batch.
 // A crash also flashes one pooled point light. Everything scales with the closing speed.
 // Replay: the sim keeps the last 12 s of car poses at 60 Hz (Sim.snapshot); a replay pauses
 // the sim and plays the last few seconds back at half or quarter speed through the
 // director's cameras, centred on the most recent crash.
 (function (HW) {
-  const SPARK = 0, DUST = 1, CHIP = 2, GLOW = 3, RING = 4;
+  const SPARK = 0, DUST = 1, CHIP = 2, GLOW = 3, RING = 4, BURST = 5;
   const STRIDE = 16;                 // floats per instance in the GPU buffer
   const rnd = HW.rng(571);           // looks only: never the sim's own dice
   const R = (lo, hi) => lo + (hi - lo) * rnd();
@@ -76,9 +76,20 @@
         col *= 0.8 + 0.35 * n + 0.12 * vUv.y; cover = 1.0;
       } else if (vKind < 2.5) { a = 1.0; cover = 1.0; }
       else if (vKind < 3.5) { a = max(0.0, 1.0 - r); a = a * a * a; }
-      else {                                        // ring: crisp outer edge, soft inner wash
+      else if (vKind < 4.5) {                       // ring: a crisp thin line, no filled middle
         float e = 0.014 + 0.035 * (1.0 - vDat.z);
-        a = smoothstep(1.0, 1.0 - e * 0.4, r) * smoothstep(1.0 - e * 3.0, 1.0 - e * 0.6, r) + 0.12 * smoothstep(0.35, 0.95, r) * step(r, 0.97);
+        a = smoothstep(1.0, 1.0 - e * 0.4, r) * smoothstep(1.0 - e * 3.0, 1.0 - e * 0.6, r);
+      } else {                                      // near miss: ink speed lines and a thin ring
+        float t = atan(vUv.y, vUv.x) * 2.2281692, id = floor(t);      // 14 lines round the circle
+        float h = h2(vec2(id, floor(vDat.w * 97.0)));
+        float r0 = mix(0.34, 0.66, vDat.z), r1 = mix(0.7, 1.0, h);
+        float u = clamp((r - r0) / max(0.02, r1 - r0), 0.0, 1.0);
+        float w = 0.3 * (1.0 - u) * (1.0 - 0.7 * vDat.z), d = abs(fract(t) - 0.5), k = fwidth(d) + 0.01;
+        float line = (1.0 - smoothstep(w - k, w + k, d)) * step(r0, r) * step(r, r1);
+        float g = 0.022 * (1.0 - vDat.z) + 0.006, q = fwidth(r) + 0.004;
+        float ring = 1.0 - smoothstep(g, g + q, abs(r - r0 + 0.07));
+        a = max(line, ring); cover = 1.0;
+        col = mix(vCol.rgb, vec3(1.25, 0.5, 0.05), max(u * u, line * smoothstep(0.35, 1.0, d / max(w, 0.01))));
       }
       a *= vCol.a * smoothstep(0.0, 1.6, vY);
       if (a < 0.003) discard;
@@ -238,16 +249,17 @@
       FX.sparks(c.pos, 0.35 + 0.4 * k, 10 + 14 * k, c);
       if (HW.cam.kick) HW.cam.kick(0.12 + 0.2 * k, c.pos);
     },
+    // a close one: a small printed starburst in the plane of the track, gone in 0.3 s, and two
+    // puffs off the tyres. Warm ink that covers, not light that glows.
     nearMiss(e) {
       const p = e.pos || (e.a && e.a.pos); if (!p) return;
-      FX.ring(p, 0, 0, 0, 15, 0.34, 0.9, 2, 2.6, 0.8);
-      FX.ring(p, 0, 0, 0, 8, 0.24, 2.4, 2.4, 2.2, 0.8);
-      if (e.a && e.b && e.a.pos && e.b.pos) {
-        const A = e.a.pos, B = e.b.pos, dx = (B.x - A.x) / 2, dy = (B.y - A.y) / 2, dz = (B.z - A.z) / 2;
-        const o = FX.add(SPARK, A.x + dx, A.y + dy + 1.2, A.z + dz, dx, dy, dz, 0.24, 0.16, 2, 4, 5, 1);
-        if (o >= 0) { FX.P[o + 19] = 1; FX.P[o + 12] = -1; }     // drag -1: a line that holds still
-      }
-      for (let i = 0; i < 10 * FX.k; i++) { const a = R(0, 6.283), o = FX.add(SPARK, p.x, p.y + 1, p.z, Math.cos(a) * R(60, 150), R(20, 120), Math.sin(a) * R(60, 150), R(0.15, 0.32), 0.1, 2, 4.4, 6, 1); if (o < 0) break; FX.P[o + 11] = 400; }
+      // on the running surface: the plane of the car if it is still there, else level
+      const A = e.a && e.a.pos, near = A && e.a.mode === 'track' && Math.hypot(p.x - A.x, p.y - A.y, p.z - A.z) < 9;
+      const f = (near && e.a.frame) || {}, up = f.ux != null, nx = up ? f.ux : 0, ny = up ? f.uy : 1, nz = up ? f.uz : 0;
+      const d = 0.4 - (up ? (p.x - A.x) * nx + (p.y - A.y) * ny + (p.z - A.z) * nz : 2);
+      const o = FX.add(BURST, p.x + nx * d, Math.max(0.2, p.y + ny * d), p.z + nz * d, 0, 0, 0, 0.3, 1, 1.3, 1.1, 0.72, 0.95);
+      if (o >= 0) { FX.P[o + 10] = 8; FX.P[o + 20] = nx; FX.P[o + 21] = ny; FX.P[o + 22] = nz; }
+      FX.dustRing(p, 0.12, 3, null);
     },
     confetti(p, count) {
       const c = HW.cam && HW.cam.controls && HW.cam.controls.target;
@@ -277,7 +289,7 @@
           if (!c.jump || c.mode === 'parked' || c.mode === 'retrieving') continue;
           const v = c.vel, sp = Math.hypot(v.x, v.y, v.z); if (sp < 60) continue;
           for (let s = -1; s <= 1; s += 2) {
-            const o = FX.add(SPARK, c.pos.x + (v.z / sp) * s * c.wid * 0.6, c.pos.y + R(0.6, 1.6), c.pos.z - (v.x / sp) * s * c.wid * 0.6, v.x * 0.02, v.y * 0.02, v.z * 0.02, 0.4, 0.11, 0.8, 0.95, 1.2, 0.55);
+            const o = FX.add(SPARK, c.pos.x + (v.z / sp) * s * c.wid * 0.6, c.pos.y + R(0.6, 1.6), c.pos.z - (v.x / sp) * s * c.wid * 0.6, v.x * 0.02, v.y * 0.02, v.z * 0.02, 0.3, 0.09, 1.2, 0.95, 0.62, 0.4);
             if (o >= 0) { FX.P[o + 19] = 1; FX.P[o + 12] = -1; }
           }
         }
@@ -337,9 +349,9 @@
           B[b + 4] = Math.sin(w) * 0.9; B[b + 5] = Math.cos(w * 0.8); B[b + 6] = Math.cos(w) * 0.7 + 0.01;
           if (P[o + 1] <= 0.12) { B[b + 4] = 0.05; B[b + 5] = 1; B[b + 6] = 0.05; }
           size *= 1 - Math.max(0, u - 0.85) / 0.15; fade = 1;
-        } else if (kind === RING) {
+        } else if (kind === RING || kind === BURST) {
           const x = 1 - (1 - u) * (1 - u) * (1 - u);
-          size = P[o + 10] * (0.12 + 0.88 * x) * 0.5; fade = (1 - u) * (1 - u);
+          size = P[o + 10] * (0.12 + 0.88 * x) * 0.5; fade = kind === BURST ? 1 - u * u : (1 - u) * (1 - u);
           B[b + 4] = P[o + 20]; B[b + 5] = P[o + 21]; B[b + 6] = P[o + 22];
         } else if (kind === DUST) { size += P[o + 10] * (1 - (1 - u) * (1 - u)); size *= 0.5; fade = Math.min(1, u * 9) * (1 - u) * (1 - u); }
         else { size *= 0.5; fade = P[o + 8] > 0.9 ? Math.sin(u * 3.14159) * (0.7 + 0.3 * Math.sin(P[o + 7] * 21 + P[o + 23] * 30)) : (1 - u) * (1 - u); }

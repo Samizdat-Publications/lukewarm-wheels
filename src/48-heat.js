@@ -59,7 +59,7 @@
 
     reset() {
       S.pot = 0; S.level = 0; S.value = 0; S.mult = 1; S.cars = 0; S.push = 1; S.idleT = 0; S.spillT = -9; S.canBank = false; S.banked = 0;
-      S.pairs = new Map(); S.waiting = []; S.spoiled = new Map(); S.streak = new Map(); S.loose = new Set(); S.rel = new Map();
+      S.pairs = new Map(); S.paidAt = new Map(); S.waiting = []; S.spoiled = new Map(); S.streak = new Map(); S.loose = new Set(); S.rel = new Map();
       S.pendingBust = false; S.lastT = S.sim ? S.sim.time : 0;
     },
 
@@ -146,7 +146,10 @@
         if (now - w.t < T.settle) continue;
         S.waiting.splice(i, 1);
         if (w.label) { S.add(w.base, w.label, 'dodge', w.pos, w.a); continue; }
-        const label = w.gap < 1 ? 'PAINT SWAP, NEARLY' : w.gap < 3 ? 'CLOSE ONE' : 'NEAR MISS';
+        // one car between two others is two near misses at once: the second says so
+        const thread = [w.a, w.b].some((c) => Math.abs(w.t - (S.paidAt.has(c) ? S.paidAt.get(c) : -9)) < 0.07);
+        S.paidAt.set(w.a, w.t); S.paidAt.set(w.b, w.t);
+        const label = thread ? 'THREADED IT' : w.gap < 1 ? 'PAINT SWAP, NEARLY' : w.gap < 3 ? 'CLOSE ONE' : 'NEAR MISS';
         const points = S.add(w.base, label, 'near', w.pos, w.a);
         HW.bus.emit('nearMiss', { a: w.a, b: w.b, pos: w.pos, gap: w.gap, points });
       }

@@ -38,48 +38,54 @@
     return c;
   }
 
+  const SH = 0.09;                                                   // contact shade height: just clear of the rug's pile tips (0.05)
   const S = {};                                                     // the props, each built round 0,0,0 facing +z
   S.box = (K) => {
     const w = 44, h = 27.5, d = 8, card = 0x8d6b42, side = 0x14283a;
-    K.shade(w + 14, d + 16, 0, 0.05, 1);
+    K.shade(w + 5, d + 3, 0, SH, 0.3);
     K.box(w, h, 0.4, 0, h / 2, d / 2, side, { r: 0 }).box(w, h, 0.4, 0, h / 2, -d / 2, card, { r: 0 }).box(0.4, h, d, -w / 2, h / 2, 0, side, { r: 0 }).box(0.4, h, d, w / 2, h / 2, 0, side, { r: 0 }).box(w, 0.4, d, 0, 0.25, 0, card, { r: 0 }).box(w - 0.8, 0.3, d - 0.8, 0, h - 5, 0, 0x1a0f08, { r: 0 });
     K.print(w, h, uv(0, 0, 1024, 640), 0, h / 2, d / 2 + 0.24);
     K.box(w, 0.35, 9, 0, h + 3.2, -d / 2 - 3, card, { r: 0, rx: 0.8 }).box(7, 0.35, d - 0.6, -w / 2 - 2.6, h + 1.8, 0, card, { r: 0, rz: -0.65 }).box(7, 0.35, d - 0.6, w / 2 + 2.9, h + 1.0, 0, card, { r: 0, rz: -0.36 });
-    for (const a of [-9, 8]) { K.box(3.9, 26, 0.35, a, h - 7, -0.6, 0xa83a0a, { bin: 'gloss', r: 0, rz: a * 0.016 }); }   // spare track poking out
+    for (const a of [-9, 8]) { K.box(3.9, 26, 0.35, a, h - 7, -0.6, 0xa83a0a, { r: 0, rz: a * 0.016 }); }   // spare track poking out
   };
   S.track = (K) => {
-    const strip = (x, y, z, ry, rx, L) => { const c = Math.cos(ry), s = Math.sin(ry); K.box(4, 0.3, L, x, y, z, 0xd94a0a, { bin: 'gloss', r: 0.1, ry, rx }); for (const k of [-1, 1]) K.box(0.35, 1, L, x + c * 2 * k, y + 0.35, z - s * 2 * k, 0xe85a12, { bin: 'gloss', r: 0.12, ry, rx }); };
-    strip(-3.4, 0.2, 0, 0.12, 0, 30); strip(3.5, 0.2, 1.5, -0.1, 0, 30); strip(0.5, 1.75, 0, 0.75, 0, 22); K.shade(18, 36, 0, 0.04, 0);
+    const strip = (x, y, z, ry, rx, L) => { const c = Math.cos(ry), s = Math.sin(ry); K.box(4, 0.3, L, x, y, z, 0xd94a0a, { r: 0.1, ry, rx }); for (const k of [-1, 1]) K.box(0.35, 1, L, x + c * 2 * k, y + 0.35, z - s * 2 * k, 0xdd4e0c, { r: 0.12, ry, rx }); };
+    strip(-3.4, 0.2, 0, 0.12, 0, 30); strip(3.5, 0.2, 1.5, -0.1, 0, 30); strip(0.5, 1.75, 0, 0.75, 0, 22); K.shade(5.4, 32, -3.4, SH, 0, { ry: 0.12 }).shade(5.4, 32, 3.5, SH, 1.5, { ry: -0.1 });
     K.box(2.4, 0.35, 5, 9.4, 0.2, 9, 0x2a3d63, { bin: 'gloss', ry: 0.6 }).box(2.4, 0.35, 5, -10, 0.2, -8, 0x2a3d63, { bin: 'gloss', ry: -0.9 });
   };
   S.drawing = (K) => {
-    K.print(28, 22, uv(200, 640, 320, 256), 0, 0.12, 0, { rx: -Math.PI / 2 }).shade(32, 26, 0, 0.03, 0);
+    K.print(28, 22, uv(200, 640, 320, 256), 0, 0.17, 0, { rx: -Math.PI / 2 }).shade(29.4, 23.4, 0, SH, 0.2);
     [[9, -13, 0.4, 0xb2301f], [-6, 13, 1.9, 0x2c5790], [2, 14.5, 1.3, 0x3f7a35], [16.5, 2, 0.1, 0xd9a02a], [4, -2, 0.9, 0xd9541c]].forEach((c) => { K.cyl(0.42, 0.42, 6.6, c[0], 0.55, c[1], c[3], { rx: Math.PI / 2, ry: 0, rz: c[2], n: 12 }); });
   };
-  S.leaflet = (K) => { K.print(14, 18, uv(0, 640, 200, 256), 0, 0.12, 0, { rx: -Math.PI / 2, curl: 1.4, seg: 8 }).shade(18, 22, 0, 0.03, 0.5); };
+  S.leaflet = (K) => { K.print(14, 18, uv(0, 640, 200, 256), 0, 0.17, 0, { rx: -Math.PI / 2, curl: 1.4, seg: 8 }).shade(16, 19.6, 0, SH, 0.3); };
   S.cells = (K) => {
     const T = window.THREE, wrap = (x, y, z, o) => { const g = new T.CylinderGeometry(1.66, 1.66, 5.7, 24, 1, true), u = g.attributes.uv, r = uv(648, 640, 128, 128); for (let i = 0; i < u.count; i++) u.setXY(i, r[0] + (r[2] - r[0]) * ((u.getX(i) * 2) % 1.0001), r[1] + (r[3] - r[1]) * u.getY(i)); K.add(g, x, y, z, 0xffffff, Object.assign({ tex: true, bin: 'print' }, o)); };
-    wrap(0, 2.9, 0, {}); K.cyl(1.6, 1.6, 0.2, 0, 5.8, 0, 0xb9b6ae, { bin: 'metal' }).cyl(0.55, 0.55, 0.5, 0, 6, 0, 0xd2cec4, { bin: 'metal' }).shade(6, 6, 0, 0.04, 0);
-    for (const [x, z, a] of [[5.2, 2, 0.5], [2, 6, 1.7]]) { wrap(x, 1.66, z, { rz: Math.PI / 2, ry: a }); for (const k of [-1, 1]) K.cyl(1.6, 1.6, 0.2, x + Math.cos(a) * 2.9 * k, 1.66, z - Math.sin(a) * 2.9 * k, 0xb9b6ae, { bin: 'metal', rz: Math.PI / 2, ry: a }); K.shade(9, 6, x, 0.04, z, { ry: a }); }
+    wrap(0, 2.9, 0, {}); K.cyl(1.6, 1.6, 0.2, 0, 5.8, 0, 0xb9b6ae, { bin: 'metal' }).cyl(0.55, 0.55, 0.5, 0, 6, 0, 0xd2cec4, { bin: 'metal' }).shade(4.4, 4.4, 0, SH, 0);
+    for (const [x, z, a] of [[5.2, 2, 0.5], [2, 6, 1.7]]) { wrap(x, 1.66, z, { rz: Math.PI / 2, ry: a }); for (const k of [-1, 1]) K.cyl(1.6, 1.6, 0.2, x + Math.cos(a) * 2.9 * k, 1.66, z - Math.sin(a) * 2.9 * k, 0xb9b6ae, { bin: 'metal', rz: Math.PI / 2, ry: a }); K.shade(6.6, 3.4, x, SH, z, { ry: a }); }
   };
   S.blocks = (K) => {
     const s = 4, cube = (x, y, z, ry, k) => { K.box(s, s, s, x, y + s / 2, z, 0xb08a50, { ry, r: 0.25 }); for (let f = 0; f < 4; f++) { const a = ry + f * Math.PI / 2; K.print(s - 0.3, s - 0.3, uv(((k + f * 3) % 8) * 128, 896, 128, 128), x + Math.sin(a) * (s / 2 + 0.02), y + s / 2, z + Math.cos(a) * (s / 2 + 0.02), { ry: a }); } K.print(s - 0.3, s - 0.3, uv(((k + 5) % 8) * 128, 896, 128, 128), x, y + s + 0.02, z, { rx: -Math.PI / 2, rz: ry }); };
-    cube(-4.6, 0, 0, 0.1, 0); cube(0, 0, 0.4, -0.12, 1); cube(4.7, 0, -0.3, 0.2, 2); cube(-2.2, s, 0.1, -0.2, 3); cube(2.4, s, 0, 0.12, 4); cube(0.2, s * 2, 0, 0.35, 5); cube(8, 0, 6.4, 0.7, 7); K.shade(20, 9, 0, 0.04, 0).shade(8, 8, 8, 0.04, 6.4);
+    cube(-4.6, 0, 0, 0.1, 0); cube(0, 0, 0.4, -0.12, 1); cube(4.7, 0, -0.3, 0.2, 2); cube(-2.2, s, 0.1, -0.2, 3); cube(2.4, s, 0, 0.12, 4); cube(0.2, s * 2, 0, 0.35, 5); cube(8, 0, 6.4, 0.7, 7); K.shade(14.8, 5.4, 0, SH, 0).shade(5, 5, 8, SH, 6.4, { ry: 0.7 });
   };
-  S.juice = (K) => { K.box(5, 11, 3.6, 0, 5.5, 0, 0x2f6b3c, { bin: 'gloss', r: 0.15 }); for (const k of [0, 1]) K.print(4.8, 10.8, uv(520, 640, 128, 256), 0, 5.5, k ? -1.83 : 1.83, { ry: k * Math.PI }); K.limb([[1.4, 10.6, 0, 0.26], [1.6, 13.6, 0, 0.26], [2.6, 15, 0.4, 0.26], [4.2, 15.7, 0.8, 0.26]], 0xe6dcc0, { steps: 12 }).shade(9, 8, 0, 0.04, 0); };
+  S.juice = (K) => { K.box(5, 11, 3.6, 0, 5.5, 0, 0x2f6b3c, { bin: 'gloss', r: 0.15 }); for (const k of [0, 1]) K.print(4.8, 10.8, uv(520, 640, 128, 256), 0, 5.5, k ? -1.83 : 1.83, { ry: k * Math.PI }); K.limb([[1.4, 10.6, 0, 0.26], [1.6, 13.6, 0, 0.26], [2.6, 15, 0.4, 0.26], [4.2, 15.7, 0.8, 0.26]], 0xe6dcc0, { steps: 12 }).shade(6.2, 4.8, 0, SH, 0); };
   S.dino = (K) => {                                                 // a green vinyl sauropod, craning to see
-    const c = 0x4c6b34, o = { bin: 'gloss' }; K.shade(13, 20, 0, 0.04, -1);
-    K.limb([[0, 5.6, -15, 0.15], [0, 3.6, -10, 0.9], [0, 5.2, -5.4, 2.2], [0, 6.6, -1, 3.7], [0, 7, 2.4, 3.1], [0, 9.8, 5.6, 1.7], [0, 14, 6.8, 1.2], [0, 17.4, 7.4, 1.15]], c, { bin: 'gloss', steps: 40 });
+    const c = 0x4c6b34, o = { bin: 'gloss' }; K.shade(9.6, 10.4, 0, SH, 0.2);
+    const T = window.THREE, SP = [[0, 5.6, -15, 0.15], [0, 3.6, -10, 0.9], [0, 5.2, -5.4, 2.2], [0, 6.6, -1, 3.7], [0, 7, 2.4, 3.1], [0, 9.8, 5.6, 1.7], [0, 14, 6.8, 1.2], [0, 17.4, 7.4, 1.15]]; K.limb(SP, c, { bin: 'gloss', steps: 40 });
     K.ball(1.7, 0, 18, 8.4, c, { bin: 'gloss', sz: 1.45, sy: 0.85 });
     for (const a of [-1, 1]) { for (const z of [-3.2, 3]) K.limb([[a * 1.9, 6, z, 1.7], [a * 2.5, 3, z, 1.25], [a * 2.5, 0.1, z + 0.3, 1.45]], c, { bin: 'gloss', steps: 8 }); K.ball(0.36, a * 1.35, 18.6, 9, 0x0c0c0a, o); }
-    for (let k = 0; k < 9; k++) K.cyl(0.05, 0.6, 1.5, 0, 10.2 - Math.abs(k - 5) * 0.75 + (k > 5 ? (k - 5) * 1.6 : 0), -6.4 + k * 1.25, 0xb8862e, { n: 8, sx: 0.5 });
+    // back spikes, rooted on the same curve and radius the body is swept from, so none can float
+    const cv = new T.CatmullRomCurve3(SP.map((p) => new T.Vector3(p[0], p[1], p[2])));
+    for (let k = 0; k < 9; k++) {
+      const t = 0.3 + k * 0.045, p = cv.getPointAt(t), q = cv.getTangentAt(t), f = t * (SP.length - 1), i = Math.floor(f), r = SP[i][3] + (SP[i + 1][3] - SP[i][3]) * (f - i) + 0.35;
+      K.cyl(0.05, 0.6, 1.5, 0, p.y + q.z * r, p.z - q.y * r, 0xb8862e, { n: 8, sx: 0.5, rx: -Math.atan2(q.y, q.z) });
+    }
   };
   S.duck = (K) => {
-    const y = 0xd9a11e, o = { bin: 'gloss' }; K.shade(9, 11, 0, 0.04, 0); K.ball(3.6, 0, 3, 0, y, { bin: 'gloss', sz: 1.3, sy: 0.86 }).ball(2.5, 0, 7.2, 2, y, o).limb([[0, 4, -3.4, 1.9], [0, 5.2, -5, 0.9], [0, 6.4, -5.9, 0.15]], y, { bin: 'gloss', steps: 10 });
+    const y = 0xd9a11e, o = { bin: 'gloss' }; K.shade(6.6, 8.6, 0, SH, 0); K.ball(3.6, 0, 3, 0, y, { bin: 'gloss', sz: 1.3, sy: 0.86 }).ball(2.5, 0, 7.2, 2, y, o).limb([[0, 4, -3.4, 1.9], [0, 5.2, -5, 0.9], [0, 6.4, -5.9, 0.15]], y, { bin: 'gloss', steps: 10 });
     K.ball(1.25, 0, 6.8, 4.5, 0xc4501a, { bin: 'gloss', sy: 0.42, sz: 1.1 }); for (const k of [-1, 1]) K.ball(0.4, k * 1.25, 8, 4, 0x0c0c0a, o).ball(2.2, k * 3, 3.6, -0.6, 0xc99318, { bin: 'gloss', sx: 0.42, sz: 1.2, sy: 0.75 });
   };
   S.robot = (K) => {
-    const tin = 0x7f9299, red = 0x9a2d1e, m = { bin: 'metal' }, o = { bin: 'gloss' }; K.shade(13, 10, 0, 0.04, 0);
+    const tin = 0x7f9299, red = 0x9a2d1e, m = { bin: 'metal' }, o = { bin: 'gloss' }; K.shade(8.8, 5.6, 0, SH, 0.2);
     for (const k of [-1, 1]) K.box(3.2, 5.4, 4.6, k * 2.2, 2.7, 0.2, tin, m).box(1.8, 6.4, 2.2, k * 5.4, 9, 0.6, tin, Object.assign({ rx: -0.35 }, m)).box(2.2, 1.8, 2.6, k * 5.4, 5.6, 1.9, red, o).cyl(0.95, 0.95, 0.6, k * 1.5, 16.4, 2.6, 0xf0b23a, { bin: 'gloss', rx: Math.PI / 2 }).cyl(0.7, 0.7, 1, k * 3.8, 16, 0, red, { bin: 'gloss', rz: Math.PI / 2 });
     K.box(8.6, 8, 5.4, 0, 9.4, 0, red, o).box(6.4, 5, 5, 0, 16, 0, tin, m).box(5.4, 3.6, 0.4, 0, 10.2, 2.8, 0xcbb684).box(3.6, 0.7, 0.3, 0, 14.4, 2.6, 0x1a1a1a).cyl(0.18, 0.18, 2.6, 0, 19.6, 0, tin, m).ball(0.6, 0, 21, 0, 0xc2402a, o); for (const k of [-1.5, 0, 1.5]) K.cyl(0.5, 0.5, 0.4, k, 7.2, 2.8, [0xd9a02a, 0x2c5790, 0x3f7a35][(k + 1.5) / 1.5], { bin: 'gloss', rx: Math.PI / 2 });
   };
