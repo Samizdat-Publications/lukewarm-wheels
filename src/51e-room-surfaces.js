@@ -37,7 +37,7 @@
     float glint(vec3 p, vec3 r){
       float s = p.x - uRoom.y; if (r.x * s >= 0.0) return 1.0;
       vec2 h = abs(p.zy + r.zy * abs(s) / max(abs(r.x), 1e-3) - uPane.yz);
-      return mix(mix(0.10, 0.55, (1.0 - smoothstep(48.0, 92.0, h.x)) * (1.0 - smoothstep(44.0, 82.0, h.y))), 1.0, smoothstep(70.0, 230.0, abs(s)));
+      return mix(mix(0.10, 0.38, (1.0 - smoothstep(48.0, 92.0, h.x)) * (1.0 - smoothstep(44.0, 82.0, h.y))), 1.0, smoothstep(70.0, 230.0, abs(s)));
     }`;
 
   // Wrap a standard or physical material: p.color, p.rough, p.metal, p.normal, p.coat, p.glow are
@@ -115,7 +115,7 @@
   }
 
   function paint(key, inRoom) {
-    return dress(phys({ roughness: 0.42, clearcoat: 0.12, clearcoatRoughness: 0.35 }), key, {
+    return dress(phys({ roughness: 0.42, clearcoat: inRoom ? 0.12 : 0.05, clearcoatRoughness: 0.35, specularIntensity: inRoom ? 1 : 0.5 }), key, {
       inRoom, wear: 33, pars: 'float brush, chip;',
       color: `brush = texture2D(uWear, vec2(vSt.x / 70.0, vSt.y / 7.0)).r;
         diffuseColor.rgb *= 0.90 + 0.16 * sN(vec2(vP.x + vP.z, vP.y) * 0.018) + 0.05 * sN(vec2(vSt.x * 0.12, vSt.y * 2.2));
