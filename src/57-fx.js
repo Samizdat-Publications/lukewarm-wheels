@@ -59,7 +59,7 @@
       // Transparent, so it comes last: any earlier and a spark would cut its shape out of the dust
       const deep = new T.Mesh(g, new T.ShaderMaterial(Object.assign({ defines: { DEPTH_ONLY: 1 }, transparent: true, colorWrite: false, depthWrite: true, side: T.DoubleSide }, src)));
       deep.frustumCulled = false; deep.renderOrder = 21; deep.raycast = () => {};
-      mesh.add(deep);
+      if (q !== 'low') mesh.add(deep); // no lens on low
       mesh.isLine2 = true;             // keeps the occlusion pass from drawing it as solid geometry
       mesh.raycast = () => {};
       mesh.onBeforeRender = FX.bind;
@@ -82,8 +82,8 @@
       on('crash', (e) => { FX.lastHit = { t: e.t, a: e.a, b: e.b, pos: { x: e.pos.x, y: e.pos.y, z: e.pos.z }, speed: e.speed }; FX.crash(e); if (HW.cam.kick) HW.cam.kick(Math.min(1, e.speed / 520), e.pos); });
       on('bump', (e) => { if (e.speed > 45) FX.sparks(e.pos, Math.min(0.5, e.speed / 400), 5, null); });
       on('wall', (e) => FX.scrape(e));
-      on('land', (e) => { if (e.speed > 26) FX.dustRing(e.car.pos, Math.min(1, e.speed / 130), 6, e.car.vel); });
-      on('jump', (e) => { if (e.landed && e.p1) { FX.dustRing(e.p1, Math.min(1, 0.35 + e.air), 10, e.car.vel); if (HW.cam.kick) HW.cam.kick(Math.min(0.5, 0.12 + e.air * 0.5), e.p1); } });
+      on('land', (e) => { if (e.speed > 26) FX.dustRing(e.car.pos, Math.min(1, e.speed / 130), 7, e.car.vel, 1.8); });
+      on('jump', (e) => { if (e.landed && e.p1) { FX.dustRing(e.p1, Math.min(1, 0.35 + e.air), 10, e.car.vel, 1.8); if (HW.cam.kick) HW.cam.kick(Math.min(0.5, 0.12 + e.air * 0.5), e.p1); } });
       on('derail', (e) => { if (e.car) FX.sparks(e.car.pos, 0.45, 9, e.car); });
       on('nip', (e) => FX.nip(e));
       on('launch', (e) => FX.launch(e));
@@ -144,35 +144,36 @@
       if (o >= 0) { FX.P[o + 11] = 700; FX.P[o + 12] = 1.6; FX.P[o + 19] = R(0.007, 0.016); }
       return o;
     },
-    // a spray of sparks. jx, jy, jz: the way the metal slid, which most of them follow
+    // a spray of sparks. jx, jy, jz: the way the metal slid, which most of them follow. A third are
+    // slow and live longer: those skip along the plastic and go out in sight
     sparks(p, k, count, car, jx, jy, jz) {
       const n = Math.max(2, Math.round(count * FX.k)), v = car && car.vel, jet = jx != null;
       for (let i = 0; i < n; i++) {
-        const far = rnd(), sp = (50 + 430 * Math.pow(far, 2.4)) * (0.45 + 0.55 * k), a = R(0, 6.283), up = R(0.05, 1), h = Math.sqrt(1 - up * up * 0.8);
+        const far = rnd(), near = rnd() < 0.32 ? 0.34 : 1, sp = (50 + 430 * Math.pow(far, 2.4)) * (0.45 + 0.55 * k) * near, a = R(0, 6.283), up = R(0.05, 1), h = Math.sqrt(1 - up * up * 0.8);
         let x = Math.cos(a) * h, y = up * 0.8, z = Math.sin(a) * h;
         if (jet && rnd() < 0.7) { const s = rnd() < 0.72 ? 1 : -1, w = R(0.1, 0.5); x = jx * s + x * w; y = jy + y * R(0.15, 0.9); z = jz * s + z * w; }
         if (FX.spark(p.x, p.y + 0.5, p.z, x * sp + (v ? v.x * 0.3 : 0), y * sp, z * sp + (v ? v.z * 0.3 : 0),
-          0.1 + 0.55 * Math.pow(rnd(), 2.2) * (0.5 + 0.5 * k), R(0.72, 1.08), 0.007 + 0.013 * far * rnd()) < 0) return;
+          0.1 + 0.55 * Math.pow(rnd(), 2.2 * near) * (0.5 + 0.5 * k), R(0.72, 1.08), 0.007 + 0.013 * far * rnd()) < 0) return;
       }
     },
     // paint off a car, and with it a few crumbs of dark dirt. It leaves with some of the car's speed
     chips(p, k, count, car) {
       const c = FX.tint(car, FX._t || (FX._t = [0, 0, 0])), n = Math.round(count * FX.k), v = car && car.vel;
       for (let i = 0; i < n; i++) {
-        const a = R(0, 6.283), sp = R(15, 130) * (0.5 + 0.5 * k), dirt = rnd() < 0.34, big = rnd();
-        const o = FX.add(CHIP, p.x + Math.cos(a) * 0.4, p.y + R(0.2, 1.1), p.z + Math.sin(a) * 0.4, Math.cos(a) * sp + (v ? v.x * 0.22 : 0), R(30, 190) * (0.5 + 0.5 * k), Math.sin(a) * sp + (v ? v.z * 0.22 : 0),
-          R(1.6, 3.4), dirt ? R(0.05, 0.12) : 0.06 + 0.16 * big * big, dirt ? 0.03 : c[0], dirt ? 0.026 : c[1], dirt ? 0.024 : c[2], 1);
+        const a = R(0, 6.283), sp = (12 + 95 * rnd() * rnd()) * (0.5 + 0.5 * k), dirt = rnd() < 0.34, big = rnd();
+        const o = FX.add(CHIP, p.x + Math.cos(a) * 0.4, p.y + R(0.2, 1.1), p.z + Math.sin(a) * 0.4, Math.cos(a) * sp + (v ? v.x * 0.22 : 0), R(25, 150) * (0.5 + 0.5 * k), Math.sin(a) * sp + (v ? v.z * 0.22 : 0),
+          R(1.6, 3.4), dirt ? R(0.06, 0.14) : 0.12 + 0.2 * big * big, dirt ? 0.03 : c[0], dirt ? 0.026 : c[1], dirt ? 0.024 : c[2], 1);
         if (o < 0) return;
         FX.P[o + 11] = 800; FX.P[o + 12] = 1.1; FX.P[o + 18] = R(-26, 26);
       }
     },
     // dust pushed out along the ground. Its colour is how pale the dust is: the light is added later
-    dustRing(p, k, count, vel) {
+    dustRing(p, k, count, vel, thick) {
       const n = Math.max(2, Math.round(count * FX.k)), turn = R(0, 6.283);
       for (let i = 0; i < n; i++) {
         const a = turn + (i / n) * 6.283 + R(-0.5, 0.5), sp = R(10, 52) * (0.4 + k);
         const o = FX.add(DUST, p.x + Math.cos(a) * 1.2, Math.max(0.3, p.y + 0.3), p.z + Math.sin(a) * 1.2,
-          Math.cos(a) * sp + (vel ? vel.x * 0.12 : 0), R(3, 20) * (0.4 + k), Math.sin(a) * sp + (vel ? vel.z * 0.12 : 0), R(0.4, 1.1), R(1.2, 2.2) * (0.6 + 0.6 * k), 0.66, 0.58, 0.49, (0.12 + 0.12 * k) * R(0.6, 1.2));
+          Math.cos(a) * sp + (vel ? vel.x * 0.12 : 0), R(3, 20) * (0.4 + k), Math.sin(a) * sp + (vel ? vel.z * 0.12 : 0), R(0.4, 1.1), R(1.2, 2.2) * (0.6 + 0.6 * k), 0.66, 0.58, 0.49, (0.12 + 0.12 * k) * R(0.6, 1.2) * (thick || 1));
         if (o < 0) return;
         FX.P[o + 10] = R(2.5, 6.5) * (0.4 + k); FX.P[o + 12] = 3.4; FX.P[o + 18] = R(-0.8, 0.8);
       }
@@ -188,7 +189,7 @@
         if (A.vel && B.vel && (A.vel.x - B.vel.x) * jx + (A.vel.z - B.vel.z) * jz < 0) { jx = -jx; jz = -jz; }
       }
       FX.sparks(p, k, 20 + 62 * k, null, jx, 0.12, jz);
-      FX.chips(p, k, 5 + 11 * k, A); FX.chips(p, k, 5 + 11 * k, B);
+      FX.chips(p, k, 6 + 13 * k, A); FX.chips(p, k, 6 + 13 * k, B);
       FX.dustRing(p, Math.min(1, k * 0.7), 4 + 6 * k, null);
       const f = FX.calm ? 0.25 : 1;
       FX.glow(p, 4.5 + 4 * k, 0.085, 10, 7.8, 5, f);
@@ -261,7 +262,7 @@
         const lv = HW.heat ? HW.heat.level || 0 : 0;
         if (lv >= 4 && rnd() < (lv - 3) * 0.3 * FX.k) {
           const c = sim.cars[(rnd() * sim.cars.length) | 0];
-          if (c && c.mode === 'track') { const o = FX.spark(c.pos.x + R(-3, 3), c.pos.y + R(0, 2), c.pos.z + R(-3, 3), R(-12, 12), R(14, 44), R(-12, 12), R(1, 2.2), R(0.6, 0.8), R(0.02, 0.045)); if (o >= 0) { FX.P[o + 11] = -16; FX.P[o + 12] = 0.7; } }
+          if (c && c.mode === 'track') { const o = FX.spark(c.pos.x + R(-3, 3), c.pos.y + R(0, 2), c.pos.z + R(-3, 3), R(-12, 12), R(14, 44), R(-12, 12), R(1, 2.2), R(0.8, 1), R(0.03, 0.06)); if (o >= 0) { FX.P[o + 11] = -16; FX.P[o + 12] = 0.7; } }
         }
       }
     },
@@ -335,7 +336,7 @@
         if (P[o + 11] < 0) { fade *= Math.min(1, u * 8) * (0.7 + 0.3 * Math.sin(P[o + 7] * 21 + P[o + 23] * 30)); }
       } else if (kind === CHIP) {
         const w = P[o + 17] * 1.3 + P[o + 23] * 6, lies = P[o + 4] === 0;
-        B[b + 4] = lies ? 0.08 : Math.sin(w) * 0.9; B[b + 5] = lies ? 1 : Math.cos(w * 0.8); B[b + 6] = lies ? 0.05 : Math.cos(w) * 0.7 + 0.01;
+        B[b + 4] = Math.sin(w) * (lies ? 0.45 : 0.9); B[b + 5] = lies ? 1 : Math.cos(w * 0.8); B[b + 6] = Math.cos(w) * (lies ? 0.45 : 0.7) + 0.01;   // it lies curled
         if (P[o + 19] === 1) B[b + 19] = 1; else { B[b + 16] = P[o + 3] * 0.004; B[b + 17] = P[o + 4] * 0.004; B[b + 18] = P[o + 5] * 0.004; }
         fade = Math.min(1, (1 - u) * 6);
       } else if (kind === DUST) {

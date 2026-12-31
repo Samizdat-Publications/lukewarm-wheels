@@ -53,11 +53,19 @@
         float px = projectionMatrix[1][1] * high * 0.5 / -mv.z;
         // out of focus it starts a little wider and fainter, or the lens finds too few bright dots to blur
         float blur = abs(-mv.z - lens.x) / -mv.z * lens.y * high;
-        float w = iDat.x * px, wc = clamp(w, 0.65, 0.0019 * high), wb = wc + min(blur * 0.22, 0.004 * high);
+        float w = iDat.x * px, wc = clamp(w, 0.65, 0.0016 * high), wb = wc + min(blur * 0.2, 0.003 * high);
         mv.xy += (vec2(-ax.y, ax.x) * vUv.y * (wb + 0.9) + ax * vUv.x * wc) / px;
         vDat.x = wb;
-        vCol.a *= min(1.0, 0.4 + 0.6 * w / wc) * wc / wb * smoothstep(1.5, 7.0, -b.z);
+        vDat.y = 2.0 * wc + length(d) * projectionMatrix[1][1] * high * 0.5;
+        vCol.a *= min(1.0, 0.4 + 0.6 * w / wc) * wc / wb * smoothstep(5.0, 17.0, -b.z);
       } else if (vKind > 1.5 && vKind < 2.5) {
+        // out of focus: bigger, softer and fainter, and past a point it leaves no depth (see DEPTH_ONLY)
+        float z = max(0.5, -(viewMatrix * vec4(p, 1.0)).z), blur = abs(z - lens.x) / z * lens.y * high;
+        vDat.y = min(4.0, 0.45 * max(0.0, blur - 1.0) / (iDat.x * projectionMatrix[1][1] * high * 0.5 / z));
+        turn *= 1.0 + vDat.y;
+        #ifdef DEPTH_ONLY
+          if (blur > 4.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        #endif
         vec3 n = normalize(iDir.xyz);
         vec3 t = normalize(abs(n.y) < 0.9 ? cross(vec3(0.0, 1.0, 0.0), n) : cross(vec3(1.0, 0.0, 0.0), n));
         vec3 q = (t * turn.x + cross(n, t) * turn.y * (iVel.w > 0.5 ? 0.62 : 1.0)) * iDat.x;
@@ -70,7 +78,7 @@
         vCol.rgb = vCol.rgb * (amb * (0.75 + 0.25 * f.y) + sunCol * sl * (max(nl, 0.0) + (iVel.w > 0.5 ? 0.35 * max(-nl, 0.0) : 0.0)) + flashAt(p)) + sunCol * sl * g * 0.8;
         float len = length(iVel.xyz);
         q += iVel.xyz * (dot(q, iVel.xyz) < 0.0 ? -0.5 : 0.5);
-        vCol.a *= iDat.x / (iDat.x + len * 0.3);
+        vCol.a *= iDat.x / (iDat.x + len * 0.3) / (1.0 + vDat.y * (0.7 + 0.4 * vDat.y));
         mv = viewMatrix * vec4(p + q, 1.0);
       } else {
         // a puff or a glow is a ball, not a card: drawn at the front of the ball, and the shader
@@ -102,11 +110,12 @@
     uniform sampler2D tPuff, tDepth; uniform vec2 seenZ; uniform vec3 seenAt; uniform float soft; uniform mat4 seenVP; uniform vec4 carAt[CARS]; uniform vec3 carLie[CARS], carMove[CARS];
     varying vec4 vUv, vCol, vDat; varying vec3 vSun, vAmb, vW; varying float vKind, vY;
     float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+    float far(float d) { return seenZ.x * seenZ.y / (seenZ.y - d * (seenZ.y - seenZ.x)); }
     // the point last frame's picture shows on the way to w, and how far off it and w were
     vec3 behind(vec3 w, out vec2 z) {
       vec4 s = seenVP * vec4(w, 1.0); vec2 u = s.xy / s.w * 0.5 + 0.5;
       float d = u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? 1.0 : textureLod(tDepth, u, 0.0).x;
-      z = vec2(seenZ.x * seenZ.y / (seenZ.y - d * (seenZ.y - seenZ.x)), s.w);
+      z = vec2(far(d), s.w);
       return seenAt + (w - seenAt) * z.x / z.y;
     }
     bool onCar(vec3 p, int i) {
@@ -132,9 +141,10 @@
     void main() {
       vec2 q = vUv.xy; float a = 1.0, cover = 1.0, r = length(q); vec3 col = vCol.rgb;
       if (vKind < 0.5) {                            // spark: white at the head, cooling down the tail
-        float t = clamp(q.x * 0.5 + 0.5, 0.0, 1.0), y = q.y * (vDat.x + 0.9) / (vDat.x * (0.72 + 0.28 * t));
+        float t = clamp(q.x * 0.5 + 0.5, 0.0, 1.0), tip = min(1.0, (1.0 - t) * vDat.y / (2.6 * vDat.x));
+        float y = q.y * (vDat.x + 0.9) / (vDat.x * (0.6 + 0.4 * t) * (0.12 + 0.88 * sqrt(tip * (2.0 - tip))));
         float line = exp(-1.4 * y * y), T = vCol.r * (0.34 + 0.66 * t * sqrt(t));
-        a = line * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.985, 1.0, t));
+        a = line * smoothstep(0.0, 0.3, t) * smoothstep(0.0, 0.5, tip);
         col = vec3(1.0, 0.03 + 0.83 * pow(T, 1.9), 0.62 * T * T * T * T) * (0.15 + 17.0 * T * T * T); cover = 0.0;
       } else if (vKind < 1.5) {                     // a puff: its picture, eaten away as it thins
         vec4 t = texture2D(tPuff, (floor(fract(vDat.w * vec2(7.13, 13.7)) * 2.0) + clamp(q * 0.5 + 0.5, 0.01, 0.99)) * 0.5);
@@ -142,16 +152,17 @@
         float n = dot(t.gb * 2.0 - 1.0, vUv.zw);
         col *= (vAmb + vSun * (1.0 + 0.8 * n));
       } else if (vKind < 2.5) {                     // paper is square, a flake of paint is a shard
-        if (vY < 0.5) {
-          float e = 1.0;
-          for (int i = 0; i < 4; i++) { float k = float(i) + vDat.w * 61.0, an = float(i) * 1.571 + h1(k) * 1.3; e = min(e, 0.35 + 0.5 * h1(k + 9.0) - dot(q, vec2(cos(an), sin(an)))); }
-          a = smoothstep(0.0, fwidth(e) + 0.001, e);
-        }
+        q *= 1.0 + vDat.y;
+        float e = 1.0 - max(abs(q.x), abs(q.y));
+        if (vY < 0.5) { e = 1.0; for (int i = 0; i < 4; i++) { float k = float(i) + vDat.w * 61.0, an = float(i) * 1.571 + h1(k) * 1.3; e = min(e, 0.35 + 0.5 * h1(k + 9.0) - dot(q, vec2(cos(an), sin(an)))); } }
+        a = smoothstep(-vDat.y, vDat.y + fwidth(e) + 0.001, e);
       } else { a = max(0.0, 1.0 - r); a *= a; a = a * a * clear(r); cover = 0.0; }   // a glow
-      a *= vCol.a;
       #ifdef DEPTH_ONLY
-        if (a < 0.2) discard;
+        // all of it or none: half a depth comes out of the lens as dots. And none with a surface close
+        // behind: the lens sees no difference there, but the occlusion pass would shade it as a solid
+        if (a < 0.3 || vCol.a < 0.3 || soft < 0.5 || far(texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).x) < 1.0 / gl_FragCoord.w + 6.0) discard;
       #endif
+      a *= vCol.a;
       // a bright glow still shows where it is almost nothing; the odd way round also drops a NaN,
       // which the lens would smear over half the picture
       if (!(a * max(1.0, col.r) >= 0.0015)) discard;
@@ -175,8 +186,10 @@
     for (let t = 0; t < 4; t++) {
       const ox = 7 + t * 13.1, oy = 3 + t * 17.7;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-        const x = (i + 0.5) / N * 2 - 1, y = (j + 0.5) / N * 2 - 1, wx = fbm(x * 1.7 + ox, y * 1.7 + oy, 2) - 0.5, wy = fbm(x * 1.7 + oy, y * 1.7 - ox, 2) - 0.5;
-        const n = fbm(x * 2.9 + ox + wx * 1.1, y * 2.9 + oy + wy * 1.1, 5), r = Math.hypot(x + wx * 0.55, y + wy * 0.55);
+        const x = (i + 0.5) / N * 2 - 1, y = (j + 0.5) / N * 2 - 1;
+        if (x * x + y * y > 0.95) { D[j * N + i] = 0; continue; }
+        const wx = fbm(x * 1.7 + ox, y * 1.7 + oy, 2) - 0.5, wy = fbm(x * 1.7 + oy, y * 1.7 - ox, 2) - 0.5;
+        const n = fbm(x * 2.9 + ox + wx * 1.1, y * 2.9 + oy + wy * 1.1, 4), r = Math.hypot(x + wx * 0.55, y + wy * 0.55);
         const rim = Math.min(1, Math.max(0, (0.98 - Math.hypot(x, y)) / 0.34)), v = Math.min(1, Math.max(0, 0.84 - r * 0.98 + (n - 0.5) * 1.45));
         D[j * N + i] = v * v * (3 - 2 * v) * rim * rim * (3 - 2 * rim);
       }
@@ -185,7 +198,7 @@
         const o = (((t >> 1) * N + j) * S + (t & 1) * N + i) * 4, e = 4;
         const gx = at(i - e, j) - at(i + e, j), gy = at(i, j - e) - at(i, j + e), l = Math.hypot(gx, gy, 0.22);
         px[o] = D[j * N + i] * 255; px[o + 1] = 127.5 + 127.5 * gx / l; px[o + 2] = 127.5 + 127.5 * gy / l;
-        px[o + 3] = 255 * Math.min(1, Math.max(0, fbm(i / N * 9 + ox, j / N * 9 + oy, 3) * 1.6 - 0.3));
+        px[o + 3] = 255 * Math.min(1, Math.max(0, fbm(i / N * 9 + ox, j / N * 9 + oy, 2) * 1.6 - 0.3));
       }
     }
     const tx = new T.DataTexture(px, S, S, T.RGBAFormat);
