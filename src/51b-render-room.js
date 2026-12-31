@@ -78,7 +78,7 @@
         const n = Math.round(len / 78), step = len / n;              // the panelling
         for (let i = 0; i < n; i++) K.add(K.frame(step - 13, 54, PANEL), px + ux * step * (i + 0.5), 50 + F, pz + uz * step * (i + 0.5), trim, { ry, bin: 'paint' });
       });
-      { const c = new T.PlaneGeometry(exL, ezL, 12, 12); K.add(K.scale(c, exL, ezL), exL / 2, H + F, ezL / 2, 0xe4dac2, { rx: Math.PI / 2, bin: 'plaster', ao: (x, y, z) => corner(x, z) * (0.62 + 0.38 * Math.exp(-Math.hypot(x - wx, z - wz) / 260)) });
+      { const c = new T.PlaneGeometry(exL, ezL, 12, 12); K.add(K.scale(c, exL, ezL), exL / 2, H + F, ezL / 2, 0xe4ece4, { rx: Math.PI / 2, bin: 'plaster', ao: (x, y, z) => corner(x, z) * (0.80 + 0.20 * Math.exp(-Math.hypot(x - wx, z - wz) / 260)) });
         // a plaster rose with a pendant on a twisted flex
         const px = exL * 0.55, pz = ezL * 0.5; K.lathe([[0, -4], [3, -4], [4, -3.2], [9, -2.8], [10, -1.6], [17, -1.4], [18, -2.6], [21, -2.8], [22.5, -1.4], [27, -1.2], [28.4, 0]], px, H + F, pz, 0xe4dac2, { bin: 'plaster', n: 48, ao: 0.72 }).cyl(0.35, 0.35, 34, px, H + F - 20, pz, 0x6a5a40, { bin: 'cloth', n: 8 });
         K.lathe([[2.4, 0], [9, -1.6], [16, -6], [20, -13], [20.4, -13.2], [20.2, -12.4], [16.6, -5.4], [9.4, -1], [2.6, 0.8], [0, 1]], px, H + F - 36, pz, kitchen ? 0x3d5c50 : 0xc9bd9c, { bin: 'gloss', n: 40 }).lathe([[0, 1], [2.4, 0.4], [2.6, -3], [3.6, -6], [3, -9.4], [0, -10.6]].reverse(), px, H + F - 37, pz, 0xe0d8c4, { bin: 'gloss', n: 20 }); }

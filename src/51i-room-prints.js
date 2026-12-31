@@ -160,6 +160,22 @@
       return HW.tex.three(c);
     },
 
+    // under the kitchen chair and table: the maker's paper label, and two pencilled marks on clear
+    TAG: { size: [512, 256], label: [0, 0, 352, 256], four: [356, 4, 150, 120], top: [356, 132, 150, 120] },
+    tag() {
+      const c = HW.tex.canvas(512, 256), x = c.getContext('2d'), rng = HW.rng(31), t = (s, y, f, w = 316) => { x.font = f; x.fillText(s, 176, y, w); };
+      x.fillStyle = '#c9b182'; x.fillRect(0, 0, 352, 256); x.strokeStyle = x.fillStyle = '#4a2418'; x.lineWidth = 5; x.strokeRect(12, 12, 328, 232); x.lineWidth = 1.5; x.strokeRect(20, 20, 312, 216);
+      x.textAlign = 'center'; t('HALFHEART & SONS', 62, '900 29px ' + SERIF); t('MAKERS OF ADEQUATE KITCHEN CHAIRS', 86, '700 14px Arial, sans-serif'); x.fillRect(56, 98, 240, 3);
+      t('MODEL 98.6', 138, '900 34px ' + FONT); t('DO NOT STAND ON SEAT', 168, '700 18px Arial, sans-serif'); t('INSPECTED BY', 206, '700 12px Arial, sans-serif', 90);
+      x.save(); x.translate(262, 206); x.rotate(-0.16); x.strokeStyle = x.fillStyle = 'rgba(40,56,120,.8)'; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 32, 20, 0, 0, 7); x.stroke(); x.font = '900 24px ' + FONT; x.fillText('7', 0, 9); x.restore();
+      x.fillStyle = 'rgba(96,62,24,.16)'; for (const [a, b, r] of [[20, 250, 90], [340, 20, 70], [120, 120, 46]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } speck(x, 0, 0, 352, 256, 900, 0.16, rng);
+      x.globalCompositeOperation = 'destination-out'; for (const [a, b, r] of [[352, 256, 26], [0, 0, 9], [352, 0, 7], [150, 258, 8], [-3, 160, 9]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over';
+      x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#2f2a28'; x.lineWidth = 6; const line = (...p) => { x.beginPath(); p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); };
+      line([400, 18], [378, 70], [440, 64]); line([428, 28], [416, 112]); x.beginPath(); x.ellipse(420, 66, 58, 52, 0.2, 0.4, 6.4); x.stroke();
+      line([366, 160], [410, 152]); line([388, 156], [392, 206]); x.beginPath(); x.ellipse(434, 182, 15, 22, 0.1, 0, 6.4); x.stroke(); line([466, 208], [462, 156]); x.beginPath(); x.arc(472, 170, 15, -1.6, 1.7); x.stroke(); line([370, 234], [488, 222]);
+      return HW.tex.three(c);
+    },
+
     // the fridge gallery: the drawing again, a shopping list, a snapshot. 512 x 256
     fridge() {
       const c = HW.tex.canvas(512, 256), x = c.getContext('2d'); HW.crayonLoop(x, 0, 0, 320, 256);
