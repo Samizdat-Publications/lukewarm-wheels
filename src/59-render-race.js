@@ -13,7 +13,7 @@
   }
 
   HW.renderRace = {
-    shift: { on: false, u: 1, x: 0, y: 0 },      // the lens shift, see frameView
+    shift: { on: false, u: 1, x: 0, y: 0, W: 0, left: 0 },      // the lens shift, see frameView
     build(scene, sim) {
       const T = window.THREE, X = window.THREEX, L = sim.layout, race = sim.race;
       this.race = race;
@@ -46,15 +46,17 @@
         g.add(num);
         this.nums.push(num.material);
       }
-      // the light tree beside lane 4 at the top of the hill
+      // the light tree: clipped to the deck beside lane 4, just ahead of the gate
       const f4 = race.lanes[race.lanes.length - 1].frame(race.holdS, {});
       const side = W / 2 + wt + 4;
       const tx = f4.px + f4.rx * side, tz = f4.pz + f4.rz * side;
-      const pole = new T.Mesh(new T.CylinderGeometry(0.3, 0.35, f4.py + 10, 12), grey);
-      pole.position.set(tx, (f4.py + 10) / 2, tz);
+      const pole = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 9.4, 14), grey);
+      pole.position.set(tx, f4.py + 4.1, tz);
+      const arm = new T.Mesh(new X.RoundedBoxGeometry(1.3, 0.9, side - W / 2 - wt + 1.1, 2, 0.2), black);
+      arm.position.set(tx - f4.rx * (side - W / 2 - wt - 0.9) / 2, f4.py - 0.5, tz - f4.rz * (side - W / 2 - wt - 0.9) / 2);
       const head = new T.Mesh(new X.RoundedBoxGeometry(2.2, 8.4, 2.2, 2, 0.3), black);
       head.position.set(tx, f4.py + 12, tz);
-      g.add(pole, head);
+      g.add(pole, arm, head);
       this.tree = [];
       for (let k = 0; k < 4; k++) {
         const col = k < 3 ? 0xffb020 : 0x2aff6a;
@@ -179,7 +181,9 @@
       const cam = HW.render.camera, W = innerWidth, H = innerHeight, v = cam.view, o = this.shift;
       if (HW.title && HW.title.isOpen) { o.on = false; return; }
       if (HW.photo && HW.photo.on) { o.on = false; if (v && v.enabled) cam.clearViewOffset(); return; }
-      const phone = W <= 720, k = phone ? 1.12 : 1.1, x = -W * (k - 1) / 2 - (phone ? 0 : 122 * k), y = -H * (k - 1) / 2 + (phone ? H * 0.225 * k : 0);
+      // on a desk the slip stands on the left: centre the strip in what is left, small enough to fit
+      if (o.W !== W) { const p = document.getElementById('race'); o.left = p ? p.getBoundingClientRect().right : 0; if (o.left) o.W = W; }
+      const phone = W <= 720, k = phone ? 1.12 : HW.math.clamp(0.9 * W / Math.max(200, W - o.left), 1.1, 1.45), x = -W * (k - 1) / 2 - (phone ? 0 : o.left / 2 * k), y = -H * (k - 1) / 2 + (phone ? H * 0.225 * k : 0);
       // glide over from the title's shift, together with the camera's own move
       if (!o.on) { o.on = true; o.u = v && v.enabled && !HW.cam.calm ? 0 : 1; o.x = v && v.enabled ? v.offsetX : 0; o.y = v && v.enabled ? v.offsetY : 0; }
       o.u = Math.min(1, o.u + dt / 0.7);
