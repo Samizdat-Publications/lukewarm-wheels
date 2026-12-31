@@ -1,0 +1,240 @@
+// 51e-room-surfaces.js - HW.surf: what everything in the room and on the rug is made of. Each
+// material takes the scans at their real size (uv is in centimetres, see 51d), breaks its gloss up
+// with the photographed wear mask, darkens and dirties its creases from the shade baked into each
+// vertex, and wears pale where an edge has been rubbed. The whole room also gets two lights
+// worked out in the shader: the depth of the bookcase's shelves, and the lamp in the corner.
+(function (HW) {
+  const NOISE = `
+    float sH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float sN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sH(i), sH(i + vec2(1,0)), f.x), mix(sH(i + vec2(0,1)), sH(i + vec2(1,1)), f.x), f.y); }
+    // relief from a height in cm, by its change across the screen (dh = that change along x and y)
+    vec3 hump(vec3 N, vec2 dh){ vec3 P = -vViewPosition, a = dFdx(P), b = dFdy(P), r1 = cross(b, N), r2 = cross(N, a); float d = dot(a, r1);
+      vec3 g = (dh.x * r1 + dh.y * r2) * sign(d) / max(abs(d), 1e-9); float l = length(g); return normalize(N - g * min(1.0, 0.9 / max(l, 1e-6))); }
+    vec3 hump(vec3 N, float h){ return hump(N, vec2(dFdx(h), dFdy(h))); }`;
+  // how open to the room, and to the low sun, a point inside the bookcase is
+  const SHELF = `
+    uniform vec4 uCase, uLamp; uniform vec2 uRoom; uniform vec3 uLo, uHi, uSun;
+    void shelf(vec3 p, inout float ak, inout float sk){
+      if (p.x < uCase.x || p.x > uCase.y || p.z > uCase.z - 0.1 || p.y > uCase.w || p.y < 10.0) return;
+      float d = uCase.z - p.z, y = p.y - 10.1, b = max(0.0, y - floor(y / 35.5) * 35.5), t = max(0.0, 33.3 - b), hw = (uCase.y - uCase.x) * 0.5;
+      float l = mod(p.x - uCase.x, hw), r = hw - l;
+      float v = 0.5 * (t / sqrt(t * t + d * d + 0.01) + b / sqrt(b * b + d * d + 0.01)), h = 0.5 * (l / sqrt(l * l + d * d + 0.01) + r / sqrt(r * r + d * d + 0.01));
+      ak *= mix(0.045, 1.0, pow(clamp(v * h, 0.0, 1.0), 1.7));
+      sk *= smoothstep(-0.5, 2.5, t - d * 2.143) * smoothstep(-0.5, 2.0, (uRoom.x > 0.0 ? r : l) - d * 1.357);
+    }
+    // the shadow of one big box (bookcase, wall cupboards) on whatever stands behind it
+    void bulk(vec3 p, inout float sk){
+      if (all(greaterThan(p, uLo - 0.4)) && all(lessThan(p, uHi + 0.4))) return;
+      vec3 a = (uLo - p) / uSun, b = (uHi - p) / uSun, lo = min(a, b), hi = max(a, b);
+      sk *= 1.0 - smoothstep(0.0, 9.0, min(hi.x, min(hi.y, hi.z)) - max(max(lo.x, lo.y), max(lo.z, 0.0)));
+      // close under the window the wall below the sill keeps the sun off
+      sk *= smoothstep(84.0, 94.0, p.y + abs(p.x - uRoom.y) / abs(uSun.x) * uSun.y);
+    }`;
+
+  // Wrap a standard or physical material: p.color, p.rough, p.metal, p.normal, p.coat, p.glow are
+  // GLSL run at the matching point; they see vP and vN0 (the part's own frame), vSt (uv, cm), bake
+  // (baked shade), edge (0 flat, 1 on a bevel), wr (scratch along u, scratches, prints, dust), and
+  // may lower openK (sky light) or sunK (sun light). far: 1 where a bevel is thinner than a pixel.
+  const shared = { uCase: { value: null }, uLamp: { value: null }, uRoom: { value: null }, uLo: { value: null }, uHi: { value: null }, uSun: { value: null } };
+  function dress(m, key, p) {
+    const T = window.THREE;
+    if (!shared.uCase.value) { shared.uCase.value = new T.Vector4(); shared.uLamp.value = new T.Vector4(); shared.uRoom.value = new T.Vector2(1, 1); for (const k of ['uLo', 'uHi', 'uSun']) shared[k].value = new T.Vector3(1, 1, 1); }
+    m.vertexColors = p.plain ? false : true;
+    m.customProgramCacheKey = () => 'room-' + key;
+    m.userData.tex = Object.fromEntries(Object.entries(p.uniforms || {}).map((e) => [e[0], e[1].value]));
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, shared, { uWear: { value: HW.scans.wear() } }, p.uniforms || {});
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN0; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN0 = normal; vSt = uv;');
+      const lights = window.THREE.ShaderChunk.lights_fragment_begin.replace('hwWindow( geometryPosition )', 'hwWindow( geometryPosition ) * sunK');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vP, vN0; varying vec2 vSt; uniform sampler2D uWear;')
+        .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${NOISE}${p.inRoom ? SHELF : ''}\n${p.pars || ''}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float bake = ${p.plain ? '1.0' : 'vColor.a'}, openK = 1.0, sunK = 1.0; vec3 aN = abs(vN0) / max(length(vN0), 1e-4); vec3 px3 = fwidth(vP); float far = smoothstep(0.10, 0.42, max(px3.x, max(px3.y, px3.z))); float edge = smoothstep(0.02, 0.3, 1.0 - max(aN.x, max(aN.y, aN.z)));
+          vec4 wr = texture2D(uWear, vSt / ${(p.wear || 21).toFixed(1)});
+          ${p.inRoom ? 'shelf(vP, openK, sunK); bulk(vP, sunK);' : ''}\n${p.color || ''}`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (p.rough || ''))
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (p.metal || ''))
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (p.normal || ''))
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (p.glow || ''))
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${p.coat || ''}
+          #ifdef USE_CLEARCOAT
+            material.clearcoatRoughness = min(1.0, material.clearcoatRoughness + geometryRoughness); material.clearcoat *= 1.0 - edge * far;
+          #endif`)
+        .replace('#include <lights_fragment_begin>', lights)
+        .replace('#include <aomap_fragment>', `
+          float ak = bake * openK;
+          reflectedLight.indirectDiffuse *= pow(vec3(ak), vec3(0.92, 1.0, 1.07)); reflectedLight.indirectSpecular *= ak * ak * (1.0 - 0.7 * edge * far);
+          reflectedLight.directDiffuse *= mix(0.45, 1.0, smoothstep(0.1, 0.7, bake)); reflectedLight.directSpecular *= smoothstep(0.1, 0.7, bake) * (1.0 - 0.85 * edge * far);
+          #ifdef USE_CLEARCOAT
+            clearcoatSpecularIndirect *= ak * ak; clearcoatSpecularDirect *= smoothstep(0.1, 0.7, bake);
+          #endif
+          ${p.inRoom ? `vec3 lv = uLamp.xyz - vP; float l2 = dot(lv, lv); lv /= sqrt(l2);
+          reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * vec3(1.0, 0.60, 0.27) * uLamp.w * openK * mix(0.4, 1.0, bake) * max(0.0, dot(lv, vN0) * 0.8 + 0.2) * (0.3 + 0.7 * smoothstep(0.35, 0.9, abs(lv.y))) * 900.0 / (l2 + 500.0);` : ''}`);
+    };
+    return m;
+  }
+
+  const made = {}, once = (k, f) => made[k] || (made[k] = f());
+  // a scan at the size the room needs, straight from a canvas: reading pixels back would cost more
+  // than everything else in the room put together
+  const scan = (name, N, srgb) => once('s-' + name, () => { const T = window.THREE, t = new T.CanvasTexture(HW.scans.canvas(name, N, N)); if (srgb) t.colorSpace = T.SRGBColorSpace; return tune(t); });
+  const tune = (t) => { const T = window.THREE; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  const std = (o) => new window.THREE.MeshStandardMaterial(o), phys = (o) => new window.THREE.MeshPhysicalMaterial(o);
+
+  // varnished boards from a scan of veneer. scan: walnut or oak; size: what one repeat covers
+  function wood(key, scan, size, inRoom, o) {
+    return dress(phys({ roughness: 0.5, clearcoat: o.coat, clearcoatRoughness: 0.2, specularIntensity: 0.7 }), key, {
+      inRoom, wear: 27, uniforms: { uWood: { value: HW.scans.tex(scan, { srgb: true, aniso: 8 }) } }, pars: 'uniform sampler2D uWood; float wLum, wEdge; vec2 wUv;',
+      color: `wUv = vSt / vec2(${size[0].toFixed(1)}, ${size[1].toFixed(1)});
+        vec3 wd = texture2D(uWood, wUv).rgb; wLum = dot(wd, vec3(0.33));
+        diffuseColor.rgb *= wd * ${o.gain.toFixed(2)};
+        // no board takes the stain evenly: long drifts of tone, darker where hands never polish it
+        diffuseColor.rgb *= 0.82 + 0.36 * sN(vSt * vec2(0.022, 0.09) + 3.7);
+        diffuseColor.rgb *= mix(vec3(0.46, 0.38, 0.32), vec3(1.0), smoothstep(0.1, 0.8, bake));
+        wEdge = edge * smoothstep(0.32, 0.72, sN(vSt * vec2(0.35, 1.1)) * 0.75 + 0.6 * wr.b);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.7 + vec3(0.030, 0.017, 0.008), wEdge * ${o.worn.toFixed(2)});
+        diffuseColor.rgb += vec3(0.05, 0.034, 0.02) * wr.g * 0.18;
+        // dust settles on whatever faces up
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.26, 0.21), smoothstep(0.7, 1.0, vN0.y) * (0.05 + 0.06 * wr.a));`,
+      rough: 'roughnessFactor = clamp(0.42 + 0.9 * (0.16 - wLum) + 0.16 * wr.b + 0.2 * wEdge, 0.25, 0.9);',
+      normal: 'vec2 wx = dFdx(wUv), wy = dFdy(wUv); normal = hump(normal, vec2(texture2D(uWood, wUv + wx).g, texture2D(uWood, wUv + wy).g) * 0.05 - texture2D(uWood, wUv).g * 0.05);',
+      coat: 'material.clearcoatRoughness = clamp(0.13 + 0.16 * sN(vSt * 0.045) + 0.34 * wr.b * wr.b + 0.22 * wr.g + 0.3 * wr.a, 0.07, 0.8); material.clearcoat *= 1.0 - 0.75 * wEdge;',
+    });
+  }
+
+  function paint(key, inRoom) {
+    return dress(phys({ roughness: 0.42, clearcoat: 0.12, clearcoatRoughness: 0.35 }), key, {
+      inRoom, wear: 33, pars: 'float brush, chip;',
+      color: `brush = texture2D(uWear, vec2(vSt.x / 70.0, vSt.y / 7.0)).r;
+        diffuseColor.rgb *= 0.90 + 0.16 * sN(vec2(vP.x + vP.z, vP.y) * 0.018) + 0.05 * sN(vec2(vSt.x * 0.12, vSt.y * 2.2));
+        diffuseColor.rgb *= mix(vec3(0.42, 0.33, 0.24), vec3(1.0), smoothstep(0.1, 0.85, bake));
+        float low = smoothstep(34.0, 1.0, vP.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.075, 0.05), low * (0.10 + 0.30 * wr.g + 0.22 * smoothstep(0.45, 0.8, sN(vSt * 0.11))));
+        chip = smoothstep(0.66, 0.74, sN(vSt * vec2(0.55, 1.4) + 5.0) * 0.7 + 0.45 * wr.b * (0.35 + low)) * (0.25 * low + edge);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.23, 0.15, 0.085), clamp(chip, 0.0, 0.85));
+        openK *= mix(0.62, 1.0, 1.0 - exp(-max(0.0, vP.y) / 13.0));`,
+      rough: 'roughnessFactor = clamp(0.40 + 0.18 * wr.b + 0.07 * brush + 0.3 * chip, 0.25, 0.95);',
+      normal: 'normal = hump(normal, brush * 0.003 - chip * 0.02);',
+      coat: 'material.clearcoat *= 1.0 - chip;',
+    });
+  }
+
+  HW.surf = {
+    dress, NOISE, shared, once, tune,
+    // placed once by the room: the bookcase (x0, x1, depth, height), the lamp (xyz, strength), which
+    // way the room is mirrored, the box that throws a shadow on the north wall, and the window's wall
+    place(kase, lamp, sx, sz, lo, hi, wallX) { dress(std({}), 'none', {}); shared.uCase.value.set(...kase); shared.uLamp.value.set(...lamp); shared.uRoom.value.set(sx, wallX); shared.uLo.value.set(...lo); shared.uHi.value.set(...hi); shared.uSun.value.set(-95 * sx, 150, 70 * sz).normalize(); },
+
+    wood: () => wood('walnut', 'walnut', [40, 20], true, { gain: 1.0, coat: 0.6, worn: 0.75 }),
+    oak: () => wood('oak-room', 'oak', [91.5, 22.9], true, { gain: 0.95, coat: 0.45, worn: 0.4 }),
+    beech: () => wood('beech-toy', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.22, worn: 0.2 }),
+    table: () => wood('oak-table', 'oak', [91.5, 22.9], false, { gain: 1.0, coat: 0.38, worn: 0.45 }),
+
+    // full-grain leather with twenty years of sitting on it
+    leather: () => dress(phys({ roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.42, specularIntensity: 0.7 }), 'leather', {
+      inRoom: true, wear: 38, uniforms: { uHide: { value: scan('leather', 512, true) }, uHideH: { value: scan('leatherH', 512) } }, pars: 'uniform sampler2D uHide, uHideH; float worn, lH; vec2 lUv;',
+      color: `lUv = vSt / 40.0; vec3 hd = texture2D(uHide, lUv).rgb; lH = texture2D(uHideH, lUv).r;
+        diffuseColor.rgb *= mix(hd, vec3(dot(hd, vec3(0.45, 0.4, 0.15))) * vec3(1.55, 0.95, 0.62), 0.55) * 4.2;
+        diffuseColor.rgb *= 0.80 + 0.38 * sN(vSt * 0.035) + 0.10 * (sN(vSt * 0.16) - 0.5);
+        // the dye rubs off where it is sat on and lingers in the creases
+        worn = smoothstep(0.80, 1.0, bake) * smoothstep(0.35, 0.8, sN(vSt * 0.06 + 9.0) * 0.8 + 0.35 * wr.b);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.55, 1.42, 1.25) + vec3(0.018, 0.010, 0.005), worn * 0.55);
+        diffuseColor.rgb *= mix(vec3(0.40, 0.32, 0.27), vec3(1.0), smoothstep(0.05, 0.75, bake));
+        diffuseColor.rgb *= 0.80 + 0.36 * lH;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.10, 0.06), wr.g * 0.22);`,
+      rough: 'roughnessFactor = clamp(0.46 - 0.10 * worn + 0.16 * wr.b + 0.18 * (1.0 - lH), 0.25, 0.9);',
+      normal: 'vec2 lx = dFdx(lUv), ly = dFdy(lUv); normal = hump(normal, (vec2(texture2D(uHideH, lUv + lx).r, texture2D(uHideH, lUv + ly).r) - lH) * 0.075);',
+      coat: 'material.clearcoatRoughness = clamp(0.36 + 0.25 * wr.b + 0.2 * sN(vSt * 0.08), 0.1, 0.8); material.clearcoat *= 0.35 + 0.65 * lH; clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.6));',
+    }),
+
+    // wool and cotton: a photographed twill, dyed by the vertex colour
+    cloth: () => dress(std({ roughness: 1, side: window.THREE.DoubleSide, envMapIntensity: 0.8 }), 'cloth', {
+      inRoom: true, uniforms: { uWeave: { value: scan('wool', 512) }, uPane: { value: HW.surf.pane } }, pars: 'uniform sampler2D uWeave; uniform vec4 uPane; float wv;',
+      color: `wv = texture2D(uWeave, vSt / 14.0).r; diffuseColor.rgb *= (0.55 + 0.95 * wv) * (0.88 + 0.24 * sN(vSt * 0.05));
+        diffuseColor.rgb *= mix(vec3(0.45), vec3(1.0), smoothstep(0.05, 0.8, bake));`,
+      normal: 'vec2 cu = vSt / 14.0, cx = dFdx(cu), cy = dFdy(cu); normal = hump(normal, (vec2(texture2D(uWeave, cu + cx).r, texture2D(uWeave, cu + cy).r) - wv) * 0.05);',
+      // a curtain in front of the glass lets the evening through, less where the pleat is edge on
+      glow: `if (uPane.w > 0.0 && abs(vP.x - uPane.x) < 16.0) {
+          vec2 q = (vP.zy - uPane.yz) / vec2(65.0, 59.0); float in1 = (1.0 - smoothstep(0.86, 1.12, abs(q.x))) * (1.0 - smoothstep(0.9, 1.06, abs(q.y)));
+          totalEmissiveRadiance += diffuseColor.rgb * (0.25 + vec3(1.0, 0.72, 0.45) * 5.4 * in1 * (0.25 + 0.75 * pow(aN.x, 2.0))) * uPane.w * (0.7 + 0.6 * wv);
+        }`,
+    }),
+
+    // oil paint on wood: brush drag, grime in the mouldings, kicks and chips low down
+    paint: () => paint('paint', true),
+    chair: () => paint('paint-chair', false),
+
+    // block-printed paper hung in drops: pattern in satin ink, seams, fading, tea-brown edges
+    paper: () => dress(std({ roughness: 0.92 }), 'paper', {
+      inRoom: true, wear: 47, uniforms: { uInk: { value: once('ink', () => HW.prints.wallpaper()) }, uGround: { value: new window.THREE.Color(0x5a6150) }, uInkC: { value: new window.THREE.Color(0x70725a) } },
+      pars: 'uniform sampler2D uInk; uniform vec3 uGround, uInkC; float ink;',
+      color: `float dr = floor(vSt.x / 53.0), sx = vSt.x - dr * 53.0; vec2 pu = vec2(vSt.x, vSt.y + mod(dr, 2.0) * 32.0) / vec2(53.0, 64.0);
+        ink = textureGrad(uInk, pu, dFdx(vSt / vec2(53.0, 64.0)), dFdy(vSt / vec2(53.0, 64.0))).r;
+        diffuseColor.rgb *= mix(uGround, uInkC, ink * (0.80 + 0.2 * sN(vSt * 0.4)));
+        // no two rolls match, the sun has had a go, and there is a fine join every 53 cm
+        diffuseColor.rgb *= 0.95 + 0.09 * sH(vec2(dr, 3.0));
+        float fade = sN(vSt * 0.011 + 7.0); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.03, 0.80) + 0.012, fade * 0.55);
+        float jo = min(sx, 53.0 - sx), pw = fwidth(vSt.x);
+        diffuseColor.rgb *= 1.0 - 0.38 * (1.0 - smoothstep(0.04, 0.06 + pw, jo)) * clamp(0.16 / pw, 0.0, 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.10, 0.06), 0.16 * smoothstep(0.5, 0.95, wr.b) + 0.05 * wr.g);
+        float c1 = min(vP.y - 88.0, 216.0 - vP.y);
+        diffuseColor.rgb *= mix(vec3(0.72, 0.66, 0.55), vec3(1.0), 1.0 - exp(-max(0.0, c1) / 6.0));
+        openK *= mix(0.72, 1.0, 1.0 - exp(-max(0.0, 250.0 - vP.y) / 30.0));`,
+      rough: 'roughnessFactor = 0.92 - 0.30 * ink;',
+      normal: 'normal = hump(normal, ink * 0.012 + 0.02 * exp(-jo * 3.0) + 0.006 * sN(vSt * 9.0));',
+    }),
+    plaster: () => dress(std({ roughness: 0.95 }), 'plaster', {
+      inRoom: true, color: 'diffuseColor.rgb *= 0.90 + 0.14 * sN(vSt * 0.02) + 0.05 * sN(vSt * 0.3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.07), 0.10 * wr.b); diffuseColor.rgb *= mix(vec3(0.6, 0.5, 0.4), vec3(1.0), smoothstep(0.1, 0.9, bake));',
+      normal: 'normal = hump(normal, 0.05 * sN(vSt * 0.9) + 0.02 * sN(vSt * 3.1));',
+    }),
+
+    // moulded things: bakelite, glaze, plastic. Gloss dulls where it is handled
+    gloss: (inRoom = true) => dress(phys({ roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.14 }), inRoom ? 'gloss' : 'china', {
+      inRoom, wear: 15,
+      color: 'diffuseColor.rgb *= mix(vec3(0.5), vec3(1.0), smoothstep(0.05, 0.8, bake)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.26, 0.21), smoothstep(0.7, 1.0, vN0.y) * (0.03 + 0.12 * wr.a)); diffuseColor.rgb += 0.05 * wr.g;',
+      rough: 'roughnessFactor = clamp(0.30 + 0.22 * wr.b + 0.15 * wr.g, 0.1, 0.9);', coat: 'material.clearcoatRoughness = clamp(0.08 + 0.26 * wr.b * wr.b + 0.2 * wr.g, 0.05, 0.8);',
+    }),
+    china: () => HW.surf.gloss(false),
+    matte: () => dress(std({ roughness: 0.85 }), 'matte', { inRoom: true, color: 'diffuseColor.rgb *= (0.88 + 0.22 * sN(vSt * 0.5)) * mix(vec3(0.5), vec3(1.0), smoothstep(0.05, 0.8, bake)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.26, 0.21), 0.15 * wr.a);' }),
+    metal: () => dress(std({ roughness: 0.3, metalness: 1 }), 'metal', {
+      inRoom: true, wear: 13, color: 'diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.1, 0.9, bake)) * (0.8 + 0.3 * sN(vSt * 0.4)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.07, 0.04), 0.45 * smoothstep(0.45, 0.9, wr.b));',
+      rough: 'roughnessFactor = clamp(0.20 + 0.34 * wr.b + 0.25 * wr.g, 0.1, 0.9);',
+    }),
+
+    // printed cloth and paper on the shelves
+    spine: () => dress(std({ roughness: 0.8 }), 'spine', {
+      inRoom: true, uniforms: { uArt: { value: once('spines', () => HW.prints.spines()) }, uWeave: { value: scan('wool', 512) } }, pars: 'uniform sampler2D uArt, uWeave; float wv;',
+      color: `vec3 art = texture2D(uArt, vSt).rgb; vec2 sp = vec2(vP.x + vP.z, vP.y) / 5.0; wv = texture2D(uWeave, sp).r;
+        diffuseColor.rgb *= art * (0.80 + 0.4 * wv); vec4 w2 = texture2D(uWear, sp * 0.3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.28, 0.20), 0.16 * w2.b + 0.25 * w2.g);
+        diffuseColor.rgb *= mix(vec3(0.35, 0.29, 0.24), vec3(1.0), smoothstep(0.05, 0.85, bake));`,
+      rough: 'roughnessFactor = 0.82 - 0.28 * smoothstep(0.2, 0.6, dot(art, vec3(0.33))) + 0.1 * wv;', normal: 'normal = hump(normal, wv * 0.012);',
+    }),
+    // posters under glass (v above the strip) and the lithographed fronts and globe below it
+    print: () => dress(phys({ roughness: 0.75, clearcoat: 1, clearcoatRoughness: 0.05 }), 'print', {
+      inRoom: true, uniforms: { uArt: { value: once('posters', () => HW.prints.posters()) } }, pars: 'uniform sampler2D uArt;',
+      color: `diffuseColor.rgb *= texture2D(uArt, vSt).rgb; vec4 w3 = texture2D(uWear, vec2(vP.x + vP.z, vP.y) / 41.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.02, 0.96, 0.82) + 0.01, sN(vP.xy * 0.05 + vP.z)); diffuseColor.rgb *= mix(vec3(0.5), vec3(1.0), smoothstep(0.1, 0.9, bake));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.31, 0.27), 0.045 + 0.03 * w3.b + 0.025 * w3.a);`,
+      coat: 'material.clearcoatRoughness = clamp(0.05 + 0.13 * w3.b * w3.b + 0.05 * w3.a, 0.05, 0.6); material.clearcoat = 0.85;',
+    }),
+    glow: () => dress(std({ roughness: 0.9, side: window.THREE.DoubleSide, color: 0xd8c39a }), 'shade', {
+      inRoom: true, glow: 'float gy = (vP.y - 158.0) / 14.0; totalEmissiveRadiance += vec3(1.0, 0.62, 0.30) * (0.55 + 1.9 * exp(-gy * gy * 2.2)) * (0.86 + 0.14 * sin(vSt.x * 2.6)) * 0.95;',
+    }),
+
+    // ---- flat things
+    shade: () => flat(1, 0.62), ground: () => flat(2, 1), ink: null,
+  };
+  function flat(kind, opacity) {
+    const T = window.THREE, m = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true, opacity, polygonOffset: kind === 1, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    m.customProgramCacheKey = () => 'flat-' + kind;
+    m.onBeforeCompile = (s) => {
+      if (kind === 2) s.uniforms.uTile = { value: HW.surf.tiles };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSt = uv;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt; uniform sampler2D uTile;')
+        .replace('#include <color_fragment>', kind === 2 ? 'diffuseColor = vec4(0.004, 0.003, 0.005, texture2D(uTile, vSt).r);' : 'vec2 fe = smoothstep(vec2(0.0), vec2(0.42), 0.5 - abs(vSt - 0.5)); diffuseColor = vec4(vec3(0.006, 0.004, 0.003), opacity * vColor.a * fe.x * fe.y);');
+    };
+    return m;
+  }
+})(window.HW);
