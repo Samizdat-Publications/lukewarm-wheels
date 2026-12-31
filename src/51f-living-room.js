@@ -84,14 +84,14 @@
     // welt: a cord sewn into the seam round one face of a cushion
     const welt = (g, f, e, x, y, z, o, col = hide) => { const pts = [], m = 8; for (const [i, s] of [[0, 1], [1, 1], [0, -1], [1, -1]]) for (let k = 0; k < m; k++) { const t = (k / m * 2 - 1) * 0.985 * s, p = g.userData.at(f, e, i ? -t : s, i ? s : t); pts.push([p[0], p[1], p[2], 0.42]); } K.limb(pts, col, Object.assign({ closed: true, steps: 64, sides: 5, bin: 'leather', at: [x, y, z] }, o)); };
     // carcass: base, back, and the dark between everything
-    const base = K.cushion(sl - 6, 21, 84, 3, 5, (p) => 0.25 * N(p[0] * 0.09, p[1] * 0.2, 3)); K.occ(base, (x, y, z, nx, ny) => 0.3 + 0.7 * sm(-11, 1, y) * (ny > 0.5 ? 0.12 : 1)); K.add(base, 0, 19, 44, hide, L);
+    const base = K.cushion(sl - 6, 21, 84, 3, 5, (p) => 0.25 * N(p[0] * 0.09, p[1] * 0.2, 3), [-2, -3]); K.occ(base, (x, y, z, nx, ny) => 0.3 + 0.7 * sm(-11, 1, y) * (ny > 0.5 ? 0.12 : 1)); K.add(base, 0, 19, 44, hide, L);
     K.box(inner + 2, 14, 58, 0, 34, 42, dk, { r: 0, bin: 'matte', ao: 0.15 });
-    const back = K.cushion(sl - 14, 74, 22, 9, 4.5, (p, n) => 0.5 * N(p[0] * 0.05, p[1] * 0.08, 5) + 0.7 * n[1]); K.occ(back, (x, y, z, nx, ny, nz) => (nz > 0.4 ? sm(12, 34, y) * 0.8 + 0.2 : 1) * (0.4 + 0.6 * sm(-37, 10, y))); K.add(back, 0, 46, 15, hide, { bin: 'leather', rx: -0.07 });
+    const back = K.cushion(sl - 14, 74, 22, 9, 4.5, (p, n) => 0.5 * N(p[0] * 0.05, p[1] * 0.08, 5) + 0.7 * n[1], [-2, -3]); K.occ(back, (x, y, z, nx, ny, nz) => (nz > 0.4 ? sm(12, 34, y) * 0.8 + 0.2 : 1) * (0.4 + 0.6 * sm(-37, 10, y))); K.add(back, 0, 46, 15, hide, { bin: 'leather', rx: -0.07 });
     for (const s of [-1, 1]) {
       // an arm: an upright panel with a fat stuffed roll along the top of it
-      const x = s * (sl / 2 - arm / 2), up = K.cushion(arm - 5, 48, 84, 4, 4.5, (p) => 0.35 * N(p[1] * 0.09, p[2] * 0.07, 8 + s));
+      const x = s * (sl / 2 - arm / 2), up = K.cushion(arm - 5, 48, 84, 4, 4.5, (p) => 0.35 * N(p[1] * 0.09, p[2] * 0.07, 8 + s), [-2, -3]);
       K.occ(up, (a, y, z, nx) => (nx * s < -0.3 ? 0.35 : 1) * (0.35 + 0.65 * sm(-24, 4, y))); K.add(up, x, 32, 45, hide, L);
-      const roll = K.cushion(arm + 1, 18, 88, 8.9, 2.9, (p, n, e) => 0.35 * N(p[0] * 0.1, p[2] * 0.09, 2 + s) + 0.30 * N(p[0] * 0.5, p[2] * 0.22, 7) * sm(9, 0, Math.abs(Math.abs(p[2]) - 34)) + 0.55 * Math.max(0, n[1]));
+      const roll = K.cushion(arm + 1, 18, 88, 8.9, 2.9, (p, n, e) => 0.35 * N(p[0] * 0.1, p[2] * 0.09, 2 + s) + 0.30 * N(p[0] * 0.5, p[2] * 0.22, 7) * sm(9, 0, Math.abs(Math.abs(p[2]) - 34)) + 0.55 * Math.max(0, n[1]), [-3]);
       K.occ(roll, (a, y, z, nx, ny) => 0.45 + 0.55 * sm(-0.7, 0.25, ny)); K.add(roll, x, 58, 45, seat, L); welt(roll, 2, 1, x, 58, 45, {});
       K.add(K.bev(7, 8, 7, 0.8, 1), s * (sl / 2 - 10), 4, 80, 0x8f7c6c, { bin: 'wood' }).add(K.bev(7, 8, 7, 0.8, 1), s * (sl / 2 - 10), 4, 9, 0x8f7c6c, { bin: 'wood' });
     }
@@ -103,7 +103,7 @@
         const crown = 3.1 * Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v), hol = sag * Math.exp(-q * q / 210), cr = 0.34 * Math.max(0, N(an * 5 + k * 7, q * 0.05, k)) * sm(4, 14, q) * sm(30, 18, q);
         const gather = 0.42 * N(p[0] * 0.55 + k * 9, p[2] * 0.55, 1.5) * sm(7, 0.4, e);
         return Math.abs(n[1]) > 0.35 ? (n[1] > 0 ? crown - hol - cr + gather : 0) : 1.1 * (1 - Math.pow(p[1] / 8.5, 2)) + 0.4 * N(p[0] * 0.3 + k * 5, p[1] * 0.5, p[2] * 0.3) + gather;
-      });
+      }, [-2, -3]);
       K.occ(s, (px, y, z, nx, ny, nz) => { const q = Math.hypot(px - off, (z - 6) * 0.9); return (1 - 0.75 * Math.abs(nx)) * (1 - 0.82 * sm(-13, -27, z)) * (nz > 0.4 ? 0.45 + 0.55 * sm(-9, 3, y) : 1) * (1 - 0.10 * Math.exp(-q * q / 200)) * (1 - 0.35 * sm(w2 - 3, w2 + 1, Math.abs(px))); });
       K.add(s, x, 38, 53, seat, { bin: 'leather', ry: (k - 1) * 0.008 }); welt(s, 1, 1, x, 38, 53, { ry: (k - 1) * 0.008 }); welt(s, 1, -1, x, 38, 53, { ry: (k - 1) * 0.008 });
       // back: plump at the bottom, creased across where it has slumped
@@ -111,7 +111,7 @@
         const u = p[0] / w2, v = p[1] / 23; if (n[2] < 0) return 0;
         const slump = 4.6 * Math.max(0, 1 - u * u) * Math.max(0, 1 - Math.pow(v + 0.28, 2)), fold = 0.65 * Math.exp(-Math.pow((p[1] - 7 - 3 * N(p[0] * 0.09, k, 1)) / 1.5, 2)) + 0.5 * Math.exp(-Math.pow((p[1] + 9 - 4 * N(p[0] * 0.07, k, 6)) / 1.2, 2)) * sm(-1, 0.4, N(p[0] * 0.08, k, 9));
         return slump * n[2] - fold * n[2] + 0.45 * N(p[0] * 0.5 + k * 3, p[1] * 0.5, 2.5) * sm(7, 0.4, e) + 0.35 * N(p[0] * 0.12, p[1] * 0.14, k);
-      });
+      }, [-2, -3]);
       K.occ(b, (px, y, z, nx, ny, nz) => (1 - 0.72 * Math.abs(nx)) * (0.18 + 0.82 * sm(-22, -9, y)) * (1 - 0.35 * sm(w2 - 3, w2 + 1, Math.abs(px))));
       K.add(b, x, 66, 30, seat, { bin: 'leather', rx: -0.17, rz: (k - 1) * -0.012 }); welt(b, 2, 1, x, 66, 30, { rx: -0.17, rz: (k - 1) * -0.012 });
     }
