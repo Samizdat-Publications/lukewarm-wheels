@@ -453,7 +453,7 @@
   @media (max-width: 1200px) { #dock kbd { display: none; } #actions .verbs button { padding: 0 10px; } #actions #more-menu kbd { display: inline-block; } }
   @media (max-width: 1200px) { #speedo .jumps { white-space: normal; text-wrap: balance; max-width: 118px; margin-left: auto; } }
   @media (max-width: 1040px) { #brand .logo { font-size: 18px; } #power { gap: 12px; } #btn-build { display: none; } #ui #actions .narrow { display: flex; } }
-  @media (max-width: 900px) and (min-height: 481px) {
+  @media (max-width: 1000px) and (min-height: 481px) {
     #ui > #dock { grid-template-columns: 1fr auto; }
     #dock .dr { grid-column: 2; grid-row: 1; } #dock #actions { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   }
@@ -466,7 +466,7 @@
     .carrow { height: 44px; } .carrow .act { width: 44px; height: 44px; }
     .switch { height: 44px; } .switch i { height: 34px; background-position: 9px 10px; }
     #launch #btn-fire, #ui #launch #ln-more, #challenge .row button { height: 44px; min-width: 44px; } #launch .check, .check { min-height: 44px; } #launch input[type=range], .field input[type=range] { height: 44px; margin: 0; } select { min-height: 44px; }
-    #ui #drawer .close, #ui #help .close, #ui #tuner .close, #ui #trophies .close { width: 44px; height: 44px; } #help .btn-voice, #drawer button, #tuner button, #tuner input[type=color] { min-height: 44px; }
+    #ui #drawer .close, #ui #help .close, #ui #tuner .close, #ui #trophies .close { width: 44px; height: 44px; } #help .btn-voice, #drawer button, #tuner button, #tuner input[type=color], #replay-badge { min-height: 44px; box-sizing: border-box; }
     #ui > #garage, #challenge, #drawer, #trophies, #race { top: calc(var(--top) + 54px + var(--st)); }
   }
   @media (max-width: 720px), (max-height: 480px) {
@@ -521,10 +521,14 @@
   /* the smallest phones: the speed is a number, and the sticker loses its clock */
   @media (max-width: 480px) and (max-height: 700px) { #speedo { padding: 6px 9px; } #speedo .lbl { display: none; } #speedo .big { margin: 0; font-size: 22px; } }
   @media (max-width: 380px) { #ui #actions #run-go .t { display: none; } #ui #actions #run-go { display: block; padding: 0 12px; } #ui #actions .verbs button { padding: 0 7px; } #ui.live #actions .verbs button { padding: 0 4px; min-width: 44px; } #ui.live #btn-cars .n { display: none; } }
+  @media (max-width: 340px) { #ui.live #actions .verbs button { padding: 0 1px; font-size: 13px; } }
+  /* a results card that needs the whole window gets it */
+  @media (max-width: 400px) and (max-height: 600px), (max-height: 480px) { #ui.done > :is(#brand, #cambar) { display: none; } }
+  @media (max-width: 720px) and (max-height: 480px) { #ui #actions #run-go .t { display: none; } #ui #actions #run-go { display: block; padding: 0 12px; } }
   @media (max-height: 480px) {
     #ui > #dock { grid-template-columns: auto 1fr auto; } #dock #actions { justify-self: center; }
     #ui #more-menu { grid-template-columns: repeat(3, 1fr); width: 480px; right: auto; left: 50%; transform: translateX(-50%); }
-    #ui > #brand { right: auto; } #ui.done #brand .plate { visibility: hidden; } #builder { left: var(--gut); right: auto; width: 400px; top: var(--gut); height: auto; }
+    #ui > #brand { right: auto; } #builder { left: var(--gut); right: auto; width: 400px; top: var(--gut); height: auto; }
     #showroom { right: auto; width: 316px; top: var(--gut); max-height: none; }
   }
   @media (prefers-reduced-motion: reduce) { #toast, .switch i, #garage, #trophy-toast, #power .more, button { transition: none !important; } #replay-badge .dot { animation: none; } }

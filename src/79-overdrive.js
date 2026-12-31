@@ -56,6 +56,7 @@
   @keyframes odShiver { 0%, 100% { margin-left: 0; } 25% { margin-left: -1px; } 75% { margin-left: 1px; } }
   @media (max-width: 1200px) { #od .od-k { display: none; } }
   @media (max-width: 720px), (max-height: 480px) { #ui #od { width: 106px; } #od .od-m { display: none; } #od .od-cell { height: 44px; } #od .od-cell::after { top: 12px; } }
+  @media (max-width: 340px) { #ui #od { width: 82px; } #od .od-cell b { font-size: 16px; } }
   @media (hover: none) { #od .od-k { display: none; } #od .od-cell { height: 44px; } #od .od-cell::after { top: 12px; } }
   @media (prefers-reduced-motion: reduce) { #ui #od, #ui #od * { animation: none !important; transition: none; } }`;
 

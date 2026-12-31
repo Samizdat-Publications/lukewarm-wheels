@@ -40,7 +40,7 @@
   #heat svg { display: block; width: 94px; height: 72px; overflow: visible; }
   #heat .zone { opacity: .34; transition: opacity .3s; } #heat .zone.on { opacity: 1; }
   #heat .mid { min-width: 0; }
-  #heat .name { font: 400 17px/1 var(--display); letter-spacing: .02em; color: var(--hc); white-space: nowrap; transform-origin: left center; transition: color .4s; }
+  #heat .name { font: 400 17px/1 var(--display); letter-spacing: .02em; color: var(--hc); white-space: nowrap; transform-origin: left center; }
   #heat .pot { font: 800 32px/.98 var(--label); font-variant-numeric: tabular-nums; letter-spacing: .005em; white-space: nowrap; transform-origin: left center; margin-top: 2px; }
   #heat .safe { font: 600 13px/1.1 var(--label); letter-spacing: .03em; color: #5a5242; white-space: nowrap; font-variant-numeric: tabular-nums; margin-top: 2px; }
   #heat button { position: relative; width: 78px; height: 62px; padding: 0; border: 2px solid var(--ink); border-radius: 8px; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: 5px; cursor: pointer;
@@ -115,7 +115,8 @@
     #heat-stamp.bust { width: 208px; height: 76px; } #heat-stamp { top: calc(var(--heat-b, 96px) + 112px); }
   }
   @media (max-width: 480px) and (max-height: 700px) { #heat { width: min(312px, calc(100vw - 16px)); height: 62px; grid-template-columns: 74px 1fr auto; } #heat svg:not(.cloud):not(.drip) { width: 74px; height: 56px; } #heat .pot { font-size: 23px; } #heat button { width: 80px; height: 48px; } #heat svg .mult { font-size: 16.5px !important; } }
-  @media (max-height: 480px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 76px); } #heat-stamp:not(.bust) { width: 124px; height: 124px; } }
+  @media (max-height: 480px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 84px); } #heat-stamp:not(.bust) { width: 124px; height: 124px; } }
+  @media (max-height: 380px) { #heat-stamp, #heat-stamp.sm { top: calc(var(--heat-b, 96px) + 68px); } #heat-stamp:not(.bust) { width: 104px; height: 104px; } }
   /* no keys on a touch screen: the word gets the whole button */
   @media (hover: none) { #heat button .k { display: none; } }
   @media (prefers-reduced-motion: reduce) { #heat, #heat *, #heat-stamp, #heat-say { animation: none !important; transition: none !important; } #heat.l5 .puff, #heat.l4 .puff.s { opacity: .9; } }`;
