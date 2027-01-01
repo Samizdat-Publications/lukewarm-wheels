@@ -28,6 +28,7 @@
     "src/50b-logo.js",
     "src/50c-govern.js",
     "src/50d-probe.js",
+    "src/50e-shutter.js",
     "src/51-render-world.js",
     "src/51b-render-room.js",
     "src/51c-render-dressing.js",

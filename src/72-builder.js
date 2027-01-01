@@ -45,7 +45,9 @@
     #ui #builder #b-power { width: 86px; padding: 7px 4px; } #ui #builder #b-featured { width: 74px; padding: 7px 2px; }
     /* no room for headings: every piece, one after the other */
     #ui #builder .palette { display: flex; flex-wrap: wrap; gap: 5px; } #builder .grp, #builder .grp .keys { display: contents; } #builder .grp > .lbl { display: none; } #ui #builder .pc { padding: 7px 8px; }
-  }`;
+  }
+  /* fingers, not a mouse */
+  @media (pointer: coarse) { #ui #builder .pc, #ui #builder .strip .chip { min-height: 40px; } #builder .bbody .row button, #builder .bbody select, #ui #builder .close, #builder .bfoot button, #builder .bfoot input[type=text] { min-height: 42px; } #ui #builder .close { width: 44px; } }`;
 
   // Every run needs something to lie on. A run of nothing (or of a finish gate, which is only a
   // mark) has no length, and a CLOSED one of no length never finishes building: it hangs the page.
@@ -238,6 +240,9 @@
       let far = r * 2.3;
       if (innerWidth > 720) {
         // centre it in what the panel (456 px) leaves: half the view's width there, times that share
+        // and stand back far enough for the widest track to fit that part
+        const free = 1 - Math.min(0.5, 456 / innerWidth);
+        far = Math.max(far, Math.min(r * 3.4, r * 1.07 / (Math.tan(cam.fov * Math.PI / 360) * (innerWidth / innerHeight) * free)));
         const side = far * Math.tan(cam.fov * Math.PI / 360) * (innerWidth / innerHeight) * Math.min(0.5, 456 / innerWidth);
         tgt.addScaledVector(new T.Vector3(dir.z, 0, -dir.x).normalize(), -side);
       }

@@ -8,11 +8,13 @@
 //
 //   HW.probe.use(shader, glossOnly)   in a material's onBeforeCompile: gloss comes from the probe
 //   HW.probe.take(room, at)    photograph the room from above `at`; until then the loft stands in
+//   HW.probe.WINDOW            GLSL, hwSash(point, ray, roughness, how far the ray turns in a pixel): how much of the window a mirror sees.
+//                              The photograph is too coarse for its edges, and a curve needs them
 //
 // Only gloss changes. The soft light in the shade still comes from the loft, which lit it so far.
 (function (HW) {
   const SIZE = 256;                 // must be the loft's: both are read with one set of constants
-  const U = { hwProbe: { value: null }, hwProbeAt: { value: null }, hwProbeLo: { value: null }, hwProbeHi: { value: null } };
+  const U = { hwProbe: { value: null }, hwProbeAt: { value: null }, hwProbeLo: { value: null }, hwProbeHi: { value: null }, hwSashAt: { value: null } };
 
   const PARS = `
 #ifdef ENVMAP_TYPE_CUBE_UV
@@ -28,10 +30,31 @@
 #endif
 `;
 
+  // the window itself, followed from the very point that mirrors it: 130 x 118 cm of sky in a wall
+  // that runs along z, two bars up it and a rail across, and its neighbours either side, as in the
+  // light they throw on the rug (50, hwWindow). Rougher skin and a longer way blur it.
+  const WINDOW = `
+  uniform vec4 hwSashAt;
+  float hwSash(vec3 p, vec3 r, float rough, float bend){
+    float s = hwSashAt.x - p.x; if (hwSashAt.w <= 0.0 || r.x * s <= 0.0) return 0.0;
+    // a lip or a strut that turns within a pixel mirrors a wide piece of wall, not one glint
+    float t = s / r.x, soft = 2.0 + (rough * rough * 1.1 + bend) * min(t, 900.0);
+    vec2 h = p.zy + r.zy * t - hwSashAt.zy, half_ = vec2(65.0, 59.0);
+    float row = 1.0 - smoothstep(330.0, 560.0, abs(h.x)); h.x = mod(h.x + 95.0, 190.0) - 95.0; vec2 a = abs(h);
+    vec2 in_ = (1.0 - smoothstep(half_ - soft, half_ + soft, a)) * min(vec2(1.0), half_ / soft);
+    float bar = smoothstep(4.0 + soft, 1.0, abs(a.x - 22.0)) * 0.8 + smoothstep(5.0 + soft, 2.0, abs(h.y)) * 0.8;
+    return row * in_.x * in_.y * (1.0 - min(bar, 1.0) * clamp(1.0 - soft / 22.0, 0.0, 0.85));
+  }`;
+
   HW.probe = {
+    WINDOW,
+    // where the window is, in the room as it stands: x of its wall, height, z (51b)
+    sash(x, y, z) { const T = window.THREE; U.hwSashAt.value = new T.Vector4(x ?? 0, y ?? 0, z ?? 0, x == null ? 0 : 1); },
+
     use(sh, glossOnly) {
       const T = window.THREE;
       if (!U.hwProbeAt.value) { U.hwProbeAt.value = new T.Vector4(0, 0, 0, 0); U.hwProbeLo.value = new T.Vector3(); U.hwProbeHi.value = new T.Vector3(); }
+      if (!U.hwSashAt.value) HW.probe.sash();
       if (!U.hwProbe.value) U.hwProbe.value = HW.render.scene.environment;
       Object.assign(sh.uniforms, U);
       // the cool edge light behind the set draws outlines. No lamp stands there, so nothing that

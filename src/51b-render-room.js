@@ -55,7 +55,7 @@
       const surf = HW.surf, lamp = kitchen ? [0, 0, 0, 0] : [26, 158, 36, 1];
       if (kitchen) surf.place([1e4, 1e4, 0, 0], lamp, sx, sz, [2, 154, 0], [362, 226, 34], wx, ezL, [wx, wz, wy, 1]); else surf.place([52, 222, 31, 186], lamp, sx, sz, [50, 0, 0], [224, 190, 37], wx, ezL, [wx, wz, wy, 1]);
       HW.room.sink = null;
-      surf.pane = new T.Vector4(wx, wz, wy, 1);
+      surf.pane = new T.Vector4(wx, wz, wy, 1); HW.probe.sash(cx + sx * wx, wy, cz + sz * wz);
       const K = HW.propKit(rng); K.size = [exL, ezL]; const trim = kitchen ? 0x7b8168 : 0xa79a7c;
 
       // The four walls: [length, turn, start corner, which way along]. Planes facing in, so a

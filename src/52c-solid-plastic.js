@@ -54,8 +54,9 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
   const GROUND = `
   {
     vec3 sky = (irradiance + iblIrradiance) * RECIPROCAL_PI;
-    float down = (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y;
+    vec3 rw = (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).xyz; float down = rw.y;
     radiance = mix(radiance, vec3(0.055, 0.06, 0.08) * sky, smoothstep(0.02, -0.3, down) * 0.85);
+    radiance += vec3(1.0, 0.86, 0.70) * 26.0 * hwSash(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, rw, material.roughness, length(fwidth(rw))) * (1.0 - smoothstep(110.0, 230.0, vViewPosition.z));      // across the room a strut is a pixel
   }`;
 
   let grain = null;
@@ -74,7 +75,7 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VARY)
         .replace('#include <project_vertex>', `#include <project_vertex>\nvPp = ${local ? 'transformed' : '(modelMatrix * vec4(transformed, 1.0)).xyz'}; vPn = ${local ? 'objectNormal' : 'mat3(modelMatrix) * objectNormal'}; vPe = uv.x;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + HW.probe.WINDOW)
         .replace('#include <color_fragment>', SURFACE)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(pRough, 0.14, 0.95);')
         // a part that moves keeps its wear but not its relief: the bump would need the part's own axes
@@ -82,7 +83,7 @@ float pRough, pFine; vec3 pBump; vec4 pW;`;
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + GROUND);
       HW.probe.use(sh);
     };
-    m.customProgramCacheKey = () => 'lw-solid-4' + (local ? 'L' : '');
+    m.customProgramCacheKey = () => 'lw-solid-7' + (local ? 'L' : '');
     return m;
   }
 

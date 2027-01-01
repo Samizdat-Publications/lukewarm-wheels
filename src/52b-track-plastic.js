@@ -129,7 +129,8 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   float high = cameraPosition.y - (vec4(vViewPosition, 0.0) * viewMatrix).y;
   col *= 1.0 + vec3(0.045, 0.085, 0.10) * cloud * (0.35 + 0.65 * lwOut);
   float outer = lwOut * (1.0 - 0.30 * und * (1.0 - cx * cx * cx)) * mix(0.62, 1.08, lwS(0.0, 42.0, high)) + (1.0 - lwOut);
-  diffuseColor.rgb = col;
+  // kept a little under what the lens can hold: full sun on the brightest orange burnt out to one flat tone
+  diffuseColor.rgb = col * 0.80;
   // how much of the sky a point in the channel can see over its walls
   float hw = uChan.x, a1 = half_ - across, a2 = half_ + across;
   lwOpen = 1.0;
@@ -169,7 +170,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   {
     vec3 sky = (irradiance + iblIrradiance) * RECIPROCAL_PI;
     vec3 near = (sky * 0.75 + reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.02)) * 0.45);
-    vec3 rf = reflect(-geometryViewDir, normal);
+    vec3 rf = reflect(-geometryViewDir, normal); float wall_ = 0.0;
     vec3 q = vec3(dot(rf, normalize(vRight.xyz)), dot(rf, normalize(vUp.xyz)), dot(rf, lwT));
     float rgh = material.roughness;
     if (lwIn > 0.5) {
@@ -183,14 +184,17 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
       float s2 = 0.12 + rgh * min(far, 30.0) * 0.5;
       float ahead = (1.0 - smoothstep(half_ - s2, half_ + s2, abs(vProf.x + q.x * far))) * (1.0 - smoothstep(26.0, 60.0, far));
       hit = clamp(max(hit, ahead), 0.0, 1.0);
-      radiance = mix(radiance, uSide * near, hit * 0.92);
+      radiance = mix(radiance, uSide * near, hit * 0.92); wall_ = hit;
     }
-    float down = (vec4(rf, 0.0) * viewMatrix).y;
+    vec3 rw = (vec4(rf, 0.0) * viewMatrix).xyz; float down = rw.y;
+    // the window runs along a curve as one bright bar: nothing says moulded plastic sooner
+    float sash = hwSash(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, rw, rgh, length(fwidth(rw)) + lwFar * 0.25) * (1.0 - wall_) * (1.0 - 0.95 * lwFar * max(lwLip, lwOut));
     radiance = mix(radiance, vec3(0.05, 0.055, 0.075) * near, smoothstep(0.02, -0.3, down) * 0.85);
     // light that has already bounced off orange walls comes back orange, and deeper each time
-    vec3 deep = mix(uSide * vec3(0.95, 0.75, 0.6), vec3(1.0), lwOpen);
+    vec3 deep = mix(uSide * vec3(0.95, 0.75, 0.6), vec3(1.0), lwOpen) * 1.18;
     irradiance *= deep; iblIrradiance *= deep;
     radiance *= 0.35 + 0.65 * lwOpen;
+    radiance += vec3(1.0, 0.86, 0.70) * sash * SASH;
   }`;
 
   const THROUGH = `
@@ -227,7 +231,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aProf, aPiece, aRight, aUp;\n${VARY}`)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvProf = aProf; vPiece = aPiece; vRight = vec4(normalMatrix * aRight.xyz, aRight.w); vUp = vec4(normalMatrix * aUp.xyz, aUp.w);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#define SASH 45.0\n' + PARS + HW.probe.WINDOW)
         .replace('#include <color_fragment>', SURFACE)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(lwRough + 0.10 * lwFar, 0.14, 0.9);')
         .replace('#include <normal_fragment_maps>', RELIEF)
@@ -235,7 +239,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
       HW.probe.use(sh);
     };
-    m.customProgramCacheKey = () => 'lw-track-8';
+    m.customProgramCacheKey = () => 'lw-track-11';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing
     m.userData.sync = () => { const c = HW.render.key.shadow.camera; u.uChan.value.w = 1 / (c.far - c.near); };
     return m;

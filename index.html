@@ -254,7 +254,7 @@
   #race .tour { font: 700 13px var(--label); color: var(--hi); }
   #ui > #tuner { position: absolute; inset: calc(var(--top) + 48px + var(--st)) 0 calc(var(--dock, 70px) + 24px) 0; margin: auto; height: fit-content; max-height: calc(100% - var(--dock, 70px) - 90px); overflow: auto; width: min(420px, calc(100% - 2 * var(--gut))); box-sizing: border-box; padding: 18px 20px; display: grid; gap: 10px; z-index: 8; }
   #tuner h3 { margin: 0; font: 400 24px var(--display); color: var(--red); transform: skewX(-6deg); }
-  #tuner .close { position: absolute; right: 12px; top: 12px; }
+  #tuner .close { position: absolute; right: 12px; top: 12px; z-index: 2; }
   #tuner .hint { font: 500 13px/1.35 var(--label); color: var(--muted); }
   #overlay { position: absolute; right: 0; bottom: calc(100% + 8px); width: 250px; padding: 12px 14px; box-sizing: border-box; display: grid; gap: 6px; }
   #overlay .row { display: flex; align-items: baseline; gap: 8px; }
@@ -345,7 +345,7 @@
   #drawer { position: absolute; right: var(--gut); top: calc(var(--top) + 48px + var(--st)); width: 310px; box-sizing: border-box; max-height: calc(100% - var(--top) - var(--dock, 70px) - 78px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; z-index: 5; }
   #drawer h3, #help h3 { margin: 0; font: 400 24px var(--display); color: var(--red); transform: skewX(-6deg); }
   #ui #drawer .close, #ui #help .close, #ui #tuner .close, #ui #trophies .close { width: 36px; height: 36px; padding: 0 0 3px; font: 700 28px/1 var(--label); }
-  #drawer .close { position: absolute; right: 12px; top: 12px; }
+  #drawer .close { position: absolute; right: 12px; top: 12px; z-index: 2; }
   .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
   .field label { font: 700 14px var(--label); }
   .field output { font: italic 800 15px var(--label); color: var(--hi); font-variant-numeric: tabular-nums; }
@@ -359,7 +359,7 @@
   #help p, #help li { font: 400 15px/1.5 var(--body); max-width: 62ch; }
   #help ul { padding-left: 18px; margin: 8px 0; }
   #help b { color: var(--hi); font-weight: 600; }
-  #help .close { position: sticky; float: right; top: 0; }
+  #help .close { position: sticky; float: right; top: 0; z-index: 2; }      /* the slanted heading makes a layer of its own and lay over it */
   #help h4 { margin: 14px 0 4px; font: 800 14px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; }
   #help .btn-voice { margin-top: 14px; } #help p { margin: 6px 0; } #help li { margin: 3px 0; }
   #help .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px 12px; margin-top: 8px; font: 600 14px/1.2 var(--label); }
@@ -439,7 +439,7 @@
   #trophies { position: absolute; right: var(--gut); top: calc(var(--top) + 48px + var(--st)); width: 340px; box-sizing: border-box; max-height: calc(100% - 120px); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; z-index: 6; }
   #trophies .row { display: flex; align-items: center; gap: 10px; }
   #trophies h3 { margin: 0; font: 400 24px var(--display); color: var(--red); transform: skewX(-6deg); }
-  #trophies .close { margin-left: auto; }
+  #trophies .close { margin-left: auto; position: relative; z-index: 2; }
   #trophies .tlist { overflow-y: auto; display: grid; padding-right: 4px; }
   .trow { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; padding: 7px 6px; border-top: 1px solid var(--line); }
   .trow.got { background: var(--flame); }
@@ -614,6 +614,7 @@
 <script src="src/50b-logo.js"></script>
 <script src="src/50c-govern.js"></script>
 <script src="src/50d-probe.js"></script>
+<script src="src/50e-shutter.js"></script>
 <script src="src/51-render-world.js"></script>
 <script src="src/51b-render-room.js"></script>
 <script src="src/51c-render-dressing.js"></script>

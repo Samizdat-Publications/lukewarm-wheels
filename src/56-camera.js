@@ -461,6 +461,12 @@
     // after a crash or jump cam: straight to a fresh shot in the director, glide back in orbit
     after() { C.dir.shot = null; if (C.mode !== 'director') C.startBlend(1.4); },
 
+    // the car the camera keeps pace with right now, if any (50e leaves it sharp)
+    riding() {
+      const d = C.dir, car = C.mode === 'chase' || C.mode === 'onboard' ? C.car : C.mode === 'director' && d && d.shot && d.shot.ride ? d.car : null;
+      return car && !C.blend && !C.intro && car.mode !== 'parked' ? car : null;
+    },
+
     ride(mode, car, dt) {
       const D = C.D, X = C.tmp;
       if ((mode === 'chase' || mode === 'onboard') && !car) return null;
@@ -523,17 +529,17 @@
       // track's own floor: close behind and a little above it everywhere, loops included
       if (car.mode === 'track' && tr) {
         const go = car.v < 0 ? -1 : 1;
-        C.onTrack(tr, car.s - go * (10.6 + fast * 1.6), 3.9, D.pos, D.up);
+        C.onTrack(tr, car.s - go * (9.6 + fast * 1.0), 3.3, D.pos, D.up);
         let n = 0; while (n++ < 5 && boxRoom(D.pos.x, D.pos.y, D.pos.z) < 0.4) D.pos.addScaledVector(D.up, 0.8);
         // the car low in the frame and the road ahead above it; a loop curls up ahead by itself
         const F = car.frame, curl = F && F.kx != null ? M.clamp((F.kx * F.ux + F.ky * F.uy + F.kz * F.uz) / 0.06, 0, 1) : 0;
         H.curl = (H.curl || 0) + (curl - (H.curl || 0)) * damp(5, dt);
-        C.onTrack(tr, car.s + go * 2.6, 2.3 - 1.35 * H.curl, D.look, null);
+        C.onTrack(tr, car.s + go * (2.9 + 0.9 * H.curl), 2.2 - 1.1 * H.curl, D.look, null);
         // on the flat, lean only part of the way with the banking; in a loop, go all the way round
         const flat = M.clamp((D.up.y - 0.35) / 0.4, 0, 1) * 0.45; D.up.y += flat; D.up.normalize(); H.up.copy(D.up);
         D.turn = 90;
       }
-      D.focus.copy(X.a); D.fov = 39 + fast * 8; D.near = 0.15; D.ap = 0.26; D.pull = 40; D.rigid = true; D.hand = 0.2 + fast * 0.25;
+      D.focus.copy(X.a); D.fov = 43 + fast * 11; D.near = 0.15; D.ap = 0.26; D.pull = 40; D.rigid = true; D.hand = 0.2 + fast * 0.25;
       return D;
     },
 
@@ -572,7 +578,11 @@
       d.t += dt;
       const run = (c) => c.mode === 'track' && Math.abs(c.v) > 25;
       const lost = d.shot && d.shot.ride && (!d.car || d.car.mode === 'parked' || d.car.mode === 'held');
-      if (!d.shot || lost && d.t > 0.6 || d.t > Math.max(3.4, d.due + 1.4)) C.nextShot(sim, run, lost);
+      // a shot with nothing in it is over: the car has gone by, or never came
+      const rides = d.shot && (d.shot.mode || d.shot.name === 'dolly');
+      d.bare = rides || C.readable(sim) ? 0 : (d.bare || 0) + dt;
+      const bare = d.bare > 0.7 && d.t > (d.shot && d.shot.tr ? Math.max(1.2, d.due + 0.3) : 1.2) && sim.cars.some(run);
+      if (!d.shot || lost && d.t > 0.6 || bare || d.t > Math.max(3.4, d.due + 1.4)) { C.nextShot(sim, run, lost || bare, bare); d.bare = 0; }
       if (d.shot.tr || !d.shot.ride) {
         // planted cameras watch whichever running car is nearest to what they are framed on
         const q = d.shot.q; let m = 1e9;
@@ -583,14 +593,25 @@
       D.hand = 1; d.shot.pose(d.t, d.car, D);
       return D;
     },
-    nextShot(sim, run, force) {
-      const d = C.dir, runners = sim.cars.filter(run);
+    // is any car in the picture, and big enough to be what the picture is about?
+    readable(sim) {
+      const cam = C.camera, v = C.tmp.p; cam.updateMatrixWorld();
+      for (const c of sim.cars) {
+        if (c.mode === 'parked') continue;
+        const d = cam.position.distanceTo(v.set(c.pos.x, c.pos.y, c.pos.z)); v.project(cam);
+        if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9 && 7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) > 0.05) return true;
+      }
+      return false;
+    },
+    nextShot(sim, run, force, bare) {
+      const d = C.dir, runners = sim.cars.filter(run), sprawl = M.clamp((sim.layout.bounds.radius - 80) / 60, 0, 1);      // three metres of track: from afar the cars are specks
       let win = null;
       for (const s of d.shots) {
         const ago = d.log.lastIndexOf(s.name), old = ago < 0 ? 12 : d.log.length - ago;
         if (old < Math.min(5, d.shots.length - 3) || s.ride && !runners.length) continue;
         let score = Math.min(old, 12) * 0.35 + Math.random() * 2 - (d.shot && s.size === d.shot.size ? 2.5 : 0), due = s.ride ? 3 + Math.random() * 2 : 4.6 + Math.random(), car = null;
-        if (s.size === 'wide') score += !runners.length ? 2 : d.log.length % 5 === 2 ? 5 : -1.2;   // every fifth shot shows where we are
+        if (s.size === 'wide') score += !runners.length ? 2 : bare ? -4 : d.log.length % 5 === 2 ? 5 - sprawl * 3.5 : -1.2 - sprawl * 2;   // every fifth shot shows where we are
+        if (s.size === 'ride') score += sprawl * 1.5 + (bare ? 1.5 : 0);
         if (s.tr) {
           let eta = 1e9;
           for (const c of runners) {
@@ -598,7 +619,7 @@
             let g = (s.s - c.s) * Math.sign(c.v); if (s.tr.closed && g < 0) g += s.tr.length;
             const t = g / Math.abs(c.v); if (t > 0.35 && t < eta) { eta = t; car = c; }
           }
-          if (eta < 1.9) { score += 4; due = eta; } else { if (d.shot && d.t < 6.5 && !force) continue; score -= 2; due = 3; }
+          if (eta < 1.25) { score += 4; due = eta; } else { if (d.shot && d.t < 6.5 && !force) continue; score -= 2; due = 3; }
         }
         if (!win || score > win.score) win = { s, score, due, car };
       }
@@ -614,6 +635,10 @@
       // The title opened over the opening flight: put the flight away, and play it from the start
       // when the title closes (the title would hand back the pose it found, down on the rug).
       const titled = !!(HW.title && HW.title.isOpen);
+      // behind the title the camera sways a few degrees and comes back: a full turn would carry the
+      // set behind the badge and the box in front of everything
+      C.swayT = titled ? (C.swayT || 0) + dt : 0;
+      C.controls.autoRotateSpeed = titled ? 0.35 * Math.cos(C.swayT * 0.24) : 0.35;
       if (titled && C.intro) { C.pending = true; C.endIntro(false); C.orb.p.copy(cam.position); }
       if (!titled && C.pending && C.mode === 'orbit') C.reopen();
       // take last frame's shake off again, unless someone else has moved the camera since

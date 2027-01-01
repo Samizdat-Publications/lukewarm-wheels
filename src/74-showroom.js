@@ -26,7 +26,8 @@
   #showroom .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   #showroom .facts div { background: #fffaf0; border: 1.5px solid var(--ink); border-radius: 4px; padding: 7px 4px 6px; text-align: center; }
   #showroom .facts b { display: block; font: italic 800 23px/1 var(--label); font-variant-numeric: tabular-nums; } #showroom .facts span { font: 700 12px/1.2 var(--label); color: var(--muted); }
-  #showroom select { flex: 1; min-width: 0; } #showroom input[type=color] { border: 1.5px solid var(--ink); border-radius: 4px; height: 32px; }
+  #showroom select { flex: 1; min-width: 0; appearance: none; cursor: pointer; height: 34px; padding: 0 30px 0 11px; border-color: var(--ink); box-shadow: 0 2px 0 var(--ink);
+    background: #fffaf0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%2314203f' stroke-width='2.2'/%3E%3C/svg%3E") right 10px center/12px no-repeat; } #showroom input[type=color] { border: 1.5px solid var(--ink); border-radius: 4px; height: 32px; }
   #showroom .srgo button { flex: 1; padding: 11px 6px; }
   #showroom summary { font: 700 13px/1 var(--label); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); cursor: pointer; padding: 5px 0; } #showroom details .lbl { margin: 9px 0 4px; }
   #ui #showroom .srplate { position: fixed; left: calc(50% + 158px); bottom: 20px; transform: translateX(-50%); display: flex; gap: 9px; align-items: stretch; }
@@ -39,11 +40,17 @@
     #ui #showroom { top: auto; width: auto; max-height: 50%; }
     #ui #showroom .srplate { position: static; transform: none; margin: 0 12px; } #ui #showroom .srplate button { width: 52px; height: 52px; flex: none; }
     #showroom .srname { width: auto; flex: 1; min-width: 0; } #ui #showroom .srname h3 { font-size: 20px; }
-  }`;
+  }
+  @media (pointer: coarse) { #ui #showroom .close { width: 44px; height: 44px; } #showroom select, #showroom input[type=color] { height: 42px; } }`;
   // what the card says before it gets to the facts
   const QUIPS = {
     porsche959: 'Twin turbo. No engine.', aeroflash: 'Aerodynamic in theory. The theory was a drawing.', fordgt90: 'A concept car. The concept was yellow.',
     chevystocker: 'A stock car, in that it was in stock.', chevy1500: 'It was told this was a delivery.',
+  };
+  const SUBS = {
+    porsche959: 'The turbos are stickers. The blue glass is real, in that it is real plastic.', aeroflash: 'Clear windows, so you can see that nobody is driving.',
+    fordgt90: 'The base is bare metal. They ran out of yellow.', chevystocker: 'Black glass. There is nothing behind it, and now you know why.',
+    chevy1500: 'Smoked glass, empty bed. Nobody has asked.',
   };
   const S = (HW.showroom = {
     active: false, idx: 0, yaw: HERO, dist: 28, spin: 0.25, best: new Map(),
@@ -82,7 +89,7 @@
       sc.add(key, rim, fill);
       // a product shot: an oak turntable with a brass rim, the photographed room out of focus behind
       const room = HW.scans && HW.scans.room();
-      if (room) { sc.background = room; sc.backgroundBlurriness = 0.09; sc.backgroundIntensity = 0.55; sc.backgroundRotation.y = 3.3; }
+      if (room) { sc.background = room; sc.backgroundBlurriness = 0.14; sc.backgroundIntensity = 0.5; sc.backgroundRotation.y = 4.9; sc.environmentRotation.y = 4.0; }      // windows behind one shoulder, the dark of the room behind the other, and their light down the bonnet
       const plinth = new T.Group(), R = 8.4, pts = [[0, 0], [R - 0.3, 0]];
       for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; pts.push([R - 0.3 + Math.sin(t) * 0.3, -0.3 + Math.cos(t) * 0.3]); }
       const turn = (a) => new T.LatheGeometry(a.map((q) => new T.Vector2(q[0], q[1])).reverse(), 128), g = turn(pts), side = turn([[R, -0.3], [R, -1.5], [R - 0.2, -1.7], [0, -1.7]]);
@@ -223,11 +230,12 @@
       S.title.textContent = car.name; S.count.textContent = `No. ${S.idx + 1} of ${S.sim.cars.length}`;
       S.facts.replaceChildren(...[[car.m.toFixed(0) + ' g', 'Mass'], [car.topSpeed ? Math.round(car.topSpeed) : '-', 'Best cm/s'], [car.crashes || 0, 'Crashes']].map(([b, t2]) => h('div', {}, h('b', { text: b }), h('span', { text: t2 }))));
       S.quip.textContent = QUIPS[e.id] || '';
-      S.sub.textContent = (e.livery && e.livery.tampo ? e.livery.tampo + '. ' : '') + `${w.name} wheels, ${e.base} base, ${e.tint} glass.`;
+      S.sub.textContent = SUBS[e.id] || '';
       const mph = (v) => Math.round(HW.units.scaleMph(v));
       dd(S.specs, [
         ['Mass', `${car.m.toFixed(1)} g${t.coins ? ` (${e.massG} + ${t.coins} coin${t.coins > 1 ? 's' : ''})` : ''}`],
         ['Size', `${e.lengthCm} × ${e.widthCm} × ${e.heightCm} cm`],
+        ['Made of', `${e.base} base, ${e.tint} glass, ${w.name} wheels`],
         ['Wheelbase', `${e.wheelbaseCm} cm, track ${e.trackCm} cm`],
         ['Rolling drag', `${car.crr.toFixed(3)} (${w.name})`],
         ['Air drag area', `${car.CdA.toFixed(2)} cm² · ${(car.CdA / car.m * 1000).toFixed(1)} per kg`],
