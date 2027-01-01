@@ -29,7 +29,8 @@ const log = (...a) => console.log(`[film ${((Date.now() - t0) / 1000).toFixed(0)
 // setup: runs in the page before filming. at: [seconds, page function or key] during filming.
 const SCENES = {
   crossing: { hash: 's.crissCross', secs: 16, hud: false, warm: 2,
-    setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('director'); } },
+    // opens on the first crash: run on, undrawn, until the crash camera cuts in
+    setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('director'); const draw = HW.render.render; HW.render.render = () => {}; for (let n = 0; !HW.cam.crash && n < 2400; n++) HW.main.step(1 / 60); HW.render.render = draw; } },
   crashhud: { hash: 's.crissCross', secs: 11, hud: true, warm: 2,
     setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('orbit'); __look([48, 46, 70], [2, 2, 4]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.5; }, at: [[0.4, 'Enter'], [8.6, 'b']] },
   onboard: { hash: 's.crissCross', secs: 9, hud: false, warm: 5,

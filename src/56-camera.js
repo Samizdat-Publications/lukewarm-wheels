@@ -360,7 +360,7 @@
     // a stand near p for looking at p: clear of everything, seeing it, the set behind it
     standNear(p, dists, highs, out) {
       const L = HW.sim.layout; geometry(L);
-      const c = L.bounds.centre; let win = -1e9;
+      const c = L.bounds.centre, hx = C.home.pos.x - c[0], hz = C.home.pos.z - c[2], hl = Math.hypot(hx, hz) || 1; let win = -1e9;
       const T = C.tmp;
       for (const r of dists) for (const h of highs) for (let k = 0; k < 16; k++) {
         const a = k * Math.PI / 8;
@@ -368,7 +368,8 @@
         if (!inRoom(T.p)) continue;
         const cl = room(T.p.x, T.p.y, T.p.z); if (cl < 1.2) continue;
         const dx = c[0] - p.x, dz = c[2] - p.z, dl = Math.hypot(dx, dz) + 20;
-        const s = sight(T.p, p, true) * 4 - (Math.sin(a) * dx + Math.cos(a) * dz) / dl - h * 0.02 - T.p.distanceTo(C.camera.position) * 0.002;
+        // (and from the side the set was dressed for, or what is behind a crash is a bare wall)
+        const s = sight(T.p, p, true) * 4 + (Math.sin(a) * hx + Math.cos(a) * hz) / hl * 0.55 - (Math.sin(a) * dx + Math.cos(a) * dz) / dl - h * 0.02 - T.p.distanceTo(C.camera.position) * 0.002;
         if (s > win) { win = s; out.copy(T.p); }
       }
       if (win === -1e9) out.set(p.x + dists[0] * 0.8, p.y + 14, p.z + dists[0] * 0.8);
@@ -599,13 +600,13 @@
       D.hand = 1; d.shot.pose(d.t, d.car, D);
       return D;
     },
-    // is any car in the picture, and big enough to be what the picture is about?
+    // is any car in the picture, big enough to be what the picture is about, and not behind the track?
     readable(sim) {
       const cam = C.camera, v = C.tmp.p; cam.updateMatrixWorld();
       for (const c of sim.cars) {
         if (c.mode === 'parked') continue;
         const d = cam.position.distanceTo(v.set(c.pos.x, c.pos.y, c.pos.z)); v.project(cam);
-        if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9 && 7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) > 0.05) return true;
+        if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9 && 7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) > 0.05 && sight(cam.position, c.pos, true) > 0.97) return true;
       }
       return false;
     },
