@@ -364,6 +364,8 @@
       const end = buf[buf.length - 1].t;
       // centre on the last crash if it is recent enough, otherwise the last few seconds
       let t1 = end;
+      // a crash from before a reset is not on the tape any more: a replay of it was over at once
+      if (RP.lastCrash && (RP.lastCrash.t < buf[0].t + 0.3 || RP.lastCrash.t > end)) RP.lastCrash = null;
       if (RP.lastCrash && end - RP.lastCrash.t < 10) t1 = Math.min(end, RP.lastCrash.t + 1.6);
       const t0 = Math.max(buf[0].t, t1 - secs);
       RP.frames = buf.filter((f) => f.t >= t0 && f.t <= t1);

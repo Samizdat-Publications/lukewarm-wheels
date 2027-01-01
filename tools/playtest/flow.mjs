@@ -48,6 +48,7 @@ const out = await p.evaluate(async ([secs, seed]) => {
   }
   // replay
   await go(6); key('r'); await go(1); const was = HW.replay.active; ok(was, 'replay opens'); await go(20); if (HW.replay.active) { key('r'); await go(1); } ok(!HW.replay.active && !M.paused, 'replay closes, world runs: ' + M.paused);
+  if (!sim.race) { HW.replay.lastCrash = { t: sim.time, pos: { x: 0, y: 5, z: 0 }, r: 22 }; HW.ui.reset(); await go(4); key('r'); await go(1); ok(HW.replay.active, 'replay opens soon after a reset'); if (HW.replay.active) { key('r'); await go(1); } await go(4); }
   // photo
   key('p'); await go(0.5); key('f'); const T0 = sim.time; await go(1); ok(sim.time === T0, 'photo freeze stops time'); key('Escape'); await go(0.5); if (HW.photo.on) { HW.photo.toggle(false); fail('Esc left photo on'); } await go(0.5); ok(sim.time > T0, 'time runs after photo');
   // showroom mid play
