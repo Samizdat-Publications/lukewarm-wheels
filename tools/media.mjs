@@ -2,11 +2,11 @@
 // into what the landing page and the README use:
 //
 //   site/media/<clip>.mp4 + .jpg   1280 px H.264 clips and their posters (the landing page)
-//   site/media/hero.mp4 + .jpg     the hero reel: several cuts joined with crossfades, 1600 px
+//   site/media/hero.mp4 + .jpg     the hero reel: several cuts joined with crossfades, up to 1600 px
 //   site/media/og.jpg              1200x630 social card
 //   site/media/progress/NN.jpg     the milestone frames from docs/progress, 640 px
 //   docs/media/*.gif               README GIFs, 560-720 px, 12 fps, one palette per clip
-//   docs/media/still-*.jpg         README stills, 1600 px
+//   docs/media/still-*.jpg         README stills, up to 1600 px
 //
 //   node tools/media.mjs [site|hero|gif|stills|og|progress ...]   (default: all)
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -27,34 +27,45 @@ const want = process.argv.slice(2);
 const doing = (k) => !want.length || want.includes(k);
 
 // ------------------------------------------------------------ the cuts (seconds into each raw clip)
-// site clips: [name, raw clip, start, duration, poster at]
+// Director clips differ from take to take: look at the raw footage and set these again after filming.
+// site clips: [name, [[raw clip, start, duration], ...joined], [poster: raw clip, at]]
 const CLIPS = [
-  ['crossing', 'crossing', 0, 16, 9.5], ['crashhud', 'crashhud', 0, 11, 6], ['onboard', 'onboard', 0, 9, 2.2], ['leap', 'jumpcam', 0, 16, 2.5],
-  ['race', 'race', 0, 13, 5.5], ['forces', 'forces', 0, 9, 4], ['kitchen', 'kitchenchase', 0, 9.6, 7], ['builder', 'builder', 0, 11, 9.5],
-  ['lanes', 'lanes', 0, 10, 5], ['showroom', 'showroom', 0, 10, 5],
+  ['crossing', [['crossing', 4, 8]], ['crossing', 8.5]],
+  ['crashhud', [['crashhud', 0, 10]], ['crashhud', 6]],
+  ['onboard', [['onboard', 0, 8]], ['onboard', 4.1]],
+  ['leap', [['jumpcam', 5.35, 2.5], ['leap', 0, 3.6], ['jumpcam', 11, 1.3], ['jumpcam', 0.35, 2.2]], ['jumpcam', 5.7]],
+  ['race', [['race', 0, 7.5]], ['race', 3.2]],
+  ['forces', [['forces', 0, 8]], ['forces', 1.6]],
+  ['kitchen', [['kitchenchase', 0, 9.6]], ['kitchenchase', 7]],
+  ['builder', [['builder', 0, 11]], ['builder', 9.5]],
+  ['lanes', [['lanes', 0, 8]], ['lanes', 5]],
+  ['showroom', [['showroom', 0, 9]], ['showroom', 3.2]],
 ];
 // hero reel: [raw clip, start, duration]
-const HERO = [['crossing', 0.2, 4.6], ['onboard', 0.4, 3.4], ['crossing', 6.6, 5.2], ['jumpcam', 1, 5], ['kitchenchase', 3.4, 4.6], ['leap', 2, 4]];
+const HERO = [['crossing', 4.3, 5.3], ['onboard', 0.4, 3.2], ['jumpcam', 5.35, 2.5], ['kitchenchase', 5.3, 4], ['jumpcam', 11, 1.5], ['leap', 0, 3.4]];
 // README GIFs: [name, raw clip, start, duration, width]
 const GIFS = [
-  ['hero', 'crossing', 6.6, 5, 720], ['crash', 'crashhud', 1, 5, 560], ['onboard', 'onboard', 0.4, 4, 560],
-  ['jump', 'jumpcam', 1, 5, 560], ['kitchen', 'kitchenchase', 3, 5, 560], ['race', 'race', 0.2, 4.5, 560], ['builder', 'builder', 0.4, 7, 520],
+  ['hero', 'crossing', 5.4, 4.2, 720], ['crash', 'crashhud', 2.4, 5, 560], ['onboard', 'onboard', 0.4, 4, 560],
+  ['jump', 'jumpcam', 5.35, 2.5, 560], ['kitchen', 'kitchenchase', 5.4, 4, 560], ['race', 'race', 1, 4, 560], ['builder', 'builder', 0.4, 7, 520],
 ];
 // README stills: [name, raw clip, at]
-const STILLS = [['crossing', 'crossing', 10.5], ['leap', 'jumpcam', 4.2], ['race', 'race', 4], ['kitchen', 'kitchenchase', 7], ['forces', 'forces', 4], ['showroom', 'showroom', 2.5], ['builder', 'builder', 10], ['title', 'title', 2.5]];
+const STILLS = [['crossing', 'crossing', 8.5], ['leap', 'jumpcam', 5.7], ['race', 'race', 3.2], ['kitchen', 'kitchenchase', 7], ['forces', 'forces', 1.6], ['showroom', 'showroom', 3.2], ['builder', 'builder', 10], ['title', 'title', 2.5]];
 
-if (doing('site')) for (const [n, src, ss, t, at] of CLIPS) {
-  if (!fs.existsSync(raw(src))) { console.warn('missing', src); continue; }
+if (doing('site')) for (const [n, cuts, [still, at]] of CLIPS) {
+  const gone = [...cuts.map((c) => c[0]), still].find((c) => !fs.existsSync(raw(c)));
+  if (gone) { console.warn('missing', gone); continue; }
   const out = path.join(SITE, n + '.mp4');
-  run(['-ss', String(ss), '-t', String(t), '-i', raw(src), '-an', '-vf', 'scale=1280:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
+  run([...cuts.flatMap(([c, ss, t]) => ['-ss', String(ss), '-t', String(t), '-i', raw(c)]),
+    '-filter_complex', cuts.map((c, i) => `[${i}:v]scale=1280:-2:flags=lanczos,setsar=1,setpts=PTS-STARTPTS[v${i}];`).join('') + cuts.map((c, i) => `[v${i}]`).join('') + `concat=n=${cuts.length}:v=1:a=0[out]`,
+    '-map', '[out]', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
     '-maxrate', '2400k', '-bufsize', '4800k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
-  run(['-ss', String(ss + at), '-i', raw(src), '-frames:v', '1', '-vf', 'scale=1280:-2:flags=lanczos', '-q:v', '4', path.join(SITE, n + '.jpg')]);
+  run(['-ss', String(at), '-i', raw(still), '-frames:v', '1', '-vf', 'scale=1280:-2:flags=lanczos', '-q:v', '4', path.join(SITE, n + '.jpg')]);
   console.log('site', n, mb(out));
 }
 
 if (doing('hero')) {
   const inputs = [], parts = [], fade = 0.45;
-  HERO.forEach(([n, ss, t], i) => { inputs.push('-ss', String(ss), '-t', String(t), '-i', raw(n)); parts.push(`[${i}:v]scale=1600:-2:flags=lanczos,fps=30,settb=AVTB,setpts=PTS-STARTPTS[v${i}]`); });
+  HERO.forEach(([n, ss, t], i) => { inputs.push('-ss', String(ss), '-t', String(t), '-i', raw(n)); parts.push(`[${i}:v]scale=min(1600\\,iw):-2:flags=lanczos,fps=30,settb=AVTB,setpts=PTS-STARTPTS[v${i}]`); });
   let last = 'v0', off = HERO[0][2] - fade;
   for (let i = 1; i < HERO.length; i++) {
     const o = i === HERO.length - 1 ? 'out' : 'x' + i;
@@ -64,7 +75,7 @@ if (doing('hero')) {
   const out = path.join(SITE, 'hero.mp4');
   run([...inputs, '-filter_complex', parts.join(';'), '-map', '[out]', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-maxrate', '3000k', '-bufsize', '6000k',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
-  run(['-ss', String(HERO[0][1] + 2), '-i', raw(HERO[0][0]), '-frames:v', '1', '-vf', 'scale=1600:-2:flags=lanczos', '-q:v', '3', path.join(SITE, 'hero.jpg')]);
+  run(['-ss', String(HERO[0][1] + 0.6), '-i', raw(HERO[0][0]), '-frames:v', '1', '-vf', 'scale=min(1600\\,iw):-2:flags=lanczos', '-q:v', '3', path.join(SITE, 'hero.jpg')]);
   console.log('hero', mb(out));
 }
 
@@ -83,7 +94,7 @@ if (doing('stills')) for (const [n, src, at] of STILLS) {
 }
 
 if (doing('og')) {
-  run(['-ss', '10.5', '-i', raw('crossing'), '-frames:v', '1', '-vf', 'scale=1200:-2:flags=lanczos,crop=1200:630', '-q:v', '3', path.join(SITE, 'og.jpg')]);
+  run(['-i', path.join(ROOT, 'docs', 'progress', '30-real-paint.jpg'), '-vf', 'scale=1200:-2:flags=lanczos,crop=1200:630', '-q:v', '3', path.join(SITE, 'og.jpg')]);
   console.log('og');
 }
 
