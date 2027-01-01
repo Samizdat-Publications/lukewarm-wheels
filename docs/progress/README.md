@@ -311,6 +311,16 @@ landing read left to right. Independent critics put it at 6.5 for photorealism a
 
 *Could it run?* Yes, and the physics is unchanged (`tools/regress.mjs` identical).
 
+### 28, 29 - The closing round
+`28-crash-throws-cars.jpg`, `29-nerve-and-burnt.jpg`
+
+New Year's Day. Robots played it for hours and found what nobody had: close buttons that could not be
+pressed, a burnt pot that never looked burnt. Cars are now drawn between physics steps, so slow motion is
+smooth, and a nose that gets under another car throws it: here one leaves the loop, belly to the camera.
+Banking a hot pot pays more than banking early, so nerve is finally worth something.
+
+*Could it run?* Yes, and for the first time since v2 the physics was changed on purpose.
+
 ## Adding a frame
 
 WebGL canvases cannot be screenshotted from Node, and `toDataURL` returns an empty image once the

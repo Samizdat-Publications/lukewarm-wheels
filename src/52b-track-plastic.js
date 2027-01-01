@@ -198,6 +198,9 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
   }`;
 
   const THROUGH = `
+  // from across the room a wall's top edge is thinner than a pixel: in full sun beside a wall in the
+  // shade it lit one pixel in three, like stitching. It pales to what a whole pixel would see
+  { float thinEdge = 1.0 - 0.93 * lwFar * lwLip; reflectedLight.directDiffuse *= thinEdge; reflectedLight.directSpecular *= thinEdge * thinEdge; }
   #if NUM_DIR_LIGHTS > 0
   {
     vec3 L = directionalLights[0].direction;
@@ -239,7 +242,7 @@ float lwS(float a, float b, float x){ return smoothstep(a, b, x); }`;
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + THROUGH);
       HW.probe.use(sh);
     };
-    m.customProgramCacheKey = () => 'lw-track-11';
+    m.customProgramCacheKey = () => 'lw-track-12';
     // the shadow box is fitted to each set after the track is built: read its depth when drawing
     m.userData.sync = () => { const c = HW.render.key.shadow.camera; u.uChan.value.w = 1 / (c.far - c.near); };
     return m;

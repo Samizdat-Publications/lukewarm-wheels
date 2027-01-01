@@ -195,7 +195,7 @@
       }
       if (clips.children.length) group.add(bake(clips));
       // end buffers and other solid blocks (the same boxes Rapier collides with)
-      const bufMat = PL.solid({ color: 0xb5161c, rough: 0.33, grain: [0.12, 0.12] });
+      const bufMat = PL.solid({ color: 0xb5161c, rough: 0.56, grain: [0.12, 0.12] });      // satin: a glossy flat face mirrored the whole window, in pink
       for (const b of L.solids || []) {
         if (b.kind !== 'buffer') continue;
         const m = new T.Mesh(PL.box(b.h[0] * 2, b.h[1] * 2, b.h[2] * 2, 0.16), bufMat);
@@ -234,7 +234,10 @@
             mark(sp.x + ax * 1.83, y0 + dn * 0.795, sp.z - az * 0.5);
           }
           // four tapering legs, braced in alternating diagonals with a ring at every bay
-          const yb = 1.05, len = Math.abs(h - y0) - yb;
+          // under a slope the flat top came up through the lane on its high side: there the legs stop
+          // lower and the head tips to the floor it carries, as the real ones do
+          const fr = !sp.clip && sp.track ? sp.track.frame(sp.s, {}) : null, steep = fr ? Math.sqrt(Math.max(0, 1 - fr.uy * fr.uy)) / Math.max(fr.uy, 0.4) : 0;
+          const yb = 1.05, len = Math.abs(h - y0) - yb - Math.min(0.7, steep);
           if (len > 0.4) {
             const wAt = (t) => 1.12 - 0.5 * t, bays = Math.max(1, Math.round(len / 2.7));
             const P = (t, i) => { const w = wAt(t), sx = i === 0 || i === 3 ? -1 : 1, sz = i < 2 ? -1 : 1; return [sp.x + sx * w, y0 + dn * (yb + len * t), sp.z + sz * w]; };
@@ -251,6 +254,7 @@
           // head of the tower and a bracket reaching across to grip the channel
           const head = new T.Mesh(PL.box(1.8, 1.0, 1.8, 0.16), mat);
           head.position.set(sp.x, h - (sp.clip ? 0 : 0.4), sp.z);    // a free-standing head sits just under the floor
+          if (fr) { const q = HW.Q.fromTo({ x: 0, y: 1, z: 0 }, { x: fr.ux, y: fr.uy, z: fr.uz }); head.quaternion.set(q.x, q.y, q.z, q.w); head.position.y -= 0.12 * steep; }
           g.add(head);
           if (sp.clip) {
             const a = new T.Vector3(sp.x, h, sp.z), b = new T.Vector3(sp.clip[0], sp.clip[1], sp.clip[2]);
