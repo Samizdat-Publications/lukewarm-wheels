@@ -25,6 +25,7 @@
     jointKick: 10,       // [E] cm/s max sideways twitch at a joint
     jointHop: 5,         // [E] cm/s max hop at a joint
     wheelSpread: 0.07,   // [E] car-to-car spread (sd) in rolling resistance
+    runSpread: 0.1,      // [E] and from one race to the next: how it sat on the gate, where the axles lie in their slots
     seed: null,          // RNG seed; null = different every load
     set: null,           // track set id (35-sets.js); null = Criss Cross Crash
 

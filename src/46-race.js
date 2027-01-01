@@ -163,6 +163,9 @@
       for (const r of this.current) {
         const c = r.car;
         c.held = false; c.finished = false; c.lapStartT = sim.time;
+        // no car runs the same race twice
+        if (c.crrBase == null) c.crrBase = c.crrMul;
+        c.crrMul = c.crrBase * M.clamp(1 + (sim.cfg.runSpread || 0) * sim.rng.gauss(), 0.8, 1.25);
         r.e0 = Object.assign({}, c.energy);
         r.y0 = c.pos.y;
       }

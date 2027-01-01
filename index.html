@@ -548,6 +548,18 @@
     #ui > #brand { right: auto; } #builder { left: var(--gut); right: auto; width: 400px; top: var(--gut); height: auto; }
     #showroom { right: auto; width: 316px; top: var(--gut); max-height: none; }
   }
+  /* a big monitor is further away: every panel grows out of its own corner (the pot, in 77-heat-ui) */
+  @media (min-width: 1700px) and (min-height: 900px) {
+    :root { --ui-z: 1.25; }
+    #ui > :is(#brand, #challenge, #race, #garage, #cambar, #dock) { scale: var(--ui-z); }
+    #ui > :is(#brand, #challenge, #race) { transform-origin: 0 0; } #ui > :is(#garage, #cambar) { transform-origin: 100% 0; }
+    #ui > :is(#challenge, #race, #garage) { top: calc(var(--top) + 48px * var(--ui-z) + var(--st)); }
+    #ui > #dock { transform-origin: 0 100%; right: auto; width: calc((100% - 2 * var(--gut)) / var(--ui-z)); }
+    #ui > #trophy-toast { bottom: calc(var(--dock, 70px) * var(--ui-z) + var(--gut) + 14px); }
+  }
+  @media (min-width: 2300px) and (min-height: 1200px) { :root { --ui-z: 1.6; } }
+  /* the challenge's line and the pot side by side: on a narrow window the line goes under it */
+  @media (min-width: 721px) and (max-width: 1040px) { #challenge .sum { max-width: 104px; white-space: normal; } }
   @media (prefers-reduced-motion: reduce) { #toast.show { animation: none; } #toast, .switch i, #garage, #trophy-toast, #power .more, button { transition: none !important; } #replay-badge .dot { animation: none; } }
 </style>
 <script type="importmap">

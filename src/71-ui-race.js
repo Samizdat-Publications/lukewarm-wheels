@@ -159,11 +159,17 @@
     playing() { return !((HW.title && HW.title.isOpen) || (HW.showroom && HW.showroom.active) || (HW.builderUI && HW.builderUI.panel) || (HW.photo && HW.photo.on)); },
     open() { const r = R.sim.race, s = r && r.state; return s === 'staging' || s === 'staged'; },
 
-    // the chance of winning this heat, from this session's results, softened so one race proves little
+    // the chance of winning this heat. Before anyone has raced, from what can be read off the car:
+    // its wheels, its weight and its shape. Then from this session's results, which weigh more the
+    // more of them there are. How its own axles roll is never shown: that is what the bet is about.
     chance(car) {
-      const s = (c) => { const f = R.form.get(c) || { w: 0, n: 0 }; return (f.w + 0.5) / (f.n + 2); };
-      const all = (R.sim.race.current || []).reduce((a, r) => a + s(r.car), 0);
-      return all ? s(car) / all : 0.25;
+      const race = R.sim.race, cur = (race.current || []).map((r) => r.car);
+      if (!cur.includes(car)) return 0.25;
+      const share = (w) => { const all = cur.reduce((a, c) => a + w(c), 0); return (c) => w(c) / all; };
+      const drag = (c) => c.crr + 0.5 * R.sim.cfg.airRho * c.CdA / c.m * 60;      // as a slope: air at a strip's middling speed
+      const paper = share((c) => Math.exp(-drag(c) * 400));
+      const form = (c) => { const f = R.form.get(c) || { w: 0, n: 0 }; return (f.w + 3 * paper(c)) / (f.n + 3); };
+      return share(form)(car);
     },
     pays(car) { return HW.math.clamp(Math.round(5 / R.chance(car)) * 10, 60, 900); },
 

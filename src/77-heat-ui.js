@@ -36,6 +36,7 @@
   #heat.l5 .over { display: block; }
   #heat .puff { position: absolute; width: 34px; height: 25px; opacity: 0; display: none; pointer-events: none; --dx: -30px; } #heat svg.cloud { width: 34px; height: 25px; }
   #heat .puff.r { --dx: 30px; } #heat.l5 .puff, #heat.l4 .puff.s { display: block; animation: heatPuff 1.35s ease-out infinite; } #heat.l4 .puff { animation-duration: 2.1s !important; }
+  :is(#heat, #heat-say, #run) { scale: var(--ui-z, 1); transform-origin: 0 0; }
   #heat[hidden], body.building #heat, body.building #heat-pops, body.building #heat-say { display: none !important; }
   #heat svg { display: block; width: 94px; height: 72px; overflow: visible; }
   #heat .zone { opacity: .34; transition: opacity .3s; } #heat .zone.on { opacity: 1; }
@@ -299,7 +300,8 @@
     // top centre if the plate and the camera button leave room, else the first clear row below them
     place() {
       U.placeT = 1;
-      const W = innerWidth, on = HW.heat.active, w = U.el.offsetWidth || (on ? 0 : 340), hgt = U.el.offsetHeight;
+      const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-z')) || 1;      // panels are drawn larger on a big monitor
+      const W = innerWidth, on = HW.heat.active, w = z * (U.el.offsetWidth || (on ? 0 : 340)), hgt = z * U.el.offsetHeight;
       if (!w) return;
       const box = (id) => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.width ? r : null; };
       const br = box('brand'), cb = box('cambar'), lo = br ? br.right + 8 : 8, hi = cb ? cb.left - 8 : W - 8;
@@ -307,16 +309,16 @@
       let x = (W - w) / 2, y = top;
       if (hi - lo >= w) x = Math.max(lo, Math.min(hi - w, x));
       else y = Math.max(br ? br.bottom : 0, cb ? cb.top + 44 : 0) + 8;
-      const dk = document.getElementById('dock'), deck = on ? U.deck || (U.last.has ? 24 : 0) : 0;
+      const dk = document.getElementById('dock'), deck = z * (on ? U.deck || (U.last.has ? 24 : 0) : 0);
       U.z = Math.max(1, Math.min(1.3, W / 1280));
-      Object.assign(U.box, { x: x + w / 2, w, b: y + hgt + deck, d: innerHeight - (dk ? dk.offsetHeight : 70) - 16 });
+      Object.assign(U.box, { x: x + w / 2, w, b: y + hgt + deck, d: innerHeight - z * (dk ? dk.offsetHeight : 70) - 16 });
       const key = [Math.round(x), Math.round(y), w, hgt, deck].join();
       if (key === U.last.place) return;
       U.last.place = key;
       U.el.style.left = Math.round(x) + 'px'; U.el.style.top = Math.round(y) + 'px';
       // for whatever hangs from the gauge: the stub (at --heat-y), then the caption and the banners
       const R = document.documentElement.style, put = (k, v) => R.setProperty(k, Math.round(v) + 'px');
-      put('--heat-y', y + hgt); put('--heat-b', y + hgt + deck); put('--heat-x', x); put('--heat-w', w);
+      put('--heat-y', y + hgt); put('--heat-b', y + hgt + deck); put('--heat-x', x); put('--heat-w', w / z);
     },
 
     update(dt, sim) {
