@@ -14,7 +14,7 @@
   S.crissCross = {
     id: 'crissCross', name: 'Criss Cross Calamity', year: 2010, floor: 'rug',
     tag: 'motorised hub · two loops · four crash points',
-    blurb: 'Modelled on the 2010 <b>Criss Cross Crash</b> set (Mattel V2791) and the 1999 five-pack of the same name, down to the D cells and the foam. One continuous circuit runs through a red hub, two tall loops and two low banked sweeps. The four lanes in the hub cross in a <b>#</b>: four crash points.',
+    blurb: 'Modelled on a real motorised set from 2010, measured off its instruction sheet, down to the D cells and the foam. One continuous circuit runs through a red hub, two tall loops and two low banked sweeps. The four lanes in the hub cross in a <b>#</b>: four crash points.',
     params: {
       hubLane: 3.0,        // [E] lane centreline offset from the hub axes (lanes 6 cm apart)
       hubHalf: 14.5,       // [E] hub arm half-length: lanes leave the hub at +-14.5 cm
@@ -83,7 +83,8 @@
     ],
     start: { track: 'drop', s: 2 },
     autoStart: { cars: 3, every: 2.2 },
-    view: { camera: [-125, 80, 135], orbit: [40, 12, 0], look: [40, 12, 0] },
+    // opens from beside the landing: the tower, the gap and the finish read left to right, the gap nearest
+    view: { camera: [-125, 80, 135], orbit: [40, 12, 0], look: [40, 12, 0], open: { from: [116, 42, 90], at: [38, 15, 0] } },
   };
 
   // ---------------------------------------------------------------- #3 Loop & Leap
@@ -162,7 +163,8 @@
     tracks: [lane(0), lane(1), lane(2), lane(3)],
     start: { track: 'lane1', s: 4 },
     race: { lanes: ['lane1', 'lane2', 'lane3', 'lane4'], hold: 4 },
-    view: { camera: [-200, 85, 140], orbit: [30, 10, 0], look: [30, 10, 0] },
+    // opens over the start gate: the four racers near, the whole strip running away to the finish
+    view: { camera: [-200, 85, 140], orbit: [30, 10, 0], look: [30, 10, 0], open: { from: [-164, 99, -15], at: [-50, 17, 7], tall: [[-160, 116, -4], [-46, 8, 0]] } },
   };
 
   // ---------------------------------------------------------------- #5 Kitchen Table Grand Prix
@@ -248,6 +250,6 @@
     start: { track: 'table', s: 8 }, startV: 250,
     autoStart: { cars: 3, every: 3 },
     challenge: { cars: 5, laps: 3 },
-    view: { camera: [280, 170, 150], orbit: [0, 20, 95], look: [0, 20, 95], bound: 150 },
+    view: { camera: [280, 170, 150], orbit: [0, 20, 95], look: [0, 20, 95], bound: 150, open: { from: [203, 62, 233], at: [46, 24, 80] } },
   };
 })(window.HW);

@@ -288,6 +288,48 @@ photo mode, rooms closed on all four sides.
 The landing page at https://lukewarm-wheels.pages.dev, the sim at `/play/`. Every clip on it was
 filmed from the sim by `tools/film.mjs` on a virtual clock at 60 fps.
 
+## 24 - 2026-12-31 - golden hour
+`24-2026-12-31-golden-hour.jpg`, `25-2026-12-31-title.jpg`
+
+The whole look rebuilt in one sprint: late sun through a window onto an oak floor and a shell-pile
+rug, a lens that focuses like a macro camera, translucent track, and a HUD printed like the card of a
+toy blister pack. And the name became the game: near misses, laps and landed jumps heat an unbanked
+pot from LUKEWARM to BOILING, a hard crash burns it, B banks it. A 90 second timed heat with medals,
+an overdrive that trips its cut-out, a soundtrack in six stems that builds with the heat, and an
+announcer who is never impressed. Both frames are from the software renderer (`tools/look.mjs`).
+
+*Could it run?* Everything it could before, bit for bit (`tools/regress.mjs` identical).
+
+### 26, 27 - The photoreal round
+`26-2026-12-31-photoreal-round.jpg`, `27-2026-12-31-drop-jump.jpg`
+
+The same day, second session. The track turned out to have been drawn inside out since v1, which was why
+cars seemed to hover. Photographed oak, carpet and leather; both rooms rebuilt; cars rebuilt with cabins and
+real paint; gloss that mirrors the room it stands in; wool that pushes up round whatever stands on it; a new
+logo, a tired hot water bottle on wheels. Drop & Jump now opens beside the gap, so the drop, the flight and the
+landing read left to right. Independent critics put it at 6.5 for photorealism and 7 for art direction.
+
+*Could it run?* Yes, and the physics is unchanged (`tools/regress.mjs` identical).
+
+### 28, 29 - The closing round
+`28-crash-throws-cars.jpg`, `29-nerve-and-burnt.jpg`
+
+New Year's Day. Robots played it for hours and found what nobody had: close buttons that could not be
+pressed, a burnt pot that never looked burnt. Cars are now drawn between physics steps, so slow motion is
+smooth, and a nose that gets under another car throws it: here one leaves the loop, belly to the camera.
+Banking a hot pot pays more than banking early, so nerve is finally worth something.
+
+*Could it run?* Yes, and for the first time since v2 the physics was changed on purpose.
+
+### 30 - Real paint
+`30-real-paint.jpg`
+
+The last complaint left standing: up close, the cars read as bare plastic. Half of every metallic colour
+was plain diffuse paint, and the lacquer had a soft sheen with nothing in it. Now the colour lies on polished
+metal, and the clear coat mirrors the room's own window, bars and all.
+
+*Could it run?* Yes: this is version two.
+
 ## Adding a frame
 
 WebGL canvases cannot be screenshotted from Node, and `toDataURL` returns an empty image once the

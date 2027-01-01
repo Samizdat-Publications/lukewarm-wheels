@@ -121,15 +121,23 @@
       sim.emit('raceStage', { race: this });
     }
 
-    start() { if (this.state === 'staged') { this.state = 'countdown'; this.t = 0; } }
+    // the entrants nobody has picked up since: a car the player lifts off sits this heat out
+    still() { return this.current.filter((r) => r.car.mode !== 'parked'); }
+
+    start() {
+      if (this.state !== 'staged') return;
+      if (!this.still().length) { this.stage(this.current.map((r) => r.car)); return; }      // the track was cleared: set them out again
+      this.state = 'countdown'; this.t = 0;
+    }
 
     step(h) {
       const sim = this.sim;
       this.t += h;
       for (const c of sim.cars) if (c.held && c.mode === 'track') { c.v = 0; c.s = this.holdS; c.stallT = 0; }
       if (this.state === 'staging') {
-        if (this.current.every((r) => r.car.mode === 'track' && r.car.held)) { this.state = 'staged'; this.t = 0; }
-        else if (this.t > 12) this.stage(this.current.map((r) => r.car));      // something got stuck: try again
+        const here = this.still();
+        if (here.every((r) => r.car.mode === 'track' && r.car.held)) { this.state = 'staged'; this.t = 0; }
+        else if (this.t > 12) this.stage(here.map((r) => r.car));      // something got stuck: try again
       } else if (this.state === 'staged') {
         if (this.auto && this.t > 0.6) this.start();
       } else if (this.state === 'countdown') {
@@ -140,6 +148,7 @@
         for (const r of this.current) {
           const c = r.car;
           if (r.time != null || r.dnf) continue;
+          if (c.mode === 'parked') r.dnf = 'was picked up';
           if (c.mode === 'track' && Math.abs(c.v) < 4 && this.t > 1) r.dnf = 'ran out of speed';
         }
         if (this.current.every((r) => r.time != null || r.dnf) || this.t > 8) this.finish();
@@ -154,6 +163,9 @@
       for (const r of this.current) {
         const c = r.car;
         c.held = false; c.finished = false; c.lapStartT = sim.time;
+        // no car runs the same race twice
+        if (c.crrBase == null) c.crrBase = c.crrMul;
+        c.crrMul = c.crrBase * M.clamp(1 + (sim.cfg.runSpread || 0) * sim.rng.gauss(), 0.8, 1.25);
         r.e0 = Object.assign({}, c.energy);
         r.y0 = c.pos.y;
       }

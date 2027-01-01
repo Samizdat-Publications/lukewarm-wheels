@@ -8,9 +8,12 @@
   // which set: #s.<id> in the URL (an artifact passes only a bare #token)
   const tok = (location.hash || '').slice(1);
   main.bootToken = tok;
-  if (tok.startsWith('s.') && HW.sets[tok.slice(2)]) HW.config.set = tok.slice(2);
-  // a Track Builder code: the link carries the whole track
-  if (tok.startsWith('t.')) { const set = HW.builderCodec.toSet(tok.slice(2)); if (set) { HW.sets.custom = set; HW.config.set = 'custom'; } }
+  if (tok.startsWith('s.') && Object.keys(HW.sets).includes(tok.slice(2))) HW.config.set = tok.slice(2);
+  // a Track Builder code: the link carries the whole track (null if it is damaged)
+  if (tok.startsWith('t.')) { const set = HW.builderUI.safeSet(tok.slice(2)); if (set) { HW.sets.custom = set; HW.config.set = 'custom'; } }
+  main.badLink = /^[st]\./.test(tok) && !HW.config.set;
+  // Back, or a new link pasted over this one, changes only the hash: load what it asks for
+  addEventListener('hashchange', () => { if (location.hash.slice(1) !== tok) location.reload(); });
   const bootSet = HW.sets[HW.config.set || 'crissCross'];
   try {
     const bs = document.getElementById('boot-sub');
@@ -25,14 +28,18 @@
     try { q = localStorage.getItem('hw.quality') || q; } catch (e) { /* storage blocked */ }
     // a laptop iGPU or a phone gets medium to start with
     if (/Mobi|Android/i.test(navigator.userAgent) && q === 'high') q = 'medium';
+    if (!['low', 'medium', 'high'].includes(q)) q = 'medium';
     HW.render.quality = q;
     HW.render.init(canvas);
-    const sim = (HW.sim = new HW.Sim({ RAPIER: window.RAPIER || null }));
+    const sim = (HW.sim = makeSim());
     HW.render.fitShadows(sim.layout.bounds, sim.layout.solids);
     HW.world.build(HW.render.scene);
     HW.room.build(HW.render.scene, sim.layout);
+    if (HW.dressing) HW.dressing.build(HW.render.scene, sim.layout);
+    HW.probe.take(HW.room.group, sim.layout.bounds.centre);      // before the track stands in the way
     HW.renderTrack.build(HW.render.scene, sim.layout);
     HW.renderHub.build(HW.render.scene, sim.layout);
+    HW.rugContact.build(HW.render.scene);
     HW.renderProps.build(HW.render.scene, sim);
     HW.renderRace.build(HW.render.scene, sim);
     HW.renderCars.build(HW.render.scene, sim);
@@ -46,7 +53,17 @@
     if (HW.trophies) HW.trophies.init(sim);
     if (HW.photo) HW.photo.init(sim);
     HW.title.init(sim);
+    if (HW.heat) HW.heat.init(sim);
+    if (HW.heatUI) HW.heatUI.init(sim, document.getElementById('ui'));
+    if (HW.overdrive) HW.overdrive.init(sim, document.getElementById('ui'));
+    if (HW.carTags) HW.carTags.init(sim);
+    if (HW.run) HW.run.init(sim);
+    if (HW.runUI) HW.runUI.init(sim, document.getElementById('ui'));
+    if (HW.music && HW.music.init) HW.music.init(sim);
+    if (HW.voice) HW.voice.init();
+    if (HW.cues) HW.cues.init();
     setupPicking(canvas, sim);
+    if (main.badLink) HW.ui.hint.textContent = 'That link is damaged and does not build, so here is the first set instead.';
 
     // open running: booster on, a few cars dropped in one after another (a race strip stages its own)
     if (HW.config.autoStart && !sim.race) {
@@ -57,14 +74,26 @@
     }
     document.getElementById('boot').classList.add('gone');
     main.last = performance.now();
-    main.fpsT = 0; main.frames = 0; main.lowFrames = 0;
     requestAnimationFrame(frame);
   }
 
-  main.setSlow = (on) => { main.slow = on; HW.config.timeScale = on ? 0.25 : 1; };
-  // temporary slow motion (crash cam); restores whatever was set before
+  // a track that decodes can still fail to build (runs in an impossible order): play set 1 instead
+  function makeSim() {
+    const make = () => new HW.Sim({ RAPIER: window.RAPIER || null });
+    if (HW.config.set !== 'custom') return make();
+    try { return make(); } catch (e) { console.warn('[link]', e && e.message); HW.config.set = null; main.badLink = true; return make(); }
+  }
+
+  // The world stands still while anyone holds it: the replay, a frozen photo, the showroom, the
+  // builder. Each lets go of its own hold only, so closing one never sets another one's cars off.
+  const holds = new Set();
+  main.hold = (who, on) => { if (on) holds.add(who); else holds.delete(who); main.paused = holds.size > 0; };
+
+  main.setSlow = (on) => { main.slow = on; HW.config.timeScale = main.slowBefore = on ? 0.25 : 1; };
+  // temporary slow motion (crash cam); restores whatever was set before. Not in a timed heat:
+  // its ninety seconds are real ones, and a cinematic must not eat them
   main.slowmo = (scale, secs) => {
-    if (main.slowmoT > 0) return;
+    if (main.slowmoT > 0 || (HW.run && HW.run.state === 'running')) return;
     main.slowBefore = HW.config.timeScale;
     HW.config.timeScale = Math.min(HW.config.timeScale, scale);
     main.slowmoT = secs;
@@ -75,20 +104,25 @@
     let dt = (now - main.last) / 1000;
     main.last = now;
     if (!(dt > 0)) return;
+    HW.govern.frame(dt);      // first: a change of resolution clears the canvas, and this frame refills it
     main.step(Math.min(dt, 0.1));
-    autoQuality(dt);
   }
 
   // one frame of everything (also driven by hand from tests, where rAF may be throttled)
   main.step = (dt) => {
     const sim = HW.sim;
-    if (HW.showroom.active) { HW.showroom.frame(dt); return; }
+    if (HW.showroom.active) { HW.showroom.frame(dt); hear(dt, sim); return; }
     // the Track Builder shows only its preview: the set and its cars stay hidden and still
-    if (HW.builderUI && HW.builderUI.panel) { HW.cam.update(dt, sim); HW.render.render(dt); return; }
+    if (HW.builderUI && HW.builderUI.panel) { HW.cam.update(dt, sim); HW.render.render(dt); hear(dt, sim); return; }
     if (main.slowmoT > 0) { main.slowmoT -= dt; if (main.slowmoT <= 0) HW.config.timeScale = main.slow ? 0.25 : main.slowBefore || 1; }
+    if (HW.overdrive && !main.paused) HW.overdrive.update(dt, sim);
     if (!main.paused) sim.update(dt);
     HW.replay.update(dt, sim);
+    if (HW.heat && !main.paused) HW.heat.update(dt * HW.config.timeScale, sim);
+    if (HW.run && !main.paused) HW.run.update(dt, sim);
     HW.fx.update(dt);
+    if (HW.world.update) HW.world.update(dt, sim);
+    if (HW.dressing && HW.dressing.update) HW.dressing.update(dt, sim);
     HW.renderHub.update(dt, sim);
     HW.renderProps.update(dt, sim);
     HW.renderRace.update(dt, sim);
@@ -98,14 +132,23 @@
     HW.render.render(dt);
     HW.ui.update(dt, sim);
     HW.uiRace.update(dt, sim);
-    if (HW.audio && HW.audio.update) {
-      try {
-        const c = HW.render.camera;
-        const fwd = new window.THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion), up = new window.THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
-        HW.audio.update(dt, sim, { pos: c.position, fwd, up });
-      } catch (e) { /* audio must never stop the game */ }
-    }
+    if (HW.heatUI) HW.heatUI.update(dt, sim);
+    if (HW.carTags) HW.carTags.update();
+    if (HW.runUI) HW.runUI.update(dt, sim);
+    if (HW.music && HW.music.update) { try { HW.music.update(dt, sim); } catch (e) { /* music must never stop the game */ } }
+    hear(dt, sim);
   };
+
+  // every frame, also behind the showroom and the builder: the sound has to be told that the
+  // cars stand still, or the motor and the wheels hold their last note
+  function hear(dt, sim) {
+    if (!HW.audio || !HW.audio.update) return;
+    try {
+      const c = HW.render.camera;
+      const fwd = new window.THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion), up = new window.THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
+      HW.audio.update(dt, sim, { pos: c.position, fwd, up });
+    } catch (e) { /* audio must never stop the game */ }
+  }
 
   // dev server only: step by hand and save the canvas (tools/serve.mjs writes docs/screenshots/)
   if (typeof location !== 'undefined' && location.hostname === 'localhost') {
@@ -118,29 +161,13 @@
     window.__look = (pos, target) => { HW.cam.setMode('orbit'); HW.cam.blend = null; HW.cam.controls.autoRotate = false; HW.cam.controls.target.set(...target); HW.cam.camera.position.set(...pos); HW.cam.controls.update(); };
   }
 
-  // drop a quality level if the frame rate stays low for a few seconds
-  function autoQuality(dt) {
-    main.age = (main.age || 0) + dt;
-    // skip start-up (texture painting, shader compiles) and throttled or hidden frames
-    if (main.age < 6 || dt > 0.09 || document.visibilityState !== 'visible') { main.fpsT = 0; main.frames = 0; return; }
-    main.fpsT += dt; main.frames++;
-    if (main.fpsT < 2) return;
-    const fps = main.frames / main.fpsT;
-    main.fpsT = 0; main.frames = 0;
-    main.fps = fps;
-    if (fps < 40 && document.visibilityState === 'visible') main.lowFrames++; else main.lowFrames = 0;
-    if (main.lowFrames >= 3) {
-      main.lowFrames = 0;
-      const next = HW.render.quality === 'high' ? 'medium' : HW.render.quality === 'medium' ? 'low' : null;
-      if (next) HW.render.setQuality(next);
-    }
-  }
-
   function setupPicking(canvas, sim) {
     const T = window.THREE, ray = new T.Raycaster(), ndc = new T.Vector2();
     let down = null;
     canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; HW.ui.firstGesture(); });
     canvas.addEventListener('pointerup', (e) => {
+      // the showroom and the builder draw on the same canvas: the set behind them is not there
+      if (HW.showroom.active || (HW.builderUI && HW.builderUI.panel)) return;
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 500) return;
       const r = canvas.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -157,13 +184,25 @@
     });
   }
 
-  if (window.__hwLibsReady) boot();
-  else addEventListener('hw:libs-ready', () => {
-    try { boot(); }
-    catch (e) {
+  // Any first press starts the game's sound, not only the ones with a button behind them. This
+  // listens before the screens do, because Enter on the title or on START A HEAT stops there.
+  // (The sound button and its key do it themselves: there the first press means "on".)
+  const wake = (e) => {
+    if (!HW.sim || e.key === 'Escape' || /^m$/i.test(e.key || '') || (e.target.closest && e.target.closest('#btn-sound'))) return;
+    for (const t of ['pointerdown', 'keydown']) removeEventListener(t, wake, true);
+    HW.ui.firstGesture();
+  };
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, wake, true);
+
+  // the photographed materials decode first (a few tens of milliseconds), then the scene is built
+  function start() {
+    const scans = HW.scans ? HW.scans.load() : Promise.resolve();
+    scans.then(boot).catch((e) => {
       console.error(e);
       const el = document.getElementById('boot-err');
       if (el) { el.hidden = false; el.textContent = 'Something broke while building the scene:\n' + (e && e.stack || e); }
-    }
-  }, { once: true });
+    });
+  }
+  if (window.__hwLibsReady) start();
+  else addEventListener('hw:libs-ready', start, { once: true });
 })(window.HW);

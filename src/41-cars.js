@@ -82,7 +82,8 @@
         car.h += car.vh * h;
         if (car.h <= 0) {
           const hit = -car.vh;
-          car.h = 0; car.vh = 0; car.airborne = false;
+          car.h = 0; car.vh = hit > 20 ? Math.min(22, cfg.landRest * hit) : 0; car.airborne = car.vh > 0;
+          if (car.vh > 0) car.h = 1e-4;
           if (hit > 8) { sim.emit('land', { car, speed: hit }); car.energy.impact += 0.5 * m * hit * hit; }
         }
       }
@@ -207,13 +208,23 @@
       }
       car.wheelSpin += v / car.entry.wheelRadiusCm * h;
       // an open run ends: a buffer, a lip, or the next track of the graph
-      if (!path.closed && (car.s > path.length || car.s < 0)) {
+      const stopAt = path.endLink && path.endLink.kind !== 'stop' ? path.length : path.length + 0.1 - car.halfLen;   // a buffer meets the nose
+      if (!path.closed && (car.s > stopAt || car.s < 0)) {
         const end = sim.trackEnd(car, path);
         if (end) return { tau: tauBack, derail: end };
       }
       if (car.h > cfg.derailLift) return { tau: tauBack, derail: 'lift' };
       if (path.noWall[f.i] && Math.abs(car.d) > W / 2 + 0.6) return { tau: tauBack, derail: 'drift' };
       return { tau: tauBack, derail: null };
+    },
+
+    // For drawing only: the pose rides one point of the track, but a car stands on two axles.
+    // Across a dip its middle hangs above the floor (2 mm in the tightest bend), over a crest it
+    // sits lower. Returns how far to raise the car along its own up.
+    seat(car) {
+      const f = car.frame, r = car.entry.wheelbaseCm / 2;
+      if (car.mode !== 'track' || !f || f.kx == null) return 0;
+      return Math.max(-0.12, Math.min(0.4, (f.kx * f.ux + f.ky * f.uy + f.kz * f.uz) * r * r / 2)) || 0;
     },
 
     // world pose from the track coordinates (car origin = running surface, centre of wheelbase)

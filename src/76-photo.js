@@ -12,26 +12,44 @@
     return el;
   };
 
+  // a viewfinder: four corners at the edge of what is saved (the whole canvas), so it reads as
+  // a camera and not as a missing HUD
+  const css = `
+  #photobar { gap: 7px; padding: 10px 11px 10px 10px; }
+  #photobar .lbl { align-self: stretch; display: flex; align-items: center; padding: 0 12px; border-radius: 3px; color: #fff6e2; font-size: 14px; background: radial-gradient(circle, #9d0d14 26%, transparent 30%) 0 0/7px 7px, var(--red); }
+  #photobar button { height: 38px; padding: 0 14px; border-color: var(--ink); }
+  #ui ~ #photobar button[aria-pressed="true"] { background: var(--ink); color: #fff6e2; }
+  #photobar.flash { box-shadow: 0 0 0 4px #fff, 0 0 0 100vmax rgba(255,255,255,.55); }
+  .photocrop { position: fixed; inset: 10px; pointer-events: none; display: none; z-index: 19; --c: #fff6e2;
+    background: linear-gradient(var(--c) 0 0) 0 0/34px 3px, linear-gradient(var(--c) 0 0) 0 0/3px 34px, linear-gradient(var(--c) 0 0) 100% 0/34px 3px, linear-gradient(var(--c) 0 0) 100% 0/3px 34px,
+      linear-gradient(var(--c) 0 0) 0 100%/34px 3px, linear-gradient(var(--c) 0 0) 0 100%/3px 34px, linear-gradient(var(--c) 0 0) 100% 100%/34px 3px, linear-gradient(var(--c) 0 0) 100% 100%/3px 34px;
+    background-repeat: no-repeat; filter: drop-shadow(0 1px 2px rgba(20,8,0,.7)); }
+  body.photo .photocrop { display: block; }
+  @media (max-width: 384px) { #photobar .lbl { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #photobar.flash { box-shadow: 0 0 0 4px #fff; } }`;
+
   const P = (HW.photo = {
     on: false, n: 0,
     init(sim) {
       P.sim = sim;
       P.freezeBtn = h('button', { 'aria-pressed': 'false', onclick: () => P.freeze(), title: 'Stop time (F)' }, 'Freeze');
       P.bar = h('div', { id: 'photobar', class: 'panel', role: 'toolbar', 'aria-label': 'Photo mode' },
-        h('span', { class: 'lbl', text: 'Photo mode · drag to frame' }),
+        h('span', { class: 'lbl', text: 'Drag to frame' }),
         P.freezeBtn,
         h('button', { class: 'hot', onclick: () => P.save(), title: 'Save a PNG (Enter)' }, 'Save photo'),
         h('button', { onclick: () => P.toggle(false), title: 'Back to the game (P or Esc)' }, 'Done'));
       P.bar.hidden = true;
-      document.body.append(P.bar);
+      const st = document.createElement('style'); st.id = 'photo-css'; st.textContent = css; document.head.append(st);
+      document.body.append(h('div', { class: 'photocrop', 'aria-hidden': 'true' }), P.bar);
       addEventListener('keydown', (e) => {
-        if (!P.on || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+        if (!P.on || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
         const k = e.key.toLowerCase();
-        if (k === 'f') { e.stopImmediatePropagation(); P.freeze(); }
-        else if (k === 'enter') { e.preventDefault(); e.stopImmediatePropagation(); P.save(); }
+        if (k === 'f') { e.stopImmediatePropagation(); if (!e.repeat) P.freeze(); }
+        else if (k === 'enter' && !document.activeElement.matches('#photobar button:focus-visible')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) P.save(); }
       }, true);
     },
     toggle(force) {
+      if (HW.showroom.active && !P.on) return;           // it has the picture, and its card would vanish
       P.on = force != null ? !!force : !P.on;
       document.body.classList.toggle('photo', P.on);
       P.bar.hidden = !P.on;
@@ -40,9 +58,8 @@
     },
     freeze(force) {
       P.frozen = force != null ? !!force : !P.frozen;
-      HW.main.paused = P.frozen;
+      HW.main.hold('photo', P.frozen);
       P.freezeBtn.setAttribute('aria-pressed', P.frozen ? 'true' : 'false');
-      P.freezeBtn.classList.toggle('hot', P.frozen);
     },
     save() {
       const cv = document.getElementById('stage');

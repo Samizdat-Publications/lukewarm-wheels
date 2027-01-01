@@ -94,7 +94,9 @@ async function main() {
     .replace(/<\/body>\s*/i, '')
     .replace(/<meta\s+charset[^>]*>\s*/i, '')
     .replace(/<meta\s+name="viewport"[^>]*>\s*/i, '');
-  if (/<(!doctype|html|head|body)/i.test(art)) return fail('artifact variant still has a document wrapper');
+  // claude.ai reads this line to describe and find the page
+  art = art.replace('</title>', '</title>\n<meta name="claude:search" content="Lukewarm Wheels, a 3D toy car track game in the browser. Die-cast cars run orange plastic track through loops, jumps, a drag strip and a kitchen; near misses fill a pot of points that the player banks before a crash burns it. Warm photoreal 1999 living room look, real physics, a track builder and a soundtrack.">');
+  if (/<(!doctype|html|head|body)\b/i.test(art)) return fail('artifact variant still has a document wrapper');
   if (!/<script type="importmap">/.test(art)) return fail('artifact variant lost the importmap');
   await writeFile(OUT_ART, art, 'utf8');
 

@@ -89,6 +89,8 @@
     const miss = tree(m).missing;
     for (let k = 0; k < miss; k++) { m.runs.push([]); m.closed.push(false); }
     const T2 = tree(m);
+    // a run with nothing to lie on has no length, and a closed one of no length never finishes building
+    if (m.runs.some((r, i) => (i ? !T2.parent[i] : m.start === 'P') && !r.some((k) => k !== 'F' && k !== 'M'))) return null;
     const hazards = [];
     const tracks = m.runs.map((run, i) => {
       const id = 'r' + i, pieces = [];
@@ -200,7 +202,8 @@
   }
 
   // Featured tracks: builder codes that show the pieces off. Each passed a test drive with
-  // all five castings (tools/simtest.mjs code <code>), except where the blurb says otherwise.
+  // all five castings (tools/simtest.mjs code <code>); the hammer and the gap in the last two
+  // take a car now and then, whichever it is.
   const FEATURED = [
     { id: 'commute', code: 'PSBOSBllSBCSBll~', name: 'The Daily Commute', tag: 'loop · corkscrew · four boosters',
       blurb: 'An oval with a loop on one straight and a corkscrew on the other. Four boosters keep it going all day, like traffic.' },
@@ -211,9 +214,9 @@
     { id: 'beltway', code: 'PBSBSbSBSbSBSbSBSb~', name: 'Banked Beltway', tag: 'four banked turns · eight boosters',
       blurb: 'Flat out on a square of banked turns with a booster on every straight. The fastest lap in the building.' },
     { id: 'leap', code: 'L9SOOSXSJ.SCSWSF', name: 'Leap of Faith', tag: 'launcher · double loop · hammer · jump · corkscrew',
-      blurb: 'A full-strength launch into a double loop, past a hammer, over a gap, through a corkscrew and a paddle wheel to the finish. Four of the five castings make it.' },
+      blurb: 'A full-strength launch into a double loop, past a hammer, over a gap, through a corkscrew and a paddle wheel to the finish. Any car can make it. It is a question of where the hammer is.' },
     { id: 'tower', code: 'TSDSBJ.SBOSF', name: 'Tower of Terror', tag: 'drop tower · down ramp · jump · loop',
-      blurb: 'Off the drop tower, down a ramp, a booster, a jump and a loop to the finish. The Aeroflash, lightest of the five, tends to fly past the catch.' },
+      blurb: 'Off the drop tower, down a ramp, a booster, a jump and a loop to the finish. Too slow off the ramp and the gap keeps the car.' },
   ];
 
   HW.builderCodec = { PIECES, STARTS, FEATURED, decode, encode, toSet, tree, deadEnds, testRun };

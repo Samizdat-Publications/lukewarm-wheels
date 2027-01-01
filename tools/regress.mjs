@@ -20,7 +20,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
 const BASE = path.join(HERE, 'regress-baseline.json');
 
-// name -> { set, cars (catalog indices), secs, seed, rapier, lone }
+// name -> { set, cars (catalog indices), secs, seed, rapier, lone, code (a Track Builder track) }
 const SCENARIOS = {
   geom:        { secs: 0 },
   'lone-0':    { lone: 0, secs: 20, seed: 1 },
@@ -35,6 +35,8 @@ const SCENARIOS = {
   'leap3-s2':  { set: 'loopLeap', cars: 3, secs: 30, seed: 2, rapier: true },
   'race-s3':   { set: 'dragStrip', cars: 5, secs: 24, seed: 3, rapier: true, race: true },
   'kitchen3-s4': { set: 'kitchenGP', cars: 3, secs: 30, seed: 4, rapier: true },
+  // ends in a finish gate with an end block behind it: every car that lands the jump must count as home
+  'tower3-s5': { code: 'TSDSBJ.SBOSF', cars: 3, secs: 30, seed: 5, rapier: true },
 };
 
 const mode = process.argv[2] || 'check';
@@ -48,6 +50,7 @@ if (mode === 'one') {
   const HW = globalThis.HW;
   if (sc.seed != null) HW.config.seed = sc.seed;
   if (sc.set) HW.config.set = sc.set;
+  if (sc.code) { HW.sets.__code = Object.assign({}, HW.builderCodec.toSet(HW.builderCodec.decode(sc.code)), { id: '__code' }); HW.config.set = '__code'; }
   const hash = createHash('sha256');
   const out = { name };
   if (name === 'geom') {

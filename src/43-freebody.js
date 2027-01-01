@@ -18,7 +18,12 @@
       const world = new R.World({ x: 0, y: -HW.units.G, z: 0 });
       world.timestep = 1 / cfg.physHz;
       // cgs: lengths are ~cm, so keep the default length unit (the legacy notes: 100 sank cars)
-      try { world.lengthUnit = 1; } catch (e) { /* older builds */ }
+      const LU = 2.5;
+      try {
+        // Rapier caps a body's speed at 400 length units a second: with 1 that was 400 cm/s
+        world.lengthUnit = LU; const ip = world.integrationParameters;
+        ip.normalizedAllowedLinearError = 0.005 / LU; ip.normalizedPredictionDistance = 0.02 / LU;
+      } catch (e) { /* older builds */ }
       const api = { R, world, bodies: new Map(), byCollider: new Map(), statics: [], foam: [], wheelRay: new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }),
         events: new R.EventQueue(true) };
       buildStatic(api, layout, cfg);

@@ -117,5 +117,17 @@
     b.w = V.add(b.w, invI(b.box, b.m, V.cross(r, J)));
   }
 
-  HW.collide = { obb, sat, contactPoint, impulse, invI };
+  // Castings are not boxes: the nose is a wedge a few millimetres off the road. In a hard hit it gets
+  // under the other car and turns part of the push upward, at the point of contact: the struck car is
+  // lifted and rolled away, the striker is held down by what it carries. jn: the blow's impulse,
+  // k: the share turned up (the blow itself loses far more than that to the metal).
+  const MAX_ROLL = 26;                                      // rad/s, about four turns a second
+  function lift(body, up, p, jn, k) {
+    const J = jn * k, r = V.sub(p, body.box.c);
+    body.v = V.addScaled(body.v, up, J / body.m);
+    const dw = invI(body.box, body.m, V.cross(r, V.scale(up, J))), l = V.len(dw), most = Math.min(MAX_ROLL, 0.3 * l);
+    if (l > 1e-6) body.w = V.addScaled(body.w, dw, most / l);
+  }
+
+  HW.collide = { obb, sat, contactPoint, impulse, invI, lift };
 })(window.HW);

@@ -35,12 +35,32 @@
     return HW.pieces.startPose({ at, heading, pitch: from.pitch || 0 });
   }
 
+  // Closing a run that overshoots its own start would fold the track back on itself. Do what you
+  // would with the real thing: put a cut-to-length straight in the far side, where the track runs
+  // the other way, until the start lies ahead again with room for a fair curve onto it.
+  const CLOSE_R = 14;              // [E] cm, the bend a closing curve should not be tighter than
+  function trimmed(ts, ctx) {
+    const list = ts.pieces, pc = list[list.length - 1];
+    if (!ctx.set.custom || !pc || pc.type !== 'join' || !(pc.id === 'close' || pc.id === 'merge') || !ts.from) return list;
+    const t0 = HW.pieces.dirOf(pc.heading, 0), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let pose = startOf(ts.from, ctx), far = -1;
+    const dry = Object.assign({}, ctx, { features: [], warnings: [], curTrack: ts.id });      // a rehearsal: boosters must not be fitted twice
+    for (let k = 0; k < list.length - 1; k++) {
+      if (far < 0 && dot(pose.t, t0) < -0.999) far = k;
+      if (HW.pieces.types[list[k].type]) pose = HW.pieces.types[list[k].type](list[k], pose, dry).pose;
+    }
+    const d = [pc.to[0] - pose.p[0], pc.to[1] - pose.p[1], pc.to[2] - pose.p[2]], ahead = dot(d, t0);
+    const side = Math.sqrt(Math.max(0, dot(d, d) - ahead * ahead)), need = Math.max(8, Math.sqrt(Math.max(0, 4 * CLOSE_R * side - side * side)));
+    if (far < 0 || dot(pose.t, t0) < 0.999 || Math.hypot(...d) > 60 || ahead > need * 0.7) return list;
+    return [...list.slice(0, far), { type: 'straight', len: need - ahead, id: 'trim' }, ...list.slice(far)];
+  }
+
   function buildTrack(ts, ctx) {
     const cfg = ctx.cfg;
     let pose = ts.from ? startOf(ts.from, ctx) : null;
     const segs = [], marks = [];
     let closed = !!ts.closed;
-    ts.pieces.forEach((pc, k) => {
+    trimmed(ts, ctx).forEach((pc, k) => {
       const id = pc.id || pc.type + k;
       if (pc.type === 'gate') { marks.push({ at: segs.length, kind: pc.kind || 'finish', id }); return; }
       // closing a circuit: only when the run really comes back to its start (a real track either
@@ -135,7 +155,8 @@
       return path.segments[path.segIdx[i]].meta.region;
     };
     // gates: a finish line, a lap line, a timing gate
-    path.gates = marks.map((m) => ({ s: m.at < segs.length ? segs[m.at].s0 : path.length, kind: m.kind, id: m.id, track: path }));
+    // one at the very end stands back from the end block, or a car would meet the block before it was through
+    path.gates = marks.map((m) => ({ s: m.at < segs.length ? segs[m.at].s0 : path.closed ? path.length : path.length - 6, kind: m.kind, id: m.id, track: path }));
 
     // joints: every piece boundary on a channel, and every 30.5 cm along a straight
     const J = [];

@@ -1,9 +1,269 @@
 # HANDOFF - live project state
 
-_Last updated: 2026-09-26 by Opus 5.5 (the v1 ship night: Lukewarm Wheels, see "v1 release
-2026-09-26" below). Update this block whenever you stop._
+_Last updated: 2027-01-01 by Claude (the closing round, next block). Update this block whenever you
+stop._
 
-## v1 release 2026-09-26 (read this first)
+## v2 release 2027-01-01 (read this first)
+
+Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
+
+- **Car paint** (`53c-car-paint`): silver and candy colours sit on near-mirror metal (metalness 0.85,
+  roughness 0.34); the clear coat and the glass mirror the room's window through `HW.probe.WINDOW`
+  (`sashSeen`, on a normal without the orange peel, or its edges fray; calmer at shallow angles, or a roof
+  burns out); `calmed()` widens the gloss of a skin that turns within a pixel (that was the white speckle).
+  The brightness boost for pale walls is capped: uncapped, everything facing the window glowed.
+- **Director** (`56-camera`): planted cameras pan with the car (`o.pan`), the dolly is rigid, empty shots end
+  after 0.4 s. Before, a third to two thirds of its time showed no car.
+  `readable` also asks `sight()`, so a car hidden behind a loop does not count; by that stricter count 18 to 29 %
+  of the time is empty, most of it the moment before a car comes through or a set where nothing moves.
+- **The rug cost most of every close picture**: its 14 pile layers were drawn before everything solid, so
+  wool hidden behind the hub was lit 14 times and painted over. Now they come last (same picture, pixel for
+  pixel), and each layer has a reach (`uReach`): all 14 within 24 cm, 7 to 46, 4 to 80. A low view over the rug
+  went from 4.3 s to 1.0 s on the software GPU, the crash camera from 4.1 to about 1. To find the next one:
+  hide the scene's children one at a time and time `render(0)` with a `readPixels` after it.
+- **Footage**: filmed in the cloud on a software GPU, 1280x720, 30 pictures a second from the 60 Hz game.
+  On a machine with a GPU `npm run film` gives 1600x900 at 60; then `npm run media`, `npm run deploy`.
+- **Deploying needs a Cloudflare login** (`npx wrangler login` on Stewart's PC holds it). A cloud session
+  has none, and a token saved as a network secret cannot work: wrangler signs its uploads with a second,
+  temporary key in the same header, which the proxy would overwrite.
+
+## Closing round 2027-01-01
+
+Stewart: "play it and test it ... see if anything shows up as a bug or if the physics engine can be
+improved for how the actual cars move ... a very polished final version as this will probably be where
+we close the project out". Same branch, same draft PR. **Not deployed**: the live site is still v1.
+
+**How cars move**
+- **`45b-draw-pose` (drawing only).** The sim moves in steps; the eye sees frames. Each car is shown
+  between two steps, one 1/480 s late, so motion is even at any refresh rate and in slow motion. Where the
+  model changes a pose outright (landing, hover, set down) the difference fades out in a few hundredths.
+  It writes the drawn pose into `car.pos/quat` after `sim.update` and takes it out before the next: code
+  that runs inside a step sees physics, code that runs in a frame sees what is drawn. It also yaws a car
+  toward its drift in the lane (0.08 s of damping; at 0.02 it twitched off the walls).
+- **Crashes throw cars.** `carLift` (`10-config`, used in `45-sim` `crash`, maths in `42-collide` `lift`): the
+  nose gets under the other car. Flips after a hit 21 to 38 %, five cars, ten seeds; nothing stuck. Overdrive
+  (5.5 cells, three cars) now crashes about half as often as it did.
+- Rapier's `lengthUnit` is 2.5: it caps speed at 400 units a second, so 1 meant 400 cm/s. The two tolerances
+  next to it must be rescaled with it, or Drop & Jump lands 82 % instead of 95 %.
+- A car meets an end block with its NOSE, so its centre stops half a car short. Anything that must be
+  reached near the end of an open track has to stand back (finish gates do: 6 cm, `33-track-build`).
+- No headway for 4 s on an open track: the hand comes. Landings bounce a little (`landRest`).
+- Wheels use the game clock (slow motion, pause). Replay keeps 120 poses a second, as drawn.
+- Left alone on purpose: loose cars on their wheels brake too hard (216 cm/s^2; Rapier averages the
+  friction). Fixing it changes how every crash settles.
+
+**Play**
+- **Nerve pays** (`48-heat` `T.nerve`): banking is worth x1.3 at TOASTY, x1.8 HOT, x2.4, x3. Before, banking at
+  once beat waiting. Drop & Jump with five cars is still a bank-fast set. Medals re-measured.
+- **Race Day** is worth betting on: every run differs a little (`runSpread`), odds come from drag and results.
+
+**Look and interface**: motion blur while riding (`50e-shutter`), the window mirrored in track and hub, a dark
+contact line under things, chase view low behind the car, a director that leaves a shot without a car in it,
+a still title, a clearer showroom, a closer Kitchen opening. Panels grow with the screen (`--ui-z` in
+`index.html`: 1.25 from 1700x900, 1.6 from 2300x1200) and touch targets are finger-sized.
+
+**Bugs found by playing**: close buttons on help, settings, trophies and the drawer could not be pressed;
+the burnt pot card never showed (a `//` comment had swallowed the code after it on one long line); tower
+heads came up through sloping lanes; far track edges lit up in dots.
+
+**The robots** (`tools/playtest/`, run them before any release): `play.mjs <set> <secs> <seed> [mobile]` presses
+random keys and buttons (`ROAM=1` adds title and builder); `flow.mjs <set> <soak secs> <seed>` plays every mode
+to its end and soaks; `heats.mjs <set> <cars> <heats>` scores whole heats at each banking level (`AT=1,2,3`);
+`balance.mjs <set> <cars> <secs> <seeds...>` counts crashes, flips and stuck cars. The last two take
+`ROOT=<other checkout>` to compare two versions. Never judge a change on one seed: scores range tenfold.
+
+**Critic, fresh, nine stills: photorealism 6.8, art direction 8** (6.5 and 7 before). Still open: orange track is close to one colour in wide views, flat kitchen cabinets with a
+near-black plinth, big banners cover the action for a second, crisp cut ends on a far track pile in Loop & Leap.
+
+## Golden hour rebuild 2026-12-31
+
+Stewart: "think through how to visually improve this game using critics to 9.5+/10 ... look at the
+whole game as you would now ... make it look better, play more compelling ... make this yours", plus
+"consider ElevenLabs for a layered soundtrack". A 35 minute sprint with about 30 parallel builders and critics,
+to be **resumed after the quota reset**. Branch `claude/zen-wozniak-f8jk3c`, draft PR
+https://github.com/Samizdat-Publications/lukewarm-wheels/pull/1. **Not deployed**: the live site is
+still v1.
+
+**The idea: "Lukewarm" is the mechanic.** Near misses, clean laps, landed jumps and more cars build
+an unbanked pot from LUKEWARM to BOILING; a hard crash burns it; B banks it. Everything else hangs
+off that heat level: score multiplier, music layers, embers, the look of the gauge.
+
+**The look:** a living-room floor in 1999 at golden hour, shot like a macro car commercial. The HUD is
+the printed card of a toy blister pack (cream die-cut card, navy keyline, red halftone, yellow
+stickers). No dark glass panels.
+
+| new or rewritten | owns |
+|---|---|
+| `48-heat` + `77-heat-ui` | the heat pot (pure logic, only listens to the sim) and its oven-dial gauge |
+| `49-heat-run` + `78-run-ui` | the 90 second timed run, medals per set, results card |
+| `79-overdrive` | hold SHIFT: raises `config.cells` for a moment; the motor heats and trips |
+| `50-render-core` `50e-shutter` | own pass chain (contact AO, depth of field, motion blur, bloom, grade), painted-room environment, the window as a function in the light shader (`HW.render.gobo`) |
+| `51` `51b` `51c` | oak floor and shell-pile rug, rooms, floor toys (`HW.propKit`; 51c needs 51b first) |
+| `52` `54` `58` | translucent track, hub, props and furniture |
+| `53` `55` | cars (flake, clearcoat, cabins), toy helicopters that fetch crashed cars, ribbons, contact shadows |
+| `56-camera` | all cameras; writes `C.focusDist` (cm) and `C.aperture` every frame for the lens; `C.kick()` |
+| `57-fx`, `57a-fx-look` | one pooled particle batch, crash light, confetti, replay; `57a` holds its shaders, the smoke picture and the height map that sparks and flakes bounce on |
+| `63-music` + `63b-music-assets` | the soundtrack engine and its generated stems |
+| `70` `71` `73` + `index.html` | HUD, Race Day panel, title rail with blister cards and first-run coach |
+
+**Bus events added:** `nearMiss {a,b,pos,gap,points}`, `heat {level,prev}`, `heatAdd {points,label,
+kind,pos,car}`, `heatBank {points,level,nerve,total,best}`, `heatBust {lost,level}`, `runStart`, `runTick`,
+`runEnd {score,medal,best,isBest}`.
+
+**See it without a browser or a server:** `node tools/look.mjs out.png --hash s.loopLeap --secs 4 --ui`
+(also `--title`, `--mobile`, `--shots "name:px,py,pz:tx,ty,tz;..."`, `--eval`). It freezes rAF, steps
+the sim by hand, prints page errors and exits 2 if there were any. In a cloud container set
+`LOOK_VENDOR` to a folder where `npm i three@0.185.1 @dimforge/rapier3d-compat@0.20.0` was run, and
+copy `rapier.mjs` from there to `tools/vendor/` for the regression (`fetch-rapier.mjs` fails there).
+
+**The soundtrack:** six stems from ElevenLabs Music (lounge, bass, drums, guitar, brass, perc: one E
+minor vamp, 120 BPM, 8 bars) and four stings. `python3 tools/sfx/stems.py <folder of takes>` finds
+tempo, beat phase and key, aligns every stem to the drums, cuts and packs `63b-music-assets.js`.
+The engine starts all stems on one clock tick and only opens gains, so layers cannot drift.
+
+**The announcer (`64-voice` + `64b`):** a formal broadcaster reading very small news ("Hot.
+Allegedly."). ElevenLabs speech, voice "Daniel, Steady Broadcaster", cut by `tools/sfx/voice.py`. One
+line at a time with a priority and a rest after it; he ducks the music and follows the sound toggle.
+`HW.voice.setEnabled(false)` switches him off. **`65-cues`:** the timed heat's clockwork (beats, ticks,
+bell) and the overdrive's cut-out, synthesised.
+
+### Photoreal round (same day, second session)
+
+Stewart: "Try to make it as photorealistic as possible and smooth out any bugs etc." Not deployed.
+
+- **The track was drawn inside out since v1.** Every face was wound backwards, so from above you saw
+  the underside, 2 mm too low and lit as if it faced the floor. That was why cars seemed to hover and
+  poke through banked walls. To check a mesh, compare each triangle's own direction with its
+  normals; every other mesh in all five sets passed. Do this for any new hand-built mesh.
+- **Cars stand on both axles** (`HW.trackDynamics.seat`, drawing only; a tenth value per car in replay
+  snapshots). The sim still rides one point.
+- **Photographed materials** (`HW.scans`, `50a-*`, sources and licences in `docs/SCANS.md`): oak,
+  carpet pile and a real room to reflect. The page is about 1.9 MB heavier. Boot waits for them.
+- **Lens and light** (`50-render-core`): the contact pass also carries colour from neighbours
+  (`aoPass.uniforms.bounce`), the near blur is gentler, opening cameras are lower and closer.
+- **Sparks** (`57-fx`, `57a-fx-look`) are thin wires of light and write depth in a second mesh (`DEPTH_ONLY`),
+  because the lens blurs by depth and took them for the wall behind them. They leave none when a surface is
+  close behind, or the occlusion pass shades them black.
+- **Dust** is soft because it reads LAST frame's depth (the resolved copy, so no feedback loop). Cars that
+  moved since are passed in as capsules, or their old outline shows in the smoke. No depth texture on low:
+  there it fades by height above the ground instead.
+- **`50c-govern`** keeps the frame rate: resolution first (1, 0.86, 0.74, 0.62), then quality, and back
+  up when there is room. A display capped at 30 or a slow processor gets full resolution back. It never
+  saves anything; only the player's own choice in Settings is stored. Tested on simulated machines and
+  once live on the software renderer, never on a real GPU.
+- **HUD**: `#dock` holds the bottom panels. `--dock`, `--heat-y` and `--heat-b` say how much room is
+  taken. `#ui` gets `live` during a heat and `done` on results. `U.tray()` folds a menu away,
+  `U.sheet()` opens a large panel (one at a time). Panels cover 20 to 31 % of a phone, from 47 to 76 %.
+- **Set 1's text no longer names the maker or the original set.** The real car names (Porsche 959, Ford
+  GT-90) are still shown.
+
+**Added in the second half of that session** (everything below is on the branch, nothing is deployed):
+
+- **Reflections (`50d-probe`).** The cars mirror a photographed bright loft (`HW.scans.room()`). Floors,
+  table, track and hub used to as well, which made shaded boards look foggy and track floors pink. Now
+  the finished room is photographed once at boot into a 256 px cube map, and those materials look their
+  gloss up in it (`HW.probe.use(shader)` in `onBeforeCompile`), corrected for where each point stands.
+  The same call keeps the cool edge light off faces that look up. Soft light still comes from the loft.
+- **Plastic.** `52b-track-plastic` (track: moulding, wear, light through thin edges, one colour bleed)
+  and `52c-solid-plastic` (hub, towers, spare parts). Ribs under the track are shaded flat once they
+  are thinner than a pixel, or they break into dashes.
+- **Cars** (`53*`, `55`): rebuilt bodies and paint. The shadow under a car is bent to the floor
+  (`bend` attribute, from `trackDynamics.seat`); a flat one ended in a straight cut inside loops.
+- **Room** (`51b` to `51j`): kitchen and living room rebuilt from one kit (`51d`) with shared
+  photographed surfaces (`51e`). `51g` hides the plain boards `58-render-props` makes for the table and
+  chair, by child order: 58 should offer a proper hook.
+- **Crash** (`57-fx`, `57a-fx-look`): soft lit dust, thin sparks that cool, paint chips, a short flash.
+- **Lens**: foreground blur is a veil over what is behind it. Long sets are shot at a smaller opening.
+- **Cameras**: chase keeps the car low and the road ahead clear; Race Day keeps the gate clear of its
+  panel; an upright phone looks further down on the set.
+- **Track Builder**: closing a run could fold the track to a 0.2 cm bend (three of the six featured
+  tracks). `33-track-build` `trimmed()` now cuts a straight to length instead, custom sets only.
+- **Pausing** goes through `HW.main.hold(who, on)`: each panel lets go of its own hold only.
+- **Interface**: a bust says what was lost, once; NOT BANKED is always on screen; BANK says why it is off.
+- Set cards are new pictures (`62-thumbs`). The logo is a hot water bottle on wheels (`50b-logo`).
+
+**Last stretch of the same day**
+- **Lens**: near blur gathers what hangs in front and what lies behind in two piles; in one pile a blurred
+  edge over a blurred background showed a line (after). It also fades in with its own size.
+- **Shadows** take 13 taps held still. Nine taps turned per pixel wove a cloth pattern into paint and track.
+- **Soft light has a side**: `HW.probe.use` dims it on faces turned from the window. Rooms pass
+  `glossOnly`, since their shade is baked. Every `inRoom` surface but the posters now uses the probe: the
+  loft photo is endlessly far off, so its window edge ran straight across the kitchen (after).
+- **`52d-rug-contact`**: wool tufts round the hub and every foot, dyed from the rug (`HW.world.rugPixels`).
+- **Rug**: stripe edges wander with the tufts, fringe varies, dust fades rather than shrink to a pixel (after).
+- **Showroom** renders through the game's lens: `R.render(dt, { scene, camera, focusDist, aperture })`.
+- **Opening views**: a set can own one (`view.open` in `35-sets`: Race Day, Drop & Jump). A camera leaning
+  after the followed car was tried and dropped: it cut the loop and near track out of the Kitchen.
+- **Interface**: points stickers climb off the crossing; a burn takes down a cheer or trophy that had just
+  gone up; larger multiplier (after). FIRE is the loud button when loaded. Dry crash and miss banners.
+- In a still, a button can be caught mid fade: `look.mjs` freezes the game, not CSS transitions.
+
+**Drawing cost, all passes, 1600x900, 2 s in** (calls / triangles): Criss Cross 233 / 563k, Kitchen
+286 / 866k, Drop & Jump 132 / 405k, Loop & Leap 224 / 565k, Race Day 318 / 760k. At the start of that
+session Criss Cross was 230 / 478k and Kitchen 369 / 857k.
+
+### Where the look stands (critic scores, honest)
+
+Fresh critics each round, 14 stills, no hint of what had changed. **The 9.5 Stewart asked for was not
+reached.**
+
+| round | photorealism | art direction |
+|---|---|---|
+| first sprint | 6.8 (toy photographer) | 7.2 (art director), 7.4 (interface) |
+| 2, commit `929f87d` | 5.8 | 7 |
+| 3 | 5.5 | 7 |
+| 4 | 6 | 7 |
+| 5, commit `6c835e1` | **6.5** | **7** |
+
+The first sprint's scores came from other critics on other pictures, so do not compare them with the
+rest. Everything in "Last stretch" marked (after) was done after round 5 and has not been scored.
+Round 5 by picture, photorealism: crash 7.5; title, Criss Cross, onboard 7; chase, loops, showroom,
+phone, floor close-up 6.5; kitchen, kitchen chase, Drop & Jump, Race Day 6; hub close-up 5.5. By area,
+art direction: title 8; composition, interface, crash 7; showroom, phone 6.5.
+
+**Faults still open, worst first**
+1. Cars are small in the wide views (Kitchen most of all) and none is large on the title.
+2. Orange track is nearly one flat colour in full sun. It wants a window sheen that slides along a curve.
+3. Chase view: blank wall in loops, the pot panel over the road ahead, little sense of speed.
+4. The crash still is tidy: cars upright, the hub post in the way, few sparks.
+5. Showroom: murky backdrop, flat flank, plain wheel menu, second blurb reads like a catalogue.
+6. Contact is weak under the showroom tyre and the kitchen's cardboard tunnel.
+7. Car glass is a matte film with no clear reflection. Sparks are all alike.
+   (3 and 5 were worked on and 4 and half of 9 settled in the closing round.)
+8. Tower lattice turns to noise far away; the kitchen plinth is nearly black.
+9. The motor panel changes sides between sets. All four Race Day cars pay 200.
+
+**Leave alone** (praised every round): logo, hanging set cards, heat gauge and its burnt state, the low
+sun with window bars, robot, duck, set box, hub plastic up close, background blur, the dry writing.
+
+### Not checked, so do not assume
+- **Frame rate on a real GPU.** This was all built on a software renderer, so it has never been
+  measured. Triangles are more than twice v1's and the pass chain is longer. Measure on the laptop and on a phone
+  first; the quality setting has the lower tiers, and `50c-govern` steps down by itself.
+- **Nobody has listened to the music or the announcer.** Timing, key and level were checked by
+  numbers (every stem within 0.1 ms of the drums). Listen for the brass at its loop point.
+- Nobody has played it by hand: heat pay, medal targets and overdrive were tuned on bots (robots have
+  pressed every button, but a robot cannot say whether it is fun).
+- Safari, Firefox, real touch, reduced motion, photo mode's saved picture.
+
+### Medal targets
+`49-heat-run.js` `TARGETS` come from 90 s bot runs with 2 to 5 cars. If `48-heat.js` pays differently,
+measure again (load 00 to 48 in Node, run the sim, bank at a threshold, take the best of each seed).
+
+### Stewart decides before a deploy
+RESOLVED: the flame-tailed title badge is gone. The logo is now a hot water bottle, a little tired,
+driving as a racing car, with the name on its belly (`src/50b-logo.js`, drawn by `tools/logo/build.py`;
+no font is used). It is on the title, the set cards, the loading card, the hub lid, the set's box, the
+tab icon and the landing page. The landing page's clips and stills still show the old lid sticker until
+the footage is filmed again (resume plan, step 3).
+
+### Resume plan
+1. Play it on real hardware for ten minutes, with sound. Fix what annoys before anything else.
+2. Work the fault list above, one file owner per fault, then score again with fresh critics.
+3. `npm run film` + `npm run media` for the landing page (it still shows v1), then `npm run deploy`.
+
+
+## v1 release 2026-09-26
 
 Stewart (2026-09-25, going to bed): "finish development ... add whatever makes this a proper
 v1 with enough content to ship, then ship it", a high-quality README, a landing page with
@@ -86,7 +346,7 @@ new features, full control"). Done, each its own commit:
 ```
 node tools/serve.mjs                    -> http://localhost:8765/   (#s.loopLeap, #t.LSSOSJ.SlSBSFK ...)
 node tools/build.mjs                    -> dist/index.html + dist/artifact.html (~535 KB)
-node tools/regress.mjs                  -> bit-exact fingerprints of 13 scenarios (~10 s); `save [names]` re-baselines
+node tools/regress.mjs                  -> bit-exact fingerprints of 14 scenarios (~15 s); `save [names]` re-baselines
 node tools/simtest.mjs geomset <set>    -> per piece: length, tightest radius, roll, height, plan position; furniture
 node tools/simtest.mjs sweep <set> [lo hi step cars]  -> fire every casting from the launcher, classify outcomes
 node tools/simtest.mjs auto <set> [secs cars]         -> the set running by itself; event counts, derail causes
@@ -122,7 +382,7 @@ bodies against free cars (`44-stunts.js`). A sim can run on its own event bus (`
 | `35-sets` | the five sets (data only) |
 | `36-builder-codec` | Track Builder codes <-> sets; `testRun` (a silent headless test drive) |
 | `37-furniture` | table, chair, books, cardboard box, mug, placed from the track |
-| `40-power` `41-cars` `42-collide` `43-freebody` `44-stunts` `45-sim` | power train, on-track dynamics, SAT, Rapier, launcher + hazards, sim loop |
+| `40-power` `41-cars` `42-collide` `43-freebody` `44-stunts` `45-sim` `45b-draw-pose` | power train, on-track dynamics, SAT, Rapier, launcher + hazards, sim loop, the pose a car is drawn at |
 | `46-race` `47-challenge` | Race Day controller, why-it-won, tuner, knockout; a set's challenge + lap record |
 | `50`..`59` | renderer, world (floor, rug) + `51b` room (kitchen), track mesh, car models, V2791 hub, cars, cameras, fx, stunt props + furniture, race hardware + force overlay |
 | `60-audio` `61-audio-assets` | sound (stunt events have their own sounds) |

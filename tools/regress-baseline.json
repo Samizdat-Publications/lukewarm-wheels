@@ -120,84 +120,84 @@
   "name": "fleet3-s3",
   "summary": {
    "counts": {
-    "crash": 6,
-    "bump": 1,
-    "derail": 9,
-    "recapture": 2,
-    "retrieve": 7,
+    "crash": 3,
+    "bump": 0,
+    "derail": 4,
+    "recapture": 1,
+    "retrieve": 3,
     "stall": 0,
-    "dropped": 10,
-    "lap": 78
+    "dropped": 6,
+    "lap": 86
    },
    "laps": [
     29,
-    25,
-    24
+    29,
+    28
    ],
-   "crashes": 6,
-   "foam": 391.831
+   "crashes": 3,
+   "foam": 394.282
   },
-  "hash": "176a20806bef6c6f"
+  "hash": "fcc21064e2bd913b"
  },
  "fleet3-s4": {
   "name": "fleet3-s4",
   "summary": {
    "counts": {
-    "crash": 7,
-    "bump": 8,
-    "derail": 11,
-    "recapture": 9,
-    "retrieve": 2,
+    "crash": 3,
+    "bump": 2,
+    "derail": 5,
+    "recapture": 2,
+    "retrieve": 3,
     "stall": 0,
-    "dropped": 5,
-    "lap": 86
+    "dropped": 6,
+    "lap": 87
    },
    "laps": [
-    28,
-    30,
-    28
+    29,
+    29,
+    29
    ],
-   "crashes": 7,
-   "foam": 412.457
+   "crashes": 3,
+   "foam": 385.519
   },
-  "hash": "3d86fffbdde509ad"
+  "hash": "94d39937aebe65f2"
  },
  "fleet5-s7": {
   "name": "fleet5-s7",
   "summary": {
    "counts": {
-    "crash": 34,
-    "bump": 22,
-    "derail": 56,
-    "recapture": 29,
-    "retrieve": 26,
-    "stall": 0,
-    "dropped": 29,
-    "lap": 9
+    "crash": 11,
+    "bump": 12,
+    "derail": 18,
+    "recapture": 5,
+    "retrieve": 13,
+    "stall": 1,
+    "dropped": 18,
+    "lap": 50
    },
    "laps": [
-    3,
-    3,
-    2,
-    1,
-    0
+    8,
+    13,
+    11,
+    11,
+    7
    ],
-   "crashes": 34,
-   "foam": 418.07
+   "crashes": 11,
+   "foam": 346.045
   },
-  "hash": "01776f2105be7345"
+  "hash": "702cd4ec88b46d23"
  },
  "drop3-s2": {
   "name": "drop3-s2",
   "summary": {
    "counts": {
-    "crash": 3,
-    "bump": 21,
-    "derail": 21,
-    "recapture": 16,
+    "crash": 1,
+    "bump": 26,
+    "derail": 18,
+    "recapture": 15,
     "retrieve": 15,
     "stall": 0,
-    "dropped": 16,
+    "dropped": 15,
     "lap": 13
    },
    "laps": [
@@ -205,33 +205,33 @@
     5,
     4
    ],
-   "crashes": 3,
+   "crashes": 1,
    "foam": 491.964
   },
-  "hash": "7d8df533e81a8d77"
+  "hash": "a2e4e7341243baf8"
  },
  "leap3-s2": {
   "name": "leap3-s2",
   "summary": {
    "counts": {
     "crash": 1,
-    "bump": 1,
-    "derail": 22,
-    "recapture": 11,
+    "bump": 2,
+    "derail": 23,
+    "recapture": 14,
     "retrieve": 16,
     "stall": 0,
     "dropped": 18,
-    "lap": 9
+    "lap": 8
    },
    "laps": [
-    5,
     3,
-    1
+    3,
+    2
    ],
    "crashes": 1,
-   "foam": 409.946
+   "foam": 409.966
   },
-  "hash": "e6c2458699d27b77"
+  "hash": "cd86e4b28d82e9d4"
  },
  "race-s3": {
   "name": "race-s3",
@@ -256,14 +256,14 @@
    "crashes": 0,
    "foam": 0
   },
-  "hash": "558cc44c75788d9a"
+  "hash": "4e261dbd213b4d57"
  },
  "kitchen3-s4": {
   "name": "kitchen3-s4",
   "summary": {
    "counts": {
     "crash": 0,
-    "bump": 1,
+    "bump": 0,
     "derail": 15,
     "recapture": 15,
     "retrieve": 0,
@@ -279,6 +279,29 @@
    "crashes": 0,
    "foam": 409.964
   },
-  "hash": "caba49c7d336e6e5"
+  "hash": "39c540ebcd0839b5"
+ },
+ "tower3-s5": {
+  "name": "tower3-s5",
+  "summary": {
+   "counts": {
+    "crash": 4,
+    "bump": 12,
+    "derail": 31,
+    "recapture": 17,
+    "retrieve": 18,
+    "stall": 0,
+    "dropped": 20,
+    "lap": 7
+   },
+   "laps": [
+    3,
+    3,
+    1
+   ],
+   "crashes": 4,
+   "foam": 409.929
+  },
+  "hash": "1c34d4466b770898"
  }
 }

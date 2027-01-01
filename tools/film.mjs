@@ -29,9 +29,10 @@ const log = (...a) => console.log(`[film ${((Date.now() - t0) / 1000).toFixed(0)
 // setup: runs in the page before filming. at: [seconds, page function or key] during filming.
 const SCENES = {
   crossing: { hash: 's.crissCross', secs: 16, hud: false, warm: 2,
-    setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('director'); } },
+    // opens on the first crash: run on, undrawn, until the crash camera cuts in
+    setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('director'); const draw = HW.render.render; HW.render.render = () => {}; for (let n = 0; !HW.cam.crash && n < 2400; n++) HW.main.step(1 / 60); HW.render.render = draw; } },
   crashhud: { hash: 's.crissCross', secs: 11, hud: true, warm: 2,
-    setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('orbit'); __look([48, 46, 70], [2, 2, 4]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.5; } },
+    setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('orbit'); __look([48, 46, 70], [2, 2, 4]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.5; }, at: [[0.4, 'Enter'], [8.6, 'b']] },
   onboard: { hash: 's.crissCross', secs: 9, hud: false, warm: 5,
     setup: () => { const c = HW.sim.cars.find((c) => c.mode === 'track') || HW.sim.cars[0]; HW.ui.follow(c, true); HW.ui.setCam('onboard'); } },
   leap: { hash: 's.loopLeap', secs: 14, hud: false, warm: 3,
@@ -40,7 +41,7 @@ const SCENES = {
   jumpcam: { hash: 's.loopLeap', secs: 16, hud: false, warm: 3,
     setup: () => { HW.ui.setCam('director'); if (HW.ui.ln) { HW.ui.ln.auto = true; HW.ui.ln.vary = true; } } },
   race: { hash: 's.dragStrip', secs: 13, hud: true, warm: 3,
-    setup: () => { HW.ui.setCam('orbit'); __look([178, 34, 62], [10, 10, 0]); }, at: [[0.4, 'g'], [6.4, 'g'], [7.0, 'g']] },
+    setup: () => { HW.ui.setCam('director'); }, at: [[0.5, '3'], [1.3, 'g']] },
   forces: { hash: 's.crissCross', secs: 9, hud: true, warm: 5,
     setup: () => { HW.uiRace.toggleOverlay(true); HW.ui.setCam('orbit'); __look([34, 30, 46], [0, 4, 0]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.6; } },
   kitchen: { hash: 's.kitchenGP', secs: 16, hud: false, warm: 3,
