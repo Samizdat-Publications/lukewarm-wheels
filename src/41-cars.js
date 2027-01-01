@@ -82,7 +82,8 @@
         car.h += car.vh * h;
         if (car.h <= 0) {
           const hit = -car.vh;
-          car.h = 0; car.vh = 0; car.airborne = false;
+          car.h = 0; car.vh = hit > 20 ? Math.min(22, cfg.landRest * hit) : 0; car.airborne = car.vh > 0;
+          if (car.vh > 0) car.h = 1e-4;
           if (hit > 8) { sim.emit('land', { car, speed: hit }); car.energy.impact += 0.5 * m * hit * hit; }
         }
       }
@@ -207,7 +208,8 @@
       }
       car.wheelSpin += v / car.entry.wheelRadiusCm * h;
       // an open run ends: a buffer, a lip, or the next track of the graph
-      if (!path.closed && (car.s > path.length || car.s < 0)) {
+      const stopAt = path.endLink && path.endLink.kind !== 'stop' ? path.length : path.length + 0.1 - car.halfLen;   // a buffer meets the nose
+      if (!path.closed && (car.s > stopAt || car.s < 0)) {
         const end = sim.trackEnd(car, path);
         if (end) return { tau: tauBack, derail: end };
       }

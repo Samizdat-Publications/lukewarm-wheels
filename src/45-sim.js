@@ -25,7 +25,7 @@
       this.sub = 0;
       this.acc = 0;
       this.queue = [];                           // cars waiting to be dropped at START HERE
-      this.record = { buf: [], every: 1 / 60, t: 0, max: 60 * 12 };
+      this.record = { buf: [], every: 1 / 120, t: 0, max: 120 * 12 };
       this._obbA = null; this._obbB = null;
       this.rng = HW.rng(cfg.seed == null ? (Date.now() & 0xffff) : cfg.seed);
       HW.tune.load();
@@ -57,10 +57,11 @@
     placeOnTrack(car, s, v = 0, d = 0, reversed = false, track = null) {
       if (car.mode === 'free' && this.fb) HW.freebody.deactivate(this.fb, car);
       track = track || this.layout.start.track;
-      car.mode = 'track'; car.status = 'running'; car.track = track; car.finished = false;
+      car.mode = 'track'; car.status = 'running'; car.track = track; car.finished = false; car._hwT = null;
       car.s = track.wrap(s); car.v = v; car.d = d; car.vd = 0; car.h = 0; car.vh = 0;
       car.reversed = reversed; car.stallT = 0; car.retrieve = null; car.inNip = null; car.jump = null; car.splitFrom = null;
       HW.trackDynamics.pose(car, track);
+      car._ease = null;
       // a circuit times laps from the first drop; an open run times every run from its start
       if (car.lapStartT == null || !track.closed) car.lapStartT = this.time;
     }
@@ -111,7 +112,9 @@
       this.acc += dt;
       const h = 1 / this.cfg.substepHz;
       let n = 0;
+      HW.drawPose.hide(this);
       while (this.acc >= h && n < 4000) { this.step(h); this.acc -= h; n++; }
+      HW.drawPose.show(this, dt);
     }
 
     step(h) {
@@ -154,6 +157,11 @@
       const cfg = this.cfg;
       const sp = Math.abs(car.v);
       if (sp > car.topSpeed) car.topSpeed = sp;
+      // rocking in a dip or bobbing in a jam on a ramp: no headway for 4 s and the hand comes
+      if (!car.track.closed && !this.race && !car.held) {
+        if (car._hwT !== car.track || car.s > car._hw + 1 || car.finished) { car._hwT = car.track; car._hw = car.s; car._hwAt = this.time; }
+        else if (cfg.autoRetrieve && this.time - car._hwAt > 4) { car._hwT = null; this.startRetrieve(car); return; }
+      }
       if (sp < 3 && !car.inNip) {
         car.stallT += h;
         // at rest after the finish, or stuck on an open run: the hand takes it back to the start
@@ -170,11 +178,11 @@
     // Called by the dynamics when a car runs past either end of an open track. Returns a
     // derail cause if the car leaves the track, else null (it stopped, or moved on).
     trackEnd(car, path) {
-      const over = car.s > path.length, link = over ? path.endLink : path.startLink;
+      const over = car.s > path.length / 2, link = over ? path.endLink : path.startLink;
       if (!link || link.kind === 'stop') {
         // a buffer: the car bounces off the end block
         const sp = Math.abs(car.v);
-        car.s = over ? path.length : 0;
+        car.s = over ? path.length + 0.1 - car.halfLen : 0;
         car.v = -car.v * 0.3;
         if (sp > 20) this.emit('buffer', { car, speed: sp });
         return null;
@@ -238,6 +246,7 @@
       // reported when the car is caught by a lane or picked up by the hand
       car.jump = cause === 'jump' ? { t0: this.time, p0: V.clone(car.pos), top: car.pos.y, v0: Math.abs(car.v), from: car.track } : null;
       if (this.fb) HW.freebody.activate(this.fb, car);
+      HW.drawPose.loose(car, this);
       this.emit('derail', { car, cause });
     }
 
@@ -266,6 +275,7 @@
       // off the edge of the world: well outside the set's own footprint (at least the old 160 cm)
       if (!this._outR) { const b = this.layout.bounds; this._outR = b ? [Math.max(160, Math.abs(b.lo[0]) + 60, Math.abs(b.hi[0]) + 60), Math.max(160, Math.abs(b.lo[2]) + 60, Math.abs(b.hi[2]) + 60)] : [160, 160]; }
       for (const car of free) {
+        HW.drawPose.stepped(car, dt);
         HW.freebody.read(fb, car);
         car.freeT += dt; car.noRecaptureT -= dt;
         if (car.jump && !car.jump.t1) car.jump.top = Math.max(car.jump.top, car.pos.y);
@@ -305,12 +315,14 @@
       // the floor must actually hold it here at this speed (not the underside of a loop top)
       const kU = f.kx * f.ux + f.ky * f.uy + f.kz * f.uz;
       if (vT * vT * kU + HW.units.G * f.uy < -50) return false;
+      const was = HW.drawPose.at(car, this, {});
       if (this.fb) HW.freebody.deactivate(this.fb, car);
       car.mode = 'track'; car.status = 'running'; car.track = path;
       car.s = nr.s; car.v = vT; car.d = M.clamp(d, -dmax, dmax); car.vd = vR;
       car.h = Math.max(0, hn); car.vh = car.h > 0 ? vU : 0;
       car.reversed = al < 0; car.stallT = 0;
       HW.trackDynamics.pose(car, path);
+      HW.drawPose.soften(car, this, was);
       this.emit('recapture', { car });
       this.endJump(car, true);
       return true;
@@ -377,6 +389,7 @@
       const target = { x: f.px, y: f.py, z: f.pz };
       const qT = Q.fromBasis({ x: f.rx, y: f.ry, z: f.rz }, { x: f.ux, y: f.uy, z: f.uz }, { x: -f.tx, y: -f.ty, z: -f.tz });
       r.t += h;
+      const was = r.t >= r.dur ? HW.drawPose.at(car, this, {}) : null;
       const u = M.clamp(r.t / r.dur, 0, 1);
       const e = u * u * (3 - 2 * u);
       const lift = 16;
@@ -397,10 +410,11 @@
         if (clear) {
           // a hand-start track (Track Builder "P") has no launcher: the hand flicks the car in
           this.placeOnTrack(car, s0, to ? 0 : L.set.startV || 0, 0, false, path);
+          HW.drawPose.soften(car, this, was);
           if (to) { car.held = !!to.hold; car.retrieveTo = null; }
           this.emit('dropped', { car, waited: r.wait });
         }
-        else { car.pos.y = target.y + 3 + Math.sin(this.time * 6) * 0.4; r.wait += h; }
+        else { car.pos.y = target.y + 3 + Math.sin(this.time * 6) * 0.4; if (!r.wait) HW.drawPose.soften(car, this, was); r.wait += h; }
       }
     }
 
@@ -460,6 +474,13 @@
       const res = HW.collide.impulse(bA, bB, p, hit.n, cfg.carRest, cfg.carMu);
       if (res.jn <= 0) return;
       const hard = res.closing > 60;
+      if (hard && cfg.carLift) {
+        // whose nose was it? The other one goes up (corner to corner, it is anybody's guess)
+        const nose = (b) => -V.dot(V.sub(p, b.box.c), b.box.a[2]) / b.box.e[2];
+        const lead = nose(bA) - nose(bB) + (this.rng() - 0.5) * 0.5;
+        const b = lead > 0 ? bB : bA;
+        HW.collide.lift(b, b.box.a[1], p, res.jn, cfg.carLift * (0.4 + 1.1 * this.rng()));
+      }
       const apply = (car, b, sign) => {
         // push apart along the normal by the penetration, heavier car moves less
         const share = (car === A ? B.m : A.m) / (A.m + B.m);
@@ -506,7 +527,9 @@
     // ------------------------------------------------------------ replay buffer
     snapshot() {
       const R = this.record;
-      const cars = this.cars.map((c) => [c.pos.x, c.pos.y, c.pos.z, c.quat.x, c.quat.y, c.quat.z, c.quat.w, c.wheelSpin, c.mode === 'parked' ? 0 : 1, HW.trackDynamics.seat(c)]);
+      // what the eye saw, not where the last step happened to be
+      const o = this._shot || (this._shot = {}), at = (c) => (c.mode === 'parked' ? { p: c.pos, q: c.quat } : HW.drawPose.at(c, this, o));
+      const cars = this.cars.map((c) => { const { p, q } = at(c); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w, c.wheelSpin, c.mode === 'parked' ? 0 : 1, HW.trackDynamics.seat(c)]; });
       R.buf.push({ t: this.time, cars, foam: this.power.state.wheelAngle, on: this.power.state.on });
       if (R.buf.length > R.max) R.buf.shift();
     }

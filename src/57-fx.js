@@ -6,7 +6,7 @@
 // light that adds and dust that covers share the batch. Sparks and flakes bounce on what is under them (HW.fxLook.ground).
 // A crash also flashes one pooled point light for a few frames. Everything scales with the closing
 // speed; for prefers-reduced-motion the flash is a glimmer and there is half as much of the rest.
-// Replay: the sim keeps the last 12 s of car poses at 60 Hz (Sim.snapshot); a replay pauses
+// Replay: the sim keeps the last 12 s of car poses at 120 Hz (Sim.snapshot); a replay pauses
 // the sim and plays the last few seconds back at half or quarter speed through the
 // director's cameras, centred on the most recent crash.
 (function (HW) {
@@ -357,7 +357,7 @@
       // a jump replays round the middle of its flight, framed wide enough for the whole arc
       HW.bus.on('jump', (e) => { if (e.air > 0.1) RP.lastCrash = { t: e.t0 + e.air, pos: { x: (e.p0.x + e.p1.x) / 2, y: Math.max(e.p0.y, e.p1.y), z: (e.p0.z + e.p1.z) / 2 }, r: Math.max(26, e.dist * 0.9) }; });
     },
-    available(sim) { return sim.record.buf.length > 90; },
+    available(sim) { return sim.record.buf.length > 180; },
     start(sim, secs = 5, speed = 0.4) {
       if (RP.active || !RP.available(sim) || HW.showroom.active || HW.builderUI.panel) return;
       const buf = sim.record.buf;

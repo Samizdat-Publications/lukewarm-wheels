@@ -197,7 +197,7 @@
       this.feetOf = null;
       this.helis = buildHelis(T, root);
       this.rib = buildRibbons(T, root, this.items);
-      _c.m = new T.Matrix4(); _c.p = new T.Vector3(); _c.q = new T.Quaternion(); _c.s = new T.Vector3(); _c.a = new T.Vector3(); _c.u = new T.Vector3(0, 1, 0); _c.col = new T.Color();
+      _c.m = new T.Matrix4(); _c.p = new T.Vector3(); _c.q = new T.Quaternion(); _c.s = new T.Vector3(); _c.a = new T.Vector3(); _c.b = new T.Vector3(); _c.u = new T.Vector3(0, 1, 0); _c.col = new T.Color();
       // the Track Builder hides each car through model.visible and ring.visible: the "ring" is
       // now a handle on the whole group
       const handle = { get visible() { return root.visible; }, set visible(v) { if (!v) root.visible = false; } };
@@ -233,6 +233,8 @@
 
     update(dt, sim, followed) {
       if (this.root) this.root.visible = true;
+      // the game's own clock: slow motion slows the wheels, and a pause stops them
+      const live = HW.replay && HW.replay.active ? dt * (HW.replay.speed || 1) : HW.main && HW.main.paused ? 0 : dt * (HW.config.timeScale || 1);
       let k = 0;
       for (const it of this.items) {
         const c = it.car, m = it.model;
@@ -250,8 +252,13 @@
         else {
           it.lastReplaySpin = undefined;
           if (c.mode === 'track') w = c.v / c.entry.wheelRadiusCm * (c.reversed ? -1 : 1);
-          else w = (it.w || 0) * Math.exp(-dt * 1.5);
-          it.spin += w * dt;
+          else {
+            // loose: on its wheels they turn with the floor; in the air, or on its roof, they run down
+            const v = c.vel, y = _c.a.y; _c.b.set(0, 0, -1).applyQuaternion(m.quaternion);
+            const down = y > 0.9 && Math.abs(v.y) < 12, roll = (v.x * _c.b.x + v.y * _c.b.y + v.z * _c.b.z) / c.entry.wheelRadiusCm;
+            w = (it.w || 0) + ((down ? roll : 0) - (it.w || 0)) * (1 - Math.exp(-live * (down ? 30 : 1.5)));
+          }
+          it.spin += w * live;
         }
         it.w = w;
         if (HW.carModels && HW.carModels.setWheelSpin && m.userData.wheels && !m.userData.isPlaceholder) HW.carModels.setWheelSpin(m, it.spin, Math.abs(w));
@@ -259,7 +266,6 @@
       }
       if (this.feetOf !== sim.layout) this.feet(sim.layout);
       this.blobs.instanceMatrix.needsUpdate = true;
-      const live = HW.replay && HW.replay.active ? dt * (HW.replay.speed || 1) : HW.main && HW.main.paused ? 0 : dt * (HW.config.timeScale || 1);
       this.fly(live, sim);
       this.ribbons(live);
       const fc = followed && followed.mode !== 'parked' ? followed : null;

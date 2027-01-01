@@ -155,7 +155,8 @@
       return path.segments[path.segIdx[i]].meta.region;
     };
     // gates: a finish line, a lap line, a timing gate
-    path.gates = marks.map((m) => ({ s: m.at < segs.length ? segs[m.at].s0 : path.length, kind: m.kind, id: m.id, track: path }));
+    // one at the very end stands back from the end block, or a car would meet the block before it was through
+    path.gates = marks.map((m) => ({ s: m.at < segs.length ? segs[m.at].s0 : path.closed ? path.length : path.length - 6, kind: m.kind, id: m.id, track: path }));
 
     // joints: every piece boundary on a channel, and every 30.5 cm along a straight
     const J = [];

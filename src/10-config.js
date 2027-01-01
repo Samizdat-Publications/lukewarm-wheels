@@ -19,6 +19,7 @@
     airRho: 1.2e-3,      // [M] g/cm^3
     airCd: 0.45,         // [E] 1:64 car drag coefficient
     wallRest: 0.25,      // [E] restitution of a car hitting a side wall
+    landRest: 0.25,      // [E] bounce of a car coming down on the running surface (die-cast on plastic)
     derailLift: 0.75,    // [E] cm the car may rise off the running surface before it leaves the channel
     substepHz: 1920,     // on-track integrator rate (4 x physHz)
     jointLoss: 0.004,    // [E] mean fraction of speed lost crossing a track joint
@@ -57,6 +58,7 @@
     // ------------------------------------------------------------ crashes / free bodies
     carRest: 0.35,       // [E] car-car restitution (die-cast)
     carMu: 0.3,          // [E] car-car friction
+    carLift: 0.35,       // [E] share of a hard hit that a wedge of a nose turns upward, under the other car's sill
     physHz: 480,         // free-body (Rapier) rate
     recaptureDelay: 0.12,
     retrieveDelay: 0.8,  // s a crashed car lies still before the hand picks it up
