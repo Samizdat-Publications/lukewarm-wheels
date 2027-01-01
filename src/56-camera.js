@@ -115,11 +115,16 @@
       pose(t, car, D) {
         const w = M.clamp(t / 6, 0, 1);
         D.pos.copy(o.p); if (o.drift) D.pos.addScaledVector(o.drift, w);
-        const near = car ? Math.max(0, 1 - Math.hypot(car.pos.x - o.q.x, car.pos.y - o.q.y, car.pos.z - o.q.z) / (o.reach || 28)) : 0;
+        const gap = car ? Math.hypot(car.pos.x - o.q.x, car.pos.y - o.q.y, car.pos.z - o.q.z) : 1e9, near = Math.max(0, 1 - gap / (o.reach || 28));
         D.look.copy(o.q);
-        if (near > 0) { const e = (o.follow || 0.5) * near * near * (3 - 2 * near); D.look.x += (car.pos.x - o.q.x) * e; D.look.y += (car.pos.y + 1 - o.q.y) * e; D.look.z += (car.pos.z - o.q.z) * e; }
+        // someone stands behind this camera: it pans with the car from well before the framed spot to
+        // well after it, a little late and never with a jerk. Looking only at the spot, it showed bare
+        // track for most of the shot
+        if (gap < 110) { const e = (0.72 + 0.4 * (o.follow || 0.5)) * M.clamp((110 - gap) / 45, 0, 1); D.look.x += (car.pos.x - o.q.x) * e; D.look.y += (car.pos.y + 1 - o.q.y) * e; D.look.z += (car.pos.z - o.q.z) * e; }
+        if (!o.pan || t < (o.panT || 0) || t < 0.03) o.pan = D.look.clone(); else o.pan.lerp(D.look, 1 - Math.exp(-11 * (t - o.panT)));
+        o.panT = t; D.look.copy(o.pan);
         D.focus.copy(o.q); if (near > 0.05) { D.focus.set(car.pos.x, car.pos.y + 0.6, car.pos.z); D.pull = 14; }
-        D.fov = o.fov; D.ap = o.ap; D.hand = o.hand == null ? 1 : o.hand;
+        D.fov = o.fov; D.ap = o.ap; D.hand = o.hand == null ? 1 : o.hand; D.soft = 26;      // the pan above is the easing
       },
     });
 
@@ -231,7 +236,8 @@
       if (Math.hypot(car.vel.x, car.vel.z) > 40) X.dir.lerp(D.tmp.set(car.vel.x, 0, car.vel.z).normalize(), 0.06).normalize();
       D.look.set(car.pos.x + X.dir.x * 2, car.pos.y + 1, car.pos.z + X.dir.z * 2);
       D.pos.set(car.pos.x - X.dir.z * 15 + X.dir.x * 5, car.pos.y + 3.4, car.pos.z + X.dir.x * 15 + X.dir.z * 5);
-      stand(D.pos, 1.5); D.focus.copy(D.look); D.fov = 40; D.ap = 0.9; D.soft = 14;
+      stand(D.pos, 1.5); D.focus.copy(D.look); D.fov = 40; D.ap = 0.9;
+      D.rigid = true; D.turn = 16;       // eased, it trailed by 18 cm at speed and the car drove out of the picture
     } });
     return out;
   }
@@ -577,16 +583,16 @@
       if (!d.shots || d.L !== L) { d.shots = makeShots(L); d.L = L; d.log = []; }
       d.t += dt;
       const run = (c) => c.mode === 'track' && Math.abs(c.v) > 25;
-      const lost = d.shot && d.shot.ride && (!d.car || d.car.mode === 'parked' || d.car.mode === 'held');
+      const lost = d.shot && d.shot.ride && (!d.car || /parked|held|retrieving/.test(d.car.mode) || !run(d.car) && d.t > 2 && sim.cars.some(run));
       // a shot with nothing in it is over: the car has gone by, or never came
       const rides = d.shot && (d.shot.mode || d.shot.name === 'dolly');
       d.bare = rides || C.readable(sim) ? 0 : (d.bare || 0) + dt;
-      const bare = d.bare > 0.7 && d.t > (d.shot && d.shot.tr ? Math.max(1.2, d.due + 0.3) : 1.2) && sim.cars.some(run);
+      const bare = d.bare > 0.4 && d.t > (d.shot && d.shot.tr ? Math.max(0.9, (d.eta || 0) + 0.35) : 1) && sim.cars.some(run);
       if (!d.shot || lost && d.t > 0.6 || bare || d.t > Math.max(3.4, d.due + 1.4)) { C.nextShot(sim, run, lost || bare, bare); d.bare = 0; }
       if (d.shot.tr || !d.shot.ride) {
         // planted cameras watch whichever running car is nearest to what they are framed on
         const q = d.shot.q; let m = 1e9;
-        if (q) for (const c of sim.cars) if (c.mode === 'track' || c.mode === 'free') { const e = Math.hypot(c.pos.x - q.x, c.pos.y - q.y, c.pos.z - q.z) - (c === d.car ? 6 : 0); if (e < m) { m = e; d.near = c; } }
+        if (q) for (const c of sim.cars) if (c.mode === 'track' || c.mode === 'free') { const e = Math.hypot(c.pos.x - q.x, c.pos.y - q.y, c.pos.z - q.z) - (c === d.car ? 30 : 0); if (e < m) { m = e; d.near = c; } }
         if (m === 1e9) d.near = null; d.car = d.near;
       }
       if (d.shot.mode) return C.ride(d.shot.mode, d.car, dt) || C.D;
@@ -609,22 +615,23 @@
       for (const s of d.shots) {
         const ago = d.log.lastIndexOf(s.name), old = ago < 0 ? 12 : d.log.length - ago;
         if (old < Math.min(5, d.shots.length - 3) || s.ride && !runners.length) continue;
-        let score = Math.min(old, 12) * 0.35 + Math.random() * 2 - (d.shot && s.size === d.shot.size ? 2.5 : 0), due = s.ride ? 3 + Math.random() * 2 : 4.6 + Math.random(), car = null;
+        let score = Math.min(old, 12) * 0.35 + Math.random() * 2 - (d.shot && s.size === d.shot.size ? 2.5 : 0), due = s.ride ? 3 + Math.random() * 2 : 4.6 + Math.random(), car = null, soon = 0;
         if (s.size === 'wide') score += !runners.length ? 2 : bare ? -4 : d.log.length % 5 === 2 ? 5 - sprawl * 3.5 : -1.2 - sprawl * 2;   // every fifth shot shows where we are
-        if (s.size === 'ride') score += sprawl * 1.5 + (bare ? 1.5 : 0);
+        if (s.size === 'ride') score += sprawl * 2.5 + (bare ? 2 : 0);
         if (s.tr) {
           let eta = 1e9;
           for (const c of runners) {
             if ((c.track || sim.layout.path) !== s.tr) continue;
             let g = (s.s - c.s) * Math.sign(c.v); if (s.tr.closed && g < 0) g += s.tr.length;
-            const t = g / Math.abs(c.v); if (t > 0.35 && t < eta) { eta = t; car = c; }
+            const t = g / Math.abs(c.v); if (t > 0.1 && t < eta) { eta = t; car = c; }
           }
-          if (eta < 1.25) { score += 4; due = eta; } else { if (d.shot && d.t < 6.5 && !force) continue; score -= 2; due = 3; }
+          // cut to it as the car comes into reach, not while the track is still empty
+          if (eta < 0.55) { score += 4; due = eta + 1.6; soon = eta; } else { if (runners.length || d.shot && d.t < 6.5 && !force) continue; score -= 2; due = 3; }
         }
-        if (!win || score > win.score) win = { s, score, due, car };
+        if (!win || score > win.score) win = { s, score, due, car, soon };
       }
       if (!win) { if (d.shot && !force && d.t < 7) return; win = { s: d.shots.find((s) => s.name === 'crane'), due: 4, car: null }; }
-      d.shot = win.s; d.t = 0; d.due = win.due; d.idx++; d.near = null;
+      d.shot = win.s; d.t = 0; d.due = win.due; d.eta = win.soon; d.idx++; d.near = null;
       d.log.push(win.s.name); if (d.log.length > 40) d.log.shift();
       if (win.s.ride) { d.car = runners[Math.floor(Math.random() * runners.length)]; C.chase.pos = null; } else d.car = win.car;
       if (!C.blend || C.blend.t > 0.05) C.cut = true;
