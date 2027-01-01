@@ -321,6 +321,15 @@ Banking a hot pot pays more than banking early, so nerve is finally worth someth
 
 *Could it run?* Yes, and for the first time since v2 the physics was changed on purpose.
 
+### 30 - Real paint
+`30-real-paint.jpg`
+
+The last complaint left standing: up close, the cars read as bare plastic. Half of every metallic colour
+was plain diffuse paint, and the lacquer had a soft sheen with nothing in it. Now the colour lies on polished
+metal, and the clear coat mirrors the room's own window, bars and all.
+
+*Could it run?* Yes: this is version two.
+
 ## Adding a frame
 
 WebGL canvases cannot be screenshotted from Node, and `toDataURL` returns an empty image once the

@@ -47,7 +47,7 @@
       <a class="btn btn-ghost" href="#sets">See the sets</a>
       <a class="btn btn-ghost" href="https://samizdatpublications.com/">See my other projects</a>
     </div>
-    <p class="fine">No install. Desktop or phone, any browser with WebGL. About 0.8 MB, plus three.js and Rapier from a CDN.</p>
+    <p class="fine">No install. Desktop or phone, any browser with WebGL. About 3 MB, plus three.js and Rapier from a CDN.</p>
   </div>
   <button class="hero-toggle" id="hero-toggle" type="button" aria-pressed="false">Pause video</button>
 </header>
@@ -60,7 +60,7 @@
       <div><dt>1920</dt><dd>physics steps a second for every car on the track</dd></div>
       <div><dt>5</dt><dd>die-cast castings, each with its own mass, wheels and drag</dd></div>
       <div><dt>11</dt><dd>tracks: five sets and six featured builder tracks</dd></div>
-      <div><dt>27</dt><dd>trophies, from Fender Bender to Knockout Champion</dd></div>
+      <div><dt>34</dt><dd>trophies, from Fender Bender to Knockout Champion</dd></div>
       <div><dt>0</dt><dd>scripted crashes. They happen because the physics says so</dd></div>
     </dl>
   </div>
@@ -70,7 +70,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="sets-h">Five sets, one engine</h2>
-      <p>Every set is plain data, built into track by one engine. A car in the channel is held to the track surface exactly; the moment it leaves, by a crash, a fall or a jump, it becomes a real tumbling rigid body, and it is caught again only if it lands upright in a lane. All footage on this page is the finished sim, filmed frame by frame at 60 fps.</p>
+      <p>Every set is plain data, built into track by one engine. A car in the channel is held to the track surface exactly; the moment it leaves, by a crash, a fall or a jump, it becomes a real tumbling rigid body, and it is caught again only if it lands upright in a lane. All footage on this page is the finished sim, filmed frame by frame.</p>
     </div>
 
     <ol class="stops">
@@ -103,8 +103,8 @@
         <figure class="panel"><video data-inview muted loop playsinline preload="none" poster="media/race.jpg" aria-label="Four cars racing down a gravity drag strip to a timing gate, then a card explaining why the winner won."><source src="media/race.mp4" type="video/mp4"></video></figure>
         <div class="stop-text">
           <p class="who">Set 4 · Race Day</p>
-          <h3>Gravity drag racing, and a card that says why</h3>
-          <p>A four-lane drag strip where gravity is the only engine. Every car keeps an energy ledger, so the result is explained, not invented: the card names the loss that differed most between the winner and the runner-up and the property of the car behind it. Add a coin, swap wheels, repaint, and run a knockout.</p>
+          <h3>Gravity drag racing, bets, and a card that says why</h3>
+          <p>A four-lane drag strip where gravity is the only engine. Pick your car before the lights: every run differs a little and the odds mean something. Every car keeps an energy ledger, so the result is explained, not invented: the card names the loss that differed most between the winner and the runner-up and the property of the car behind it. Add a coin, swap wheels, repaint, and run a knockout.</p>
         </div>
       </li>
       <li class="stop" style="--c: var(--orange)">
@@ -136,10 +136,10 @@
       </ol>
     </div>
     <div class="split rev">
-      <figure class="panel"><video data-inview muted loop playsinline preload="none" poster="media/crashhud.jpg" aria-label="The full game interface: power gauges, the garage of five cars, crash banners and trophy notifications."><source src="media/crashhud.mp4" type="video/mp4"></video></figure>
+      <figure class="panel"><video data-inview muted loop playsinline preload="none" poster="media/crashhud.jpg" aria-label="A timed heat: near misses score points around the crossing while the heat gauge climbs from lukewarm to hot."><source src="media/crashhud.mp4" type="video/mp4"></video></figure>
       <div class="prose">
-        <h3>A toy, with its gauges showing</h3>
-        <p>The HUD is the inside of the hub: battery voltage, motor current and rpm, foam wheel speed, how many nips are busy. The garage shows each car's laps and best time. Crashes get a banner, jumps get scored, and 27 trophies reward the things worth trying.</p>
+        <h3>Now there is something to lose</h3>
+        <p>Near misses, clean laps and landed jumps fill a pot that heats from LUKEWARM to BOILING. Bank it early and it pays little; wait, and it pays up to three times as much, unless a hard crash burns it first. Ninety seconds a heat, a medal on every set, an overdrive that trips if you lean on it, and 34 trophies.</p>
         <p>Imperfection is modelled on purpose. Track joints clack, every car's wheels drag a little differently, worn foam grips each pass at a slightly different speed. Without that, the boosters lock the cars in step and they never meet.</p>
       </div>
     </div>
@@ -184,13 +184,13 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="making-h">How it was made</h2>
-      <p>Built with Claude Code, from a first render in September 2026 to this. The first version ran everything as free rigid bodies and never held a loop; version two holds each car to the track and only hands it to the rigid-body engine when it leaves. Each frame below is a milestone from the build's own archive.</p>
+      <p>Built with Claude Code, from a first render in September 2026 to version two at New Year 2027. The first version ran everything as free rigid bodies and never held a loop; version two holds each car to the track and only hands it to the rigid-body engine when it leaves. Each frame below is a milestone from the build's own archive.</p>
     </div>
     <ol class="reel" id="reel"></ol>
     <dl class="facts">
       <div><dt>Engine</dt><dd>Three.js r185 for rendering, Rapier 0.20 for free bodies, plain scripts with no bundler</dd></div>
       <div><dt>Units</dt><dd>Centimetres, grams and seconds; gravity 981 cm/s²</dd></div>
-      <div><dt>Testing</dt><dd>A headless regression replays 13 scenarios and checks every car's state bit for bit</dd></div>
+      <div><dt>Testing</dt><dd>A headless regression replays 14 scenarios and checks every car's state bit for bit</dd></div>
       <div><dt>Honesty</dt><dd>Track width, battery count and layout from the real set's instructions; masses, motor constants and foam stiffness are engineering estimates, tagged as such in the code</dd></div>
     </dl>
   </div>
@@ -208,7 +208,7 @@
 <footer class="foot">
   <div class="wrap">
     <p><b>Lukewarm Wheels</b> is a fan-made parody and physics study. It is not affiliated with, endorsed by or connected to Mattel or any toy company; the set it models is named only to credit it. Car names describe the real vehicles the toys depict.</p>
-    <p><a href="https://github.com/Samizdat-Publications/lukewarm-wheels">Open source on GitHub</a> (MIT) · <a href="play/">Play</a> · Built with <a href="https://claude.com/claude-code">Claude Code</a> · Sound effects partly made with ElevenLabs</p>
+    <p><a href="https://github.com/Samizdat-Publications/lukewarm-wheels">Open source on GitHub</a> (MIT) · <a href="play/">Play</a> · Built with <a href="https://claude.com/claude-code">Claude Code</a> · Music, voice and some sound effects made with ElevenLabs</p>
   </div>
 </footer>
 

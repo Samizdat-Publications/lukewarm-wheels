@@ -3,7 +3,24 @@
 _Last updated: 2027-01-01 by Claude (the closing round, next block). Update this block whenever you
 stop._
 
-## Closing round 2027-01-01 (read this first, then the next block)
+## v2 release 2027-01-01 (read this first)
+
+Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
+
+- **Car paint** (`53c-car-paint`): silver and candy colours sit on near-mirror metal (metalness 0.85,
+  roughness 0.34); the clear coat and the glass mirror the room's window through `HW.probe.WINDOW`
+  (`sashSeen`, on a normal without the orange peel, or its edges fray; calmer at shallow angles, or a roof
+  burns out); `calmed()` widens the gloss of a skin that turns within a pixel (that was the white speckle).
+  The brightness boost for pale walls is capped: uncapped, everything facing the window glowed.
+- **Director** (`56-camera`): planted cameras pan with the car (`o.pan`), the dolly is rigid, empty shots end
+  after 0.4 s. Before, a third to two thirds of its time showed no car.
+- **Footage**: filmed in the cloud on a software GPU, 1280x720, 30 pictures a second from the 60 Hz game.
+  On a machine with a GPU `npm run film` gives 1600x900 at 60; then `npm run media`, `npm run deploy`.
+- **Deploying needs a Cloudflare login** (`npx wrangler login` on Stewart's PC holds it). A cloud session
+  has none, and a token saved as a network secret cannot work: wrangler signs its uploads with a second,
+  temporary key in the same header, which the proxy would overwrite.
+
+## Closing round 2027-01-01
 
 Stewart: "play it and test it ... see if anything shows up as a bug or if the physics engine can be
 improved for how the actual cars move ... a very polished final version as this will probably be where
@@ -48,8 +65,7 @@ to its end and soaks; `heats.mjs <set> <cars> <heats>` scores whole heats at eac
 `balance.mjs <set> <cars> <secs> <seeds...>` counts crashes, flips and stuck cars. The last two take
 `ROOT=<other checkout>` to compare two versions. Never judge a change on one seed: scores range tenfold.
 
-**Critic, fresh, nine stills: photorealism 6.8, art direction 8** (6.5 and 7 before). Still open: car paint
-reads as matte close up, orange track is close to one colour in wide views, flat kitchen cabinets with a
+**Critic, fresh, nine stills: photorealism 6.8, art direction 8** (6.5 and 7 before). Still open: orange track is close to one colour in wide views, flat kitchen cabinets with a
 near-black plinth, big banners cover the action for a second, crisp cut ends on a far track pile in Loop & Leap.
 
 ## Golden hour rebuild 2026-12-31

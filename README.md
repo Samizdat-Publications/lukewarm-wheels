@@ -1,6 +1,6 @@
 # Lukewarm Wheels
 
-![Status: v1.0](https://img.shields.io/badge/status-v1.0-2ea043)
+![Status: v2.0](https://img.shields.io/badge/status-v2.0-2ea043)
 
 **Orange plastic track, taken far too seriously.** A die-cast toy car track simulator that runs in
 your browser: four D cells drive a motor, the motor spins foam booster wheels, the wheels fling
@@ -8,23 +8,35 @@ your browser: four D cells drive a motor, the motor spins foam booster wheels, t
 a physics engine. Nothing is scripted.
 
 **▶ Play it: [lukewarm-wheels.pages.dev/play](https://lukewarm-wheels.pages.dev/play/)** ·
-[Project page](https://lukewarm-wheels.pages.dev) · v1.0 · free, no install, desktop or phone
+[Project page](https://lukewarm-wheels.pages.dev) · v2.0 · free, no install, desktop or phone
 
 <p align="center"><a href="https://lukewarm-wheels.pages.dev/play/"><img src="docs/media/hero.gif" width="720" alt="Five cars piling up in the crossing of the Criss Cross Calamity, filmed by the slow-motion crash camera"></a></p>
 
-*Real footage: the finished sim, filmed frame by frame at 60 fps by [`tools/film.mjs`](tools/film.mjs). Nobody animated a single crash.*
+*Real footage: the finished sim, filmed frame by frame by [`tools/film.mjs`](tools/film.mjs). Nobody animated a single crash.*
 
 ---
+
+## New in v2
+
+- **There is a game on it now.** Near misses, clean laps and landed jumps fill a pot that goes from
+  LUKEWARM to BOILING. Bank it, or wait: a hotter pot pays up to three times as much, and one hard crash
+  burns the lot. Ninety-second heats, medals on every set, and an overdrive that trips if you lean on it.
+- **Race Day takes bets.** Pick a car before the lights. Every run differs a little, the odds mean something.
+- **It looks like a photograph of a toy.** Golden hour in a 1999 living room, scanned carpet and oak, a macro
+  lens, and cars with polished metal under the lacquer and the window reflected in it.
+- **Cars move like die-cast.** Smooth at any refresh rate and in slow motion, and a nose that gets under
+  another car throws it.
+- **A soundtrack that heats up with the pot**: six layers, a kettle at BOILING, and a deadpan announcer.
 
 ## What it looks like
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/crash.gif" alt="The full HUD during a pile-up: gauges, garage, crash banner, trophy toast"></td>
+<td width="50%"><img src="docs/media/crash.gif" alt="A timed heat: near misses scoring points around the crossing while the pot heats up"></td>
 <td width="50%"><img src="docs/media/onboard.gif" alt="Riding a car upside down through a loop with the onboard camera"></td>
 </tr>
 <tr>
-<td><b>The crossing.</b> Four lanes cross in a <code>#</code>. The boosters keep cars in step until uneven foam lets them drift into each other.</td>
+<td><b>A heat.</b> Four lanes cross in a <code>#</code>. Every near miss pays, every pile-up burns what you have not banked.</td>
 <td><b>Onboard.</b> Over the top of a loop the track can only push; speed is the only thing holding the car on.</td>
 </tr>
 <tr>
@@ -40,7 +52,7 @@ a physics engine. Nothing is scripted.
 <td><img src="docs/media/builder.gif" alt="The Track Builder adding pieces one letter at a time"></td>
 </tr>
 <tr>
-<td><b>Race Day.</b> Gravity drag racing with a card that explains, from each car's energy ledger, why the winner won.</td>
+<td><b>Race Day.</b> Pick a car, then gravity decides. A card explains, from each car's energy ledger, why the winner won.</td>
 <td><b>Track Builder.</b> Snap pieces together; a car test-drives it after every edit; the letters are the share link.</td>
 </tr>
 </table>
@@ -101,6 +113,8 @@ a physics engine. Nothing is scripted.
 
 | key | does |
 |---|---|
+| **Enter** / **B** | start a timed heat / bank the pot |
+| **Shift** (hold) | overdrive: push the batteries for speed and points, until it trips |
 | **Space** | booster on / off |
 | **A** / **L** | drop the next car in / line up all five (the pile-up) |
 | **1**-**5** | follow a car (or click it) |
@@ -110,7 +124,7 @@ a physics engine. Nothing is scripted.
 | **F** / **G** | fire the launcher (Loop & Leap) / race (Race Day) |
 | **V** | the Showroom: each casting on a turning plinth, with its numbers and the tuner |
 | **P** | photo mode: hide the HUD, freeze time, save a PNG |
-| **Y** | trophies: 27 of them, from *Fender Bender* to *Knockout Champion* |
+| **Y** | trophies: 34 of them, from *Fender Bender* to *Knockout Champion* |
 | **T** / **H** / **Esc** | tuning drawer (battery, motor, foam grip, friction, joints, time) / help / the menu |
 
 ## Run it yourself
@@ -121,8 +135,9 @@ No build step for development: plain scripts, three.js and Rapier from a CDN.
 |---|---|
 | `node tools/serve.mjs` | the dev server: http://localhost:8765/ (`#s.loopLeap`, `#t.<code>` pick a track) |
 | `node tools/build.mjs` | one self-contained file: `dist/index.html` (and `dist/artifact.html`) |
-| `node tools/regress.mjs` | replays 13 scenarios and checks every car's state bit for bit against a saved baseline |
+| `node tools/regress.mjs` | replays 14 scenarios and checks every car's state bit for bit against a saved baseline |
 | `node tools/simtest.mjs <mode>` | headless physics: `lone`, `fleet`, `sweep`, `auto`, `race`, `code <track code>`, `challenge`, ... |
+| `node tools/playtest/flow.mjs <set> 20 1` | a robot plays every mode to its end in a real browser (`play.mjs` presses random buttons) |
 | `npm install` then `npm run film` | films every scene at 60 fps into `media/raw/` (Playwright + ffmpeg) |
 | `npm run media` | cuts the footage into the site clips, the hero reel and these README GIFs |
 | `npm run site` / `npm run deploy` | builds `site-dist/` (landing page at `/`, the sim at `/play/`) / publishes it to Cloudflare Pages |
@@ -141,8 +156,8 @@ including every design decision and why.
 
 ## How it was made
 
-Built with [Claude Code](https://claude.com/claude-code) between 8 and 26 September 2026,
-directed by one person who knows what the toy is supposed to do. The first version ran every car
+Built with [Claude Code](https://claude.com/claude-code): v1 between 8 and 26 September 2026, v2 over
+New Year 2027, directed by one person who knows what the toy is supposed to do. The first version ran every car
 as a free rigid body and never held a loop; after five sessions it was archived (`legacy/`) and
 version two held each car to the track instead. The build is told frame by frame in
 [`docs/progress/`](docs/progress/):
@@ -164,7 +179,7 @@ foam stiffness, wall friction and the loop shapes are engineering estimates, tag
 Every clip, GIF and still here and on the project page comes from the sim itself.
 `tools/film.mjs` loads each scene in Chromium, swaps the page's clock for a virtual one
 (`requestAnimationFrame`, `performance.now` and timers only move when the script steps a frame),
-captures every frame and pipes it into ffmpeg at 60 fps, so the footage is smooth however slowly
+captures every frame and pipes it into ffmpeg, so the footage is smooth however slowly
 it was captured. `tools/media.mjs` cuts it.
 
 ## Credits and the fine print

@@ -21,7 +21,12 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
 fs.mkdirSync(path.join(OUT, 'play'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'dist', 'index.html'), path.join(OUT, 'play', 'index.html'));
-// long cache for media (file names change when the footage does), short for the pages
+// Media is cached for a week, and new footage keeps its file names: the version in every media address
+// is what makes a returning visitor fetch it again. Raise it in package.json when the footage changes.
+const V = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const stamp = (f, re, to) => { const p = path.join(OUT, f), s = fs.readFileSync(p, 'utf8'), t = s.replace(re, to); if (t === s) { console.error('no media address found in', f); process.exit(1); } fs.writeFileSync(p, t); };
+stamp('index.html', /(media\/[\w/-]+\.(?:mp4|jpg))(?=")/g, '$1?v=' + V);
+stamp('site.js', /'\.jpg'/g, `'.jpg?v=${V}'`);
 fs.writeFileSync(path.join(OUT, '_headers'), [
   '/media/*', '  Cache-Control: public, max-age=604800', '',
   '/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin', '',

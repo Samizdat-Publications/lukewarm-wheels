@@ -49,6 +49,9 @@
     ['19', 'Sep 25', 'A room for it', 'Walls, a window, cabinets: the kitchen gets a kitchen.'],
     ['20', 'Sep 25', 'Jump cam', 'Scored jumps and a slow-motion side camera from the Director.'],
     ['21', 'Sep 25', 'Showroom', 'Each casting on a turning plinth with its card.'],
+    ['24', 'Dec 31', 'Golden hour', 'A 1999 living room, scanned carpet and oak, low sun. And a pot of points worth losing.'],
+    ['28', 'Jan 1', 'Crashes that throw', 'A nose that gets under another car lifts it. Here one leaves the loop, belly to the camera.'],
+    ['30', 'Jan 1', 'Real paint', 'Polished metal under lacquer, and the window in it.'],
   ];
   const reel = document.getElementById('reel');
   if (reel) {
