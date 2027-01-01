@@ -5,7 +5,7 @@ decisions and why, what is next, and the gotchas. Update it at the end of every 
 before context runs low). Any session must be able to resume from `HANDOFF.md` alone.
 
 ## What this is
-**Shipped as v1 "Lukewarm Wheels" on 2026-09-26** (a parody name: keep "Hot Wheels" out of
+**Shipped as v1 "Lukewarm Wheels" on 2026-09-26, v2 on 2027-01-01** (a parody name: keep "Hot Wheels" out of
 anything a player sees; set 1 is "Criss Cross Calamity"). Live: https://lukewarm-wheels.pages.dev
 (landing) and /play/ (the sim). Public repo: `Samizdat-Publications/lukewarm-wheels` (remote `origin`, filtered history); the
 full history is in the private `hot-wheels-criss-cross-crash-sim` (remote `archive`). Deploy with `npm run deploy`;

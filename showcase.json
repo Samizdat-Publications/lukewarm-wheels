@@ -3,10 +3,10 @@
   "repo": "lukewarm-wheels",
   "pitch": "A die-cast toy car track simulator in the browser, with real physics, loops, jumps and every crash worked out, not scripted.",
   "status": "v1",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "kind": "game",
   "started": "2026-09-08",
-  "updated": "2026-09-26",
+  "updated": "2027-01-01",
   "tech": ["JavaScript", "Three.js", "Rapier", "Web Audio"],
   "links": {
     "landing": "https://lukewarm-wheels.pages.dev",
@@ -21,7 +21,8 @@
   "credits": [
     { "what": "3D rendering", "who": "three.js", "licence": "MIT" },
     { "what": "Free-body crash physics", "who": "Rapier", "licence": "Apache-2.0" },
-    { "what": "Some sound effects", "who": "Generated with ElevenLabs", "licence": "Generated for this project" },
+    { "what": "Music, announcer and some sound effects", "who": "Generated with ElevenLabs", "licence": "Generated for this project" },
+    { "what": "Photographed surfaces and the reflected room", "who": "Poly Haven and ambientCG (list in docs/SCANS.md)", "licence": "CC0" },
     { "what": "Car colours, tampos and wheels", "who": "Hot Wheels collectors' wiki (reference only)", "licence": "Reference only; Hot Wheels is a Mattel trademark, this project is an unaffiliated parody" }
   ]
 }

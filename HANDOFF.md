@@ -7,6 +7,11 @@ stop._
 
 Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
 
+**Where it is live:** GitHub `main` is v2 (pull request 1, merged). His private claude.ai copy is v2. **Still to do from
+his PC:** `git pull`, `npm run deploy` (the website is v1 until then), then the GitHub release v2.0.0: a cloud
+session is refused both. `showcase.json` says version 2.0.0 but keeps `"status": "v1"`, like the repo topic
+`status-v1`: what other values the project hub accepts was not checked.
+
 - **Car paint** (`53c-car-paint`): silver and candy colours sit on near-mirror metal (metalness 0.85,
   roughness 0.34); the clear coat and the glass mirror the room's window through `HW.probe.WINDOW`
   (`sashSeen`, on a normal without the orange peel, or its edges fray; calmer at shallow angles, or a roof
@@ -23,6 +28,7 @@ Stewart: "Fix the cars visuals as best you can, then publish live everywhere inc
   hide the scene's children one at a time and time `render(0)` with a `readPixels` after it.
 - **Footage**: filmed in the cloud on a software GPU, 1280x720, 30 pictures a second from the 60 Hz game.
   On a machine with a GPU `npm run film` gives 1600x900 at 60; then `npm run media`, `npm run deploy`.
+  Director clips differ from take to take, so look at the raw footage and set the cut list in `media.mjs` again.
 - **Deploying needs a Cloudflare login** (`npx wrangler login` on Stewart's PC holds it). A cloud session
   has none, and a token saved as a network secret cannot work: wrangler signs its uploads with a second,
   temporary key in the same header, which the proxy would overwrite.
@@ -31,7 +37,7 @@ Stewart: "Fix the cars visuals as best you can, then publish live everywhere inc
 
 Stewart: "play it and test it ... see if anything shows up as a bug or if the physics engine can be
 improved for how the actual cars move ... a very polished final version as this will probably be where
-we close the project out". Same branch, same draft PR. **Not deployed**: the live site is still v1.
+we close the project out". Released as v2, see above.
 
 **How cars move**
 - **`45b-draw-pose` (drawing only).** The sim moves in steps; the eye sees frames. Each car is shown
@@ -260,7 +266,7 @@ the footage is filmed again (resume plan, step 3).
 ### Resume plan
 1. Play it on real hardware for ten minutes, with sound. Fix what annoys before anything else.
 2. Work the fault list above, one file owner per fault, then score again with fresh critics.
-3. `npm run film` + `npm run media` for the landing page (it still shows v1), then `npm run deploy`.
+3. (Done for v2: footage.) `npm run deploy` from the PC.
 
 
 ## v1 release 2026-09-26
