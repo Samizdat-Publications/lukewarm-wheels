@@ -16,10 +16,10 @@
   // overdrive: bronze is a bot that hardly looks, silver a bot that banks small and often, gold
   // just above the best bot run of all. Measure again if 48-heat.js pays differently.
   const TARGETS = {
-    crissCross: [6000, 20000, 35000],
+    crissCross: [6000, 22000, 42000],
     dropJump: [4000, 12000, 24000],
-    loopLeap: [6000, 20000, 45000],
-    kitchenGP: [4000, 7000, 13000],            // three cars left alone make 3240 there, and 4300 if anyone banks
+    loopLeap: [8000, 26000, 60000],
+    kitchenGP: [4500, 9000, 20000],            // three cars make 4700 banking at once, 8100 banking HOT
     other: [4000, 12000, 25000],               // Track Builder tracks: a guess, not measured
   };
   const SECS = 90, BEATS = 3, BEAT = 0.8, MINCARS = 2, TOPUP = 3;

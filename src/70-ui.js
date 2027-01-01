@@ -495,7 +495,7 @@
           h('li', { html: 'The slip shows where each car lost its time. The <b>Showroom</b> (V) fits coins, wheels and paint, which is where you argue with it.' }))
         : h('ul', {},
           h('li', { html: '<b>Heat.</b> Near misses, clean laps and landed jumps go in the pot. More cars and a hotter pot pay more. Left alone, it cools.' }),
-          h('li', { html: '<b>Bank</b> (B) keeps the pot and starts you again at lukewarm. A hard crash burns whatever you did not bank. That is the whole decision.' }),
+          h('li', { html: '<b>Bank</b> (B) keeps the pot and starts you again at lukewarm. The hotter it is the more it pays: x1.3 at toasty, x1.8 at hot, x3 at boiling. A hard crash burns whatever you did not bank. That is the whole decision.' }),
           h('li', { html: '<b>Timed run.</b> Ninety seconds, and only banked points count. At the buzzer an unbanked pot pays half, which is generous.' }),
           U.nNips ? h('li', { html: '<b>Overdrive.</b> Hold SHIFT to lean a spare battery on the booster. Faster laps, about a quarter more crashes. It runs out, then sulks.' }) : ''),
         h('h4', { text: 'What is real' }),

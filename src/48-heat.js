@@ -5,7 +5,7 @@
 // Points are multiplied by the cars running plus half a step per heat level, so a hot pot
 // earns faster and banking early costs something. The pot's size sets the level, LUKEWARM to
 // BOILING. A hard crash or a car nobody caught burns the lot; bank() makes it safe and starts
-// again at LUKEWARM. Left alone, the pot cools. From HOT up the pot is touchy: a knock it would
+// again at LUKEWARM, and from TOASTY up it pays a bonus for nerve. Left alone, the pot cools. From HOT up the pot is touchy: a knock it would
 // have shrugged off when lukewarm spills some of it, and it takes less of a crash to lose it all.
 //
 // HW.heat.push (1, or 1.5 while the overdrive is held) multiplies everything earned.
@@ -23,12 +23,15 @@
     idle: 3.5, cool: 0.045,                  // s of nothing, then this fraction per second
     missed: 0.4,                             // share of the pot a missed jump costs
     minBank: 50,
+    nerve: [1, 1, 1.3, 1.8, 2.4, 3],         // what a pot is worth in the bank, by level
   };
   // Measured with five cars and nobody banking: the Kitchen's book jump is a hop nobody
   // misses, so it pays like one, and what goes wrong there is a shunt, so a hot pot minds shunts. Loop & Leap throws one car at a time at a gap that eats two in
-  // five, so a landing pays more and a miss or a tumble costs part of the pot, not all of it.
+  // five, so a landing pays more and a miss or a tumble costs part of the pot, not all of it. Drop
+  // & Jump tumbles all day: the same, or no pot there would ever get HOT.
   const SETS = {
     kitchenGP: { jump: 0.22, lap: 0.7, drip: 0.6, frail: 0.6 },
+    dropJump: { fall: 0.3, missed: 0.25 },
     loopLeap: { jump: 4.2, lap: 2, missed: 0.15, fall: 0.35, dodge: 3 },
   };
 
@@ -169,11 +172,11 @@
 
     bank() {
       if (!S.canBank) return false;
-      const points = Math.round(S.pot), level = S.level, best = points > S.best;
+      const level = S.level, nerve = T.nerve[level], points = Math.round(S.pot * nerve), best = points > S.best;
       S.banked += points; S.pot = 0; S.idleT = 0;
       if (best) { S.best = points; save(S.setId, points); }
       relevel(true);
-      HW.bus.emit('heatBank', { points, level, total: S.banked, best });
+      HW.bus.emit('heatBank', { points, level, nerve, total: S.banked, best });
       return true;
     },
   });

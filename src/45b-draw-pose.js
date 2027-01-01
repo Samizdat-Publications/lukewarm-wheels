@@ -76,7 +76,7 @@
     },
     // after the steps of a frame: put the drawn poses into the cars; before the next: take them out
     show(sim, dt) {
-      const o = D._o || (D._o = {}), k = 1 - Math.exp(-dt * sim.cfg.timeScale / 0.035);
+      const o = D._o || (D._o = {}), k = 1 - Math.exp(-dt * sim.cfg.timeScale / 0.08);
       for (const c of sim.cars) {
         // heading inside the lane: along its line of travel, as far as its corners find room
         if (c.mode === 'track' && c.track) {

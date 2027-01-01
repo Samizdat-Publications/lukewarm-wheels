@@ -178,7 +178,7 @@
       U.name = h('div', 'name', 'LUKEWARM'); U.potEl = h('div', 'pot', '0'); U.safe = h('div', 'safe');
       U.stripN = h('b', '', '0'); U.stripB = h('span'); U.strip = h('div', 'strip', h('span', '', 'BANKED', U.stripN), U.stripB);
       U.btn = h('button', '', h('span', 'w', 'BANK'), h('span', 'k', 'B'), h('span', 'f', 'FROM ' + HW.heat.T.minBank));
-      U.btn.type = 'button'; U.btn.title = 'Bank the pot (B or Enter), from ' + HW.heat.T.minBank + ' points up. A crash burns whatever is not banked.'; U.btn.disabled = true;
+      U.btn.type = 'button'; U.btn.title = 'Bank the pot (B or Enter), from ' + HW.heat.T.minBank + ' points up. The hotter it is, the more it pays: HOT banks at x' + HW.heat.T.nerve[3] + '. A crash burns whatever is not banked.'; U.btn.disabled = true;
       U.btn.addEventListener('click', () => U.bank());
       el.append(dial, h('div', 'mid', U.name, U.potEl, U.safe), U.btn, U.strip);
       U.say = h('div'); U.say.id = 'heat-say'; U.say.setAttribute('aria-live', 'polite');
@@ -200,12 +200,13 @@
       // for a big pot that went some other way (a hammer, a car on the floor) there is one now
       on('heatBust', (e) => {
         U.clear(1.7); U.dress(0); U.kick('bust', 460);
-        if (HW.ui.callT > 0 && !HW.ui.calling()) HW.ui.callT = 0.01;      // no cheer hangs over a loss U.el.classList.add('burnt'); U.hold = 1.9; U.flash = 'BURNT';
+        if (HW.ui.callT > 0 && !HW.ui.calling()) HW.ui.callT = 0.01;      // no cheer hangs over a loss
+        U.el.classList.add('burnt'); U.hold = 1.9; U.flash = 'BURNT';
         U.set('name', U.name, 'BURNT'); U.set('pot', U.potEl, '-' + fmt(e.lost)); U.set('safe', U.safe, 'IT WAS NOT BANKED');
         if (e.level > 1 && !HW.ui.calling()) { HW.ui.flash('UP IN SMOKE!', LOST[e.level]); U.say.classList.remove('show'); U.sayT = 0; }
         else U.tell('', LOST[e.level], 2.2, '', true);
       });
-      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.el.classList.remove('burnt'); U.set('pot', U.potEl, fmt(e.points)); U.tell(e.level > 0 ? '' : 'BANKED ' + fmt(e.points), e.best ? 'Best bank on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#1c6b35'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
+      on('heatBank', (e) => { U.kick('bank', 950); U.hold = 0.6; U.flash = 'BANKED'; U.el.classList.remove('burnt'); U.set('pot', U.potEl, fmt(e.points)); U.tell(e.nerve > 1 ? 'x' + e.nerve + ' FOR NERVE' : e.level > 0 ? '' : 'BANKED ' + fmt(e.points), e.best ? 'Best bank on this set. ' + (e.level > 3 ? 'Tell no one.' : 'So far.') : SAFE[e.level], 2.6, '#1c6b35'); if (e.level > 0) U.stamp('bank' + (e.level < 3 ? ' sm' : ''), e.best ? 'NEW BEST' : 'SAFE', fmt(e.points), 1500); });
       addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase(), a = document.activeElement;
         if ((k !== 'b' && k !== 'enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !U.open() || (HW.run && HW.run.state === 'done')) return;
@@ -355,7 +356,7 @@
         }
         U.total += (H.banked - U.total) * Math.min(1, dt * 6);
         if (Math.abs(H.banked - U.total) < 1) U.total = H.banked;
-        U.set('safe', U.safe, said === 'BURNT' ? 'IT WAS NOT BANKED' : said ? 'SAFE. ALL YOURS' : H.pot >= 1 ? 'NOT BANKED YET' : 'NOTHING TO BANK');
+        U.set('safe', U.safe, said === 'BURNT' ? 'IT WAS NOT BANKED' : said ? 'SAFE. ALL YOURS' : H.T.nerve[H.level] > 1 ? 'BANKS AT x' + H.T.nerve[H.level] : H.pot >= 1 ? 'NOT BANKED YET' : 'NOTHING TO BANK');
         // the strip: from the first bank on
         const has = H.banked > 0;
         if (L.has !== has) { L.has = has; U.el.classList.toggle('has', has); U.placeT = 0; }
