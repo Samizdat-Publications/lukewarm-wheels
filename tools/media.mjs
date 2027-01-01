@@ -1,4 +1,4 @@
-// tools/media.mjs - cuts the footage from tools/film.mjs (media/raw/*.mp4, 1600x900 at 60 fps)
+// tools/media.mjs - cuts the footage from tools/film.mjs (media/raw/*.mp4)
 // into what the landing page and the README use:
 //
 //   site/media/<clip>.mp4 + .jpg   1280 px H.264 clips and their posters (the landing page)
@@ -9,12 +9,14 @@
 //   docs/media/still-*.jpg         README stills, 1600 px
 //
 //   node tools/media.mjs [site|hero|gif|stills|og|progress ...]   (default: all)
-import ffmpeg from 'ffmpeg-static';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// the npm package's ffmpeg, or the machine's own
+const ffmpeg = await import('ffmpeg-static').then((m) => m.default, () => 'ffmpeg');
+if (spawnSync(ffmpeg, ['-version']).error) { console.error('no ffmpeg: run npm install first'); process.exit(1); }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = path.join(ROOT, 'media', 'raw'), SITE = path.join(ROOT, 'site', 'media'), DOCS = path.join(ROOT, 'docs', 'media');
 for (const d of [SITE, DOCS, path.join(SITE, 'progress')]) fs.mkdirSync(d, { recursive: true });
@@ -28,7 +30,7 @@ const doing = (k) => !want.length || want.includes(k);
 // site clips: [name, raw clip, start, duration, poster at]
 const CLIPS = [
   ['crossing', 'crossing', 0, 16, 9.5], ['crashhud', 'crashhud', 0, 11, 6], ['onboard', 'onboard', 0, 9, 2.2], ['leap', 'jumpcam', 0, 16, 2.5],
-  ['race', 'race', 0, 13, 5.5], ['forces', 'forces', 0, 9, 4], ['kitchen', 'kitchenchase', 0, 12, 10.2], ['builder', 'builder', 0, 11, 9.5],
+  ['race', 'race', 0, 13, 5.5], ['forces', 'forces', 0, 9, 4], ['kitchen', 'kitchenchase', 0, 9.6, 7], ['builder', 'builder', 0, 11, 9.5],
   ['lanes', 'lanes', 0, 10, 5], ['showroom', 'showroom', 0, 10, 5],
 ];
 // hero reel: [raw clip, start, duration]
@@ -39,7 +41,7 @@ const GIFS = [
   ['jump', 'jumpcam', 1, 5, 560], ['kitchen', 'kitchenchase', 3, 5, 560], ['race', 'race', 0.2, 4.5, 560], ['builder', 'builder', 0.4, 7, 520],
 ];
 // README stills: [name, raw clip, at]
-const STILLS = [['crossing', 'crossing', 10.5], ['leap', 'jumpcam', 4.2], ['race', 'race', 4], ['kitchen', 'kitchenchase', 10.2], ['forces', 'forces', 4], ['showroom', 'showroom', 2.5], ['builder', 'builder', 10], ['title', 'title', 4]];
+const STILLS = [['crossing', 'crossing', 10.5], ['leap', 'jumpcam', 4.2], ['race', 'race', 4], ['kitchen', 'kitchenchase', 7], ['forces', 'forces', 4], ['showroom', 'showroom', 2.5], ['builder', 'builder', 10], ['title', 'title', 2.5]];
 
 if (doing('site')) for (const [n, src, ss, t, at] of CLIPS) {
   if (!fs.existsSync(raw(src))) { console.warn('missing', src); continue; }
