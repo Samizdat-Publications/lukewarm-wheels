@@ -14,6 +14,8 @@ Stewart: "Fix the cars visuals as best you can, then publish live everywhere inc
   The brightness boost for pale walls is capped: uncapped, everything facing the window glowed.
 - **Director** (`56-camera`): planted cameras pan with the car (`o.pan`), the dolly is rigid, empty shots end
   after 0.4 s. Before, a third to two thirds of its time showed no car.
+  `readable` also asks `sight()`, so a car hidden behind a loop does not count; by that stricter count 18 to 29 %
+  of the time is empty, most of it the moment before a car comes through or a set where nothing moves.
 - **The rug cost most of every close picture**: its 14 pile layers were drawn before everything solid, so
   wool hidden behind the hub was lit 14 times and painted over. Now they come last (same picture, pixel for
   pixel), and each layer has a reach (`uReach`): all 14 within 24 cm, 7 to 46, 4 to 80. A low view over the rug
