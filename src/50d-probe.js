@@ -47,7 +47,7 @@
   }`;
 
   HW.probe = {
-    WINDOW,
+    WINDOW, at: U.hwSashAt,      // the window's place, for a material that wants only that
     // where the window is, in the room as it stands: x of its wall, height, z (51b)
     sash(x, y, z) { const T = window.THREE; U.hwSashAt.value = new T.Vector4(x ?? 0, y ?? 0, z ?? 0, x == null ? 0 : 1); },
 

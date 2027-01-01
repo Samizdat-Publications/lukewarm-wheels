@@ -205,6 +205,24 @@
       float down = 1.0 - smoothstep(-0.05 - blur * 0.5, 0.03 + blur * 0.4, d.y);
       return vec4(uGround * mix(0.06, 1.0, max(clear, wall * step(0.0, d.y))), max(down, clamp(wall, 0.0, 1.0)));
     }`;
+  // The window, seen in a polished skin. `n` mirrors, `blur` is its roughness, `blocked` what the
+  // ground or the channel hides. Lacquer on a curve shows it as one crisp bright shape: without it
+  // the paint had a soft sheen all over and read as bare plastic.
+  const SASH = `
+    ${HW.probe.WINDOW}
+    float sashSeen(vec3 n, float blur, float blocked){
+      vec3 rw = (vec4(reflect(-normalize(vViewPosition), n), 0.0) * viewMatrix).xyz;
+      // at a shallow angle a skin mirrors nearly all of it, more than the lens can hold: a roof went white
+      float flat_ = 1.0 - saturate(dot(n, normalize(vViewPosition)));
+      return hwSash(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, rw, blur, min(length(fwidth(rw)), 1.2)) * (1.0 - blocked) * (1.0 - 0.86 * smoothstep(0.35, 0.9, flat_));
+    }
+    // a skin that turns within a pixel mirrors a spread of the room, not one lucky glint of it:
+    // that was the white speckle on wheels and edges
+    float calmed(float rough, vec3 n){
+      vec3 a = dFdx(n), b = dFdy(n);
+      return sqrt(sqrt(rough * rough * rough * rough + min(0.5 * (dot(a, a) + dot(b, b)), 0.22)));
+    }`;
+  const sashAt = () => { if (!HW.probe.at.value) HW.probe.sash(); return { hwSashAt: HW.probe.at }; };
   const VARY = (s, more, set) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; ' + more).replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; ' + set); };
   // everything the shaders need to know about where the car is, shared by its three materials
   const placeOf = (sh) => ({ uGround: { value: new window.THREE.Color(0.2, 0.12, 0.07) }, uBox: { value: new window.THREE.Vector3(sh.W / 2 - 0.05, sh.L / 2, 2.1) }, uSide: { value: 0 } });
@@ -212,14 +230,14 @@
   function paintMaterial(e, sh, lv, place) {
     const T = window.THREE, silver = e.id === 'porsche959', candy = { aeroflash: 1.1, chevystocker: 1, chevy1500: .9 }[e.id] || 0;
     const map = new T.CanvasTexture(lv.ink); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.premultiplyAlpha = true;
-    const m = new T.MeshPhysicalMaterial({ map, normalMap: relief(lv.rel, IMPERIAL * PX * RELIEF), color: lv.paint, metalness: silver ? .55 : candy ? .5 : .12, roughness: silver ? .46 : .5, clearcoat: 1, clearcoatRoughness: .05, side: T.DoubleSide });
+    const m = new T.MeshPhysicalMaterial({ map, normalMap: relief(lv.rel, IMPERIAL * PX * RELIEF), color: lv.paint, metalness: silver || candy ? .85 : .2, roughness: silver || candy ? .34 : .4, clearcoat: 1, clearcoatRoughness: .05, side: T.DoubleSide });
     m.customProgramCacheKey = () => 'carpaint';
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, place, { uWear: { value: wear() }, uMicro: { value: micro() }, uCar: { value: new T.Vector4((sh.L * 7.31 + sh.W * 3.7) % 1, candy, silver ? .12 : candy ? .25 : .08, .5) } });
+      Object.assign(s.uniforms, place, sashAt(), { uWear: { value: wear() }, uMicro: { value: micro() }, uCar: { value: new T.Vector4((sh.L * 7.31 + sh.W * 3.7) % 1, candy, silver ? .12 : candy ? .25 : .08, .5) } });
       VARY(s, 'attribute vec2 aCm, aFx; varying vec2 vCm, vFx; varying float vUpO;', 'vCm = aCm; vFx = aFx; vUpO = normal.y;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          uniform sampler2D uWear, uMicro; uniform vec4 uCar; varying vec2 vCm, vFx; varying float vUpO; ${NOISE} ${GROUND}
-          vec4 cPack, cWear; float cInk, cChip, cDust, cNear, cOpen; vec3 cCoatN;`)
+          uniform sampler2D uWear, uMicro; uniform vec4 uCar; varying vec2 vCm, vFx; varying float vUpO; ${NOISE} ${GROUND} ${SASH}
+          vec4 cPack, cWear; float cInk, cChip, cDust, cNear, cOpen; vec3 cCoatN, cSkinN;`)
         .replace('#include <map_fragment>', `
           vec4 inkC = texture2D(map, vMapUv); cPack = texture2D(normalMap, vNormalMapUv); cInk = inkC.a;
           float cPx = max(length(dFdx(vCm)), length(dFdy(vCm)));            // cm in one pixel
@@ -241,6 +259,7 @@
           vec2 rel = (cPack.xy - 0.50196) * 2.0; vec4 mf = texture2D(uMicro, vCm * 0.85), mp = texture2D(uMicro, vCm * 0.42 + 0.3);
           vec2 peel = (mp.ba - 0.50196) * 2.0, flk = (mf.rg - 0.50196) * 2.0;
           normal = normalize(tbn * vec3(rel + flk * uCar.z * cNear * (1.0 - cInk) * (1.0 - cChip) + peel * 0.35 * cChip, sqrt(max(0.05, 1.0 - dot(rel, rel)))));
+          cSkinN = normalize(tbn * vec3(rel * 0.6 + peel * 0.006, 1.0));       // the lacquer without its orange peel: an edge this sharp would fray on it
           cCoatN = normalize(tbn * vec3(rel + peel * uCar.w * 0.09 * mix(1.0, 1.6, cInk), sqrt(max(0.05, 1.0 - dot(rel, rel)))));`)
         .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal = cCoatN;')
         .replace('#include <lights_physical_fragment>', `
@@ -251,10 +270,15 @@
           #include <lights_physical_fragment>
           material.clearcoat = clearcoat * (1.0 - cChip) * (1.0 - 0.45 * cInk) * (1.0 - 0.3 * cDust);
           material.clearcoatRoughness = clamp(material.clearcoatRoughness + 0.09 * cWear.b * cWear.b + 0.08 * cWear.g + 0.04 * cWear.r + 0.13 * cInk, 0.0525, 0.7);
+          material.clearcoatRoughness = calmed(material.clearcoatRoughness, cCoatN); material.roughness = calmed(material.roughness, normal);
           if (!gl_FrontFacing) material.clearcoat = 0.0;`)
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
           { vec3 vd = normalize(vViewPosition);
             vec4 gs = groundSeen(reflect(-vd, clearcoatNormal), material.clearcoatRoughness); clearcoatRadiance = mix(clearcoatRadiance, gs.rgb, gs.a);
+            // pale walls and lampshades came out of the photograph no brighter than paper: gloss lives on
+            // the difference. The panes themselves are bright enough and stay as they are
+            float hot = dot(clearcoatRadiance, vec3(0.3333)); clearcoatRadiance *= 1.0 + 1.1 * smoothstep(0.2, 0.9, hot) * (1.0 - smoothstep(1.0, 2.6, hot));
+            clearcoatRadiance += vec3(1.0, 0.89, 0.75) * 20.0 * sashSeen(cSkinN, material.clearcoatRoughness * 0.8, gs.a);
             gs = groundSeen(reflect(-vd, normal), roughnessFactor); radiance = mix(radiance, gs.rgb, gs.a * 0.85);
             iblIrradiance += uGround * RECIPROCAL_PI * 2.2 * (1.0 - smoothstep(-0.9, 0.35, vUpO)) * smoothstep(-0.1, 0.35, vObj.y); }`)
         .replace('#include <aomap_fragment>', `
@@ -273,10 +297,10 @@
     if (turns) m.defines.TURNS = 1;
     m.customProgramCacheKey = () => 'carstuff';
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, place, { uWear: { value: wear() }, uMicro: { value: micro() } });
+      Object.assign(s.uniforms, place, sashAt(), { uWear: { value: wear() }, uMicro: { value: micro() } });
       VARY(s, 'attribute vec4 aMat; varying vec4 vMat;', 'vMat = aMat;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          uniform sampler2D uWear, uMicro; varying vec4 vMat; ${GROUND} vec4 sWear;`)
+          uniform sampler2D uWear, uMicro; varying vec4 vMat; ${GROUND} ${SASH} vec4 sWear;`)
         .replace('#include <roughnessmap_fragment>', `
           vec2 sCm = vObj.xz + vObj.y * vec2(0.63, 0.41);
           sWear = texture2D(uWear, sCm * 0.14 + 0.37);
@@ -284,7 +308,8 @@
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.27, 0.22) * dot(vColor.rgb, vec3(0.5)) + diffuseColor.rgb * 0.4, sWear.a * 0.16 * (1.0 - 0.8 * vMat.y * (1.0 - vMat.x)));`)
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y * (1.0 - 0.25 * sWear.a * vMat.x);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          if (vMat.w > 0.0) { vec4 g1 = texture2D(uMicro, sCm * 0.9), g2 = texture2D(uMicro, sCm.yx * 0.33); normal = normalize(normal + normalMatrix * vec3(g1.b - 0.5 + (g1.r - 0.5) * 0.35, g2.a - 0.5, g1.a - 0.5 + (g1.g - 0.5) * 0.35) * vMat.w); }`)
+          if (vMat.w > 0.0) { vec4 g1 = texture2D(uMicro, sCm * 0.9), g2 = texture2D(uMicro, sCm.yx * 0.33); normal = normalize(normal + normalMatrix * vec3(g1.b - 0.5 + (g1.r - 0.5) * 0.35, g2.a - 0.5, g1.a - 0.5 + (g1.g - 0.5) * 0.35) * vMat.w); }
+          roughnessFactor = calmed(roughnessFactor, normal);`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb * vMat.z;')
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
           #ifndef TURNS          // a wheel's own space spins, so it cannot know where the ground is
@@ -300,13 +325,13 @@
     const T = window.THREE, m = new T.MeshPhysicalMaterial({ vertexColors: true, transparent: true, premultipliedAlpha: true, depthWrite: false, roughness: .045, metalness: 0, ior: 1.62 });
     m.customProgramCacheKey = () => 'carglass';
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, place, { uWear: { value: wear() } });
+      Object.assign(s.uniforms, place, sashAt(), { uWear: { value: wear() } });
       VARY(s, '', '');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          uniform sampler2D uWear; ${GROUND} vec4 sWear;`)
+          uniform sampler2D uWear; ${GROUND} ${SASH} vec4 sWear;`)
         .replace('#include <roughnessmap_fragment>', 'sWear = texture2D(uWear, (vObj.xz + vObj.y * vec2(0.5, 0.8)) * 0.12 + 0.11);\nfloat roughnessFactor = roughness + 0.14 * sWear.b * sWear.b + 0.10 * sWear.g;')
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-          { vec4 gs = groundSeen(reflect(-normalize(vViewPosition), normal), roughnessFactor); radiance = mix(radiance, gs.rgb, gs.a); }`)
+          { vec4 gs = groundSeen(reflect(-normalize(vViewPosition), normal), roughnessFactor); radiance = mix(radiance, gs.rgb, gs.a) + vec3(1.0, 0.89, 0.75) * 16.0 * sashSeen(normal, roughnessFactor, gs.a); }`)
         .replace('#include <opaque_fragment>', `
           float gA = clamp(diffuseColor.a + sWear.a * 0.25 + sWear.g * 0.05, 0.0, 1.0);
           vec3 gSpec = outgoingLight - totalDiffuse; float gF = clamp(dot(gSpec, vec3(0.3333)) * 0.25, 0.0, 0.5);
