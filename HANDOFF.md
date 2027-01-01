@@ -14,6 +14,11 @@ Stewart: "Fix the cars visuals as best you can, then publish live everywhere inc
   The brightness boost for pale walls is capped: uncapped, everything facing the window glowed.
 - **Director** (`56-camera`): planted cameras pan with the car (`o.pan`), the dolly is rigid, empty shots end
   after 0.4 s. Before, a third to two thirds of its time showed no car.
+- **The rug cost most of every close picture**: its 14 pile layers were drawn before everything solid, so
+  wool hidden behind the hub was lit 14 times and painted over. Now they come last (same picture, pixel for
+  pixel), and each layer has a reach (`uReach`): all 14 within 24 cm, 7 to 46, 4 to 80. A low view over the rug
+  went from 4.3 s to 1.0 s on the software GPU, the crash camera from 4.1 to about 1. To find the next one:
+  hide the scene's children one at a time and time `render(0)` with a `readPixels` after it.
 - **Footage**: filmed in the cloud on a software GPU, 1280x720, 30 pictures a second from the 60 Hz game.
   On a machine with a GPU `npm run film` gives 1600x900 at 60; then `npm run media`, `npm run deploy`.
 - **Deploying needs a Cloudflare login** (`npx wrangler login` on Stewart's PC holds it). A cloud session

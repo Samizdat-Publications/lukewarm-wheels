@@ -191,12 +191,17 @@
   function rugMaterial(map, hgt, pile, layer) {
     const T = window.THREE;
     const m = new T.MeshStandardMaterial({ map, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
-    m.customProgramCacheKey = () => 'rug2' + (layer ? 'shell' : 'base');
+    m.customProgramCacheKey = () => 'rug3' + (layer ? 'shell' : 'base');
+    const reach = (m.userData.reach = { value: new T.Vector4(0, 0, 0, 80) });     // the part of the rug this layer is drawn on
     m.onBeforeCompile = (s) => {
-      s.uniforms.uCut = { value: hgt }; s.uniforms.uPile = { value: pile }; s.uniforms.uH = { value: layer };
+      s.uniforms.uCut = { value: hgt }; s.uniforms.uPile = { value: pile }; s.uniforms.uH = { value: layer }; s.uniforms.uReach = reach;
       WORLD_VARYING(s);
+      if (layer) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uReach;')
+        .replace('#include <uv_vertex>', `#include <uv_vertex>
+          vec2 in_ = clamp(position.xy, uReach.xy - uReach.z, uReach.xy + uReach.z); vMapUv = in_ / vec2(${(RW - 0.3).toFixed(1)}, ${(RH - 0.3).toFixed(1)}) + 0.5;`)
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(in_, 0.0);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vRoomPos; uniform sampler2D uCut, uPile; uniform float uH; ${NOISE}
+          varying vec3 vRoomPos; uniform sampler2D uCut, uPile; uniform float uH; uniform vec4 uReach; ${NOISE}
           // the scan covers 20 cm: two copies, shifted differently from place to place, trade places
           // along the tufts' own outlines, so no patch of carpet is ever seen twice
           vec4 pileAt(vec2 p, vec2 dx, vec2 dy, float pick){
@@ -208,7 +213,7 @@
         .replace('#include <map_fragment>', `
           float camD = distance(cameraPosition, vRoomPos);
           float nearK = 1.0 - smoothstep(40.0, 80.0, camD);
-          ${layer ? 'if (nearK <= 0.0) discard;' : ''}
+          ${layer ? 'if (nearK <= 0.0 || camD > uReach.w * (0.84 + 0.16 * rHash(gl_FragCoord.xy + uH * 13.0))) discard;' : ''}
           // a stripe is dyed tuft by tuft: its edge wanders with them, a millimetre or two either way
           vec2 mdx = dFdx(vMapUv), mdy = dFdy(vMapUv), wob = vec2(rNoise(vRoomPos.xz * 1.25), rNoise(vRoomPos.zx * 1.25 + 17.0)) - 0.5;
           wob = wob * 0.20 + (vec2(rNoise(vRoomPos.xz * 3.7 + 5.0), rNoise(vRoomPos.zx * 3.7 + 31.0)) - 0.5) * 0.30;
@@ -393,9 +398,11 @@
       };
       const base = lay(0, TOP - PILE);
       const shells = [], L = 14;
-      // drawn from the tips down, so the depth test spares the layers beneath
-      for (let i = L; i >= 1; i--) { const m = lay(i / L, TOP - PILE + PILE * i / L); m.renderOrder = -1 - i; m.userData.i = i; shells.push(m); }
-      base.renderOrder = 0;
+      // Drawn from the tips down, so the depth test spares the layers beneath, and after everything
+      // solid: drawn first, the wool behind the hub was lit fourteen times over and then painted out
+      // (the crash camera took three and a half times as long). The boards under the rug come last.
+      for (let i = L; i >= 1; i--) { const m = lay(i / L, TOP - PILE + PILE * i / L); m.renderOrder = 1 + L - i; m.userData.i = i; shells.push(m); }
+      base.renderOrder = L + 1; floor.renderOrder = L + 2;
       binding(group);
       fringe(group, rng);
       const dust = dustMotes(group, rng);
@@ -420,7 +427,13 @@
       const cam = R.camera, p = cam.position, q = R.quality;
       const dx = Math.max(0, Math.abs(p.x - RX) - RW / 2), dz = Math.max(0, Math.abs(p.z - RZ) - RH / 2);
       const near = Math.hypot(dx, p.y, dz) < 80, step = q === 'high' ? 1 : q === 'medium' ? 2 : 4;
-      for (const s of W.shells) s.visible = near && (14 - s.userData.i) % step === 0;
+      // The layers are 0.2 mm apart, finer than a pixel from a hand's length away. Up close all of them are
+      // drawn; further off every second, then every fourth, each only on the patch of rug in its reach
+      for (const s of W.shells) {
+        const n = 14 - s.userData.i, R = n % 2 ? 24 : n % 4 ? 46 : 80, h = Math.max(0, p.y);
+        s.visible = near && n % step === 0 && h < R;
+        if (s.visible) s.material.userData.reach.value.set(p.x - RX, RZ - p.z, Math.sqrt(R * R - h * h), R);
+      }
       const D = W.dust;
       D.pts.visible = q !== 'low';
       if (!D.pts.visible) return;
