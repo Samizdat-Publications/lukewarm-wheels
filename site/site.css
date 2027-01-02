@@ -47,7 +47,7 @@ code { font: 500 .86em ui-monospace, 'Cascadia Mono', Consolas, monospace; color
 .hero-copy { position: relative; z-index: 1; max-width: calc(620px + 2 * var(--gut)); padding: 92px var(--gut) clamp(36px, 7vh, 84px); }
 .kicker { margin: 0; font: 700 14px var(--label); letter-spacing: .3em; text-transform: uppercase; color: var(--flame); }
 /* installed by tools/logo/install.py */
-.logo { margin: 16px 0 0 -8px; width: min(100%, 420px); transform: rotate(-3deg); transform-origin: 20% 60%; filter: drop-shadow(0 16px 20px rgba(0,0,0,.45)); }
+.logo { margin: 26px 0 0 -8px; width: min(100%, 420px); transform: rotate(-3deg); transform-origin: 20% 60%; filter: drop-shadow(0 16px 20px rgba(0,0,0,.45)); }
 .logo img { width: 100%; height: auto; }
 .pitch { margin: 26px 0 0; max-width: 32em; font-size: clamp(17px, 1.6vw, 20px); color: rgba(244,241,232,.94); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }

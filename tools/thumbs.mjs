@@ -1,12 +1,13 @@
 // tools/thumbs.mjs - shoots the title screen's preview pictures and packs src/62-thumbs.js.
 //
-//   node tools/thumbs.mjs shoot <dir> [key ...]     candidates, <dir>/<key>-<cam>.webp (384x216)
+//   node tools/thumbs.mjs shoot <dir> [key[=cam] ...]  candidates, <dir>/<key>-<cam>.webp (384x216)
 //   node tools/thumbs.mjs pack <dir> [key=cam ...]  writes those picks into src/62-thumbs.js
 //
 // Keys: a set id, or 'f-' + a featured track's id; no keys means all of them. No server is
 // needed: files come straight from this checkout, as in tools/look.mjs (LOOK_VENDOR likewise).
-// A key that is not picked keeps the picture it already has. Cameras: 'hero' rides low beside a
-// car, 'nose' looks back at it, 'set' is the set's own view pulled in and down.
+// A key that is not picked keeps the picture it already has. Cameras: 'open' is the game's own
+// opening view (what every card uses today), 'hero' rides low beside a car, 'nose' looks back at
+// it, 'set' is the set's own view pulled in and down.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,7 +52,8 @@ const SECS = { crissCross: 5, dropJump: 3, loopLeap: 3, dragStrip: 2, kitchenGP:
 const keys = rest.length ? rest : [...Object.keys(SECS), ...Object.keys(feats)];
 fs.mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-await Promise.all(keys.map(async (key) => {
+await Promise.all(keys.map(async (wish) => {
+  const [key, only] = wish.split('=');
   const hash = key.startsWith('f-') ? feats[key] : 's.' + key;
   const page = await browser.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error(key, 'PAGE ERROR', e.message));
@@ -79,13 +81,15 @@ await Promise.all(keys.map(async (key) => {
     window.__real = HW.render.render; HW.render.render = () => {};
     for (let i = secs * 60; i > 0; i--) HW.main.step(1 / 60);
   }, SECS[key] || 3);
-  for (const cam of ['hero', 'nose', 'set']) {
+  for (const cam of only ? [only] : ['open', 'hero', 'nose', 'set']) {
     await page.evaluate((cam) => {
       HW.render.render = () => {};
       const cars = HW.sim.cars.filter((c) => c && c.pos), v = HW.cam.view || {};
       const p3 = (a) => (Array.isArray(a) ? a : [a.x, a.y, a.z]);
       let at, from;
-      if (cam === 'set' || !cars.length) {
+      if (cam === 'open') {
+        HW.cam.frameSet(); const o = HW.cam.home; at = o.target.toArray(); from = o.pos.toArray();
+      } else if (cam === 'set' || !cars.length) {
         const o = v.orbit || [0, 6, 4], c = v.camera || [-18, 78, 112];
         const d = [c[0] - o[0], c[1] - o[1], c[2] - o[2]], L = Math.hypot(...d), flat = Math.hypot(d[0], d[2]) || 1;
         at = [o[0], o[1], o[2]]; from = [o[0] + d[0] / flat * L * 0.5, o[1] + L * 0.2, o[2] + d[2] / flat * L * 0.5];
