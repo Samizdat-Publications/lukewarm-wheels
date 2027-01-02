@@ -23,6 +23,11 @@ and `letters.py`: running them would have put it back (git history has them).
   the Director picked, so a small preview lied about the real take. All takes but the jump were made before that fix: made
   again, the crashes fall at the same moment but the Director may cut differently between them, so look before keeping the cuts.
 
+- **Going live (not done yet on 2027-01-02):** merge https://github.com/Samizdat-Publications/lukewarm-wheels/pull/5, then
+  `git pull` and `npm run deploy` in `C:\Users\stewa\lukewarm-wheels-v2`, and `git pull` in `ClaudeProjects\Hot Wheels Sim`.
+  The hub's half is https://github.com/Samizdat-Publications/samizdat-site/pull/2: merge, `npm run publish:live`, and then the
+  branch `claude/clips-waiting` there can go.
+
 ## v2 release 2027-01-01
 
 Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
