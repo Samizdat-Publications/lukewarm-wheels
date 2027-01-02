@@ -26,7 +26,7 @@ and `letters.py`: running them would have put it back (git history has them).
 - **Going live (not done yet on 2027-01-02):** merge https://github.com/Samizdat-Publications/lukewarm-wheels/pull/5, then
   `git pull` and `npm run deploy` in `C:\Users\stewa\lukewarm-wheels-v2`, and `git pull` in `ClaudeProjects\Hot Wheels Sim`.
   The hub's half is https://github.com/Samizdat-Publications/samizdat-site/pull/2: merge, `npm run publish:live`, and then the
-  branch `claude/clips-waiting` there can go.
+  branch `claude/clips-waiting` there can go. His private claude.ai copy already has the new logo.
 
 ## v2 release 2027-01-01
 
