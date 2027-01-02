@@ -1,9 +1,26 @@
 # HANDOFF - live project state
 
-_Last updated: 2027-01-01 by Claude (the closing round, next block). Update this block whenever you
-stop._
+_Last updated: 2027-01-02 by Claude (the new logo). Update this block whenever you stop._
 
-## v2 release 2027-01-01 (read this first)
+## The new logo 2027-01-02 (read this first)
+
+Stewart had Antigravity draw a new logo (`44a0bd3`): orange track that loops round the name, with the silver car in the
+loop. He asked for it to be checked and put everywhere. The hot water bottle is gone, and so are its `tools/logo/build.py`
+and `letters.py`: running them would have put it back (git history has them).
+
+- **Where the logo lives:** `tools/logo/assets/` (see its README). `tools/logo/trace.py` turns a picture into flat paths,
+  `tools/logo/install.py --variant loop|woven-3a` writes it into the six places that carry it. `loop` is in use; `woven-3a`
+  only if he asks. The first vector files had wavy edges, grey specks and a car without wheels, so all three were traced again
+  from Antigravity's own pictures: 144 KB for the logo instead of 718.
+- **The title screen** (`73-title`): the new logo is taller, and in a window under about 650 px high the set cards covered
+  Play. `.badge` and `.head` now take the height that is free. If the logo's shape changes again, look at 1280x600, 1024x560,
+  a 375x667 phone and a phone on its side (667x375) before anything else.
+- **Pictures with the logo in them:** four set cards (`62-thumbs`, shot by `tools/thumbs.mjs` with its
+  `open` camera, the game's own opening view), the clips, stills and GIFs, the shelf film, the social card and the newest progress frame.
+- **Takes:** the jump and the heat are seed 2 (`seed` in `film.mjs`), picked by running ten seeds without drawing. The cut list
+  in `media.mjs` fits these takes.
+
+## v2 release 2027-01-01
 
 Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
 
@@ -21,8 +38,6 @@ poster: `npm run film` (`showcar`, `showcrash`, `showkitchen`), then `node tools
 
 **Filming is repeatable now:** `film.mjs` fixes the clock and the dice, and runs no frame before the film asks
 for it, so a seed (`--seed N`) gives the same race every time (checked at two sizes on the software renderer).
-
-**Next, when he wants it:** he would like the logo drawn again ("another time").
 
 - **Car paint** (`53c-car-paint`): silver and candy colours sit on near-mirror metal (metalness 0.85,
   roughness 0.34); the clear coat and the glass mirror the room's window through `HW.probe.WINDOW`
@@ -198,7 +213,7 @@ Stewart: "Try to make it as photorealistic as possible and smooth out any bugs e
   tracks). `33-track-build` `trimmed()` now cuts a straight to length instead, custom sets only.
 - **Pausing** goes through `HW.main.hold(who, on)`: each panel lets go of its own hold only.
 - **Interface**: a bust says what was lost, once; NOT BANKED is always on screen; BANK says why it is off.
-- Set cards are new pictures (`62-thumbs`). The logo is a hot water bottle on wheels (`50b-logo`).
+- Set cards are new pictures (`62-thumbs`). (The logo of that day, a hot water bottle on wheels, was replaced on 2027-01-02.)
 
 **Last stretch of the same day**
 - **Lens**: near blur gathers what hangs in front and what lies behind in two piles; in one pile a blurred
@@ -267,13 +282,6 @@ sun with window bars, robot, duck, set box, hub plastic up close, background blu
 ### Medal targets
 `49-heat-run.js` `TARGETS` come from 90 s bot runs with 2 to 5 cars. If `48-heat.js` pays differently,
 measure again (load 00 to 48 in Node, run the sim, bank at a threshold, take the best of each seed).
-
-### Stewart decides before a deploy
-RESOLVED: the flame-tailed title badge is gone. The logo is now a hot water bottle, a little tired,
-driving as a racing car, with the name on its belly (`src/50b-logo.js`, drawn by `tools/logo/build.py`;
-no font is used). It is on the title, the set cards, the loading card, the hub lid, the set's box, the
-tab icon and the landing page. The landing page's clips and stills still show the old lid sticker until
-the footage is filmed again (resume plan, step 3).
 
 ### Resume plan
 1. Play it on real hardware for ten minutes, with sound. Fix what annoys before anything else.
