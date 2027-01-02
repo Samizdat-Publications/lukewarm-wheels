@@ -1,7 +1,7 @@
 // tools/film.mjs - films the sim for the landing page and the README: one 60 fps MP4 per
 // scene in media/raw/, plus a PNG still per scene. Adapted from VoidWing's film mode.
 //
-//   node tools/film.mjs [scene ...] [--headed] [--width 1600 --height 900]
+//   node tools/film.mjs [scene ...] [--headed] [--width 1600 --height 900] [--seed 7]
 //
 // The page's clock is replaced by a virtual one: after warm-up, requestAnimationFrame,
 // performance.now, setTimeout and setInterval only move when the script steps a frame, and
@@ -55,23 +55,38 @@ const SCENES = {
     setup: () => { HW.ui.setCam('orbit'); HW.sim.lineUpAll(); __look([-30, 80, 150], [45, 4, 0]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.3; } },
   showroom: { hash: 's.crissCross', secs: 10, hud: true, warm: 2,
     setup: () => { HW.showroom.open(); }, at: [[3.4, 'ArrowRight'], [6.8, 'ArrowRight']] },
+  // Beside the car as the helicopter sets it back on the track, in slow motion: the opening of showcase/film.mp4,
+  // the film for the shelf at samizdatpublications.com (tools/media.mjs showcase); showcrash and showkitchen below
+  // are the rest of it. skip: seconds that run unfilmed.
+  showcar: { hash: 's.crissCross', secs: 6.5, hud: false, warm: 2, skip: 3,
+    setup: () => { HW.sim.lineUpAll(); const c = HW.sim.cars[0], q = new THREE.Quaternion(), v = new THREE.Vector3();
+      HW.cam.update = () => { v.set(-5, 4, -8).applyQuaternion(q.set(c.quat.x, c.quat.y, c.quat.z, c.quat.w));
+        __look([c.pos.x + v.x, c.pos.y + v.y, c.pos.z + v.z], [c.pos.x, c.pos.y + 0.5, c.pos.z]); HW.cam.focusDist = v.length() - 1; HW.cam.aperture = 0.05; }; },
+    at: [[0, () => { HW.config.timeScale = 0.17; }]] },
   title: { hash: '', secs: 9, hud: true, warm: 3, setup: () => {} },
 };
 
+SCENES.showcrash = { ...SCENES.crossing, skip: 10.2, secs: 3.3 };
+SCENES.showkitchen = { ...SCENES.kitchenchase, skip: 4.9, secs: 4.8 };
+
 // ------------------------------------------------------------------ the virtual clock
-function virtualClock(fps) {
+function virtualClock([fps, seed]) {
+  let r = seed; Math.random = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  Date.now = () => 1.7e12 + seed;                         // the sim takes its seed from the clock: the same race every time
   const realRaf = window.requestAnimationFrame.bind(window), realNow = performance.now.bind(performance);
   const realST = window.setTimeout.bind(window), realCT = window.clearTimeout.bind(window);
   const realSI = window.setInterval.bind(window), realCI = window.clearInterval.bind(window);
+  // from the moment the sim starts, not one frame runs until the film asks for it: else every take warms up differently
+  let hold = false; addEventListener('hw:libs-ready', () => { hold = true; }, true);
   let manual = false, now = 0, queue = [], nextId = 1, timers = new Map(), tid = 1e7;
-  window.requestAnimationFrame = (cb) => { if (!manual) return realRaf(cb); const id = nextId++; queue.push({ id, cb }); return id; };
+  window.requestAnimationFrame = (cb) => { if (!manual && !hold) return realRaf(cb); const id = nextId++; queue.push({ id, cb }); return id; };
   performance.now = () => (manual ? now : realNow());
   window.setTimeout = (cb, ms = 0, ...a) => { if (!manual || typeof cb !== 'function') return realST(cb, ms, ...a); const id = tid++; timers.set(id, { due: now + (+ms || 0), cb, a }); return id; };
   window.clearTimeout = (id) => { if (!timers.delete(id)) realCT(id); };
   window.setInterval = (cb, ms = 0, ...a) => { if (!manual || typeof cb !== 'function') return realSI(cb, ms, ...a); const id = tid++; timers.set(id, { due: now + Math.max(1, +ms || 0), cb, a, every: Math.max(1, +ms || 0) }); return id; };
   window.clearInterval = (id) => { if (!timers.delete(id)) realCI(id); };
   window.__film = {
-    begin() { now = realNow(); manual = true; },
+    begin() { now = 1e6; manual = true; },                 // always the same start, so a take can be made again
     step() {
       now += 1000 / fps;
       for (;;) {
@@ -104,7 +119,7 @@ for (const name of want.length ? want : Object.keys(SCENES)) {
   const sc = SCENES[name];
   if (!sc) { console.error('no scene', name); continue; }
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  await ctx.addInitScript(virtualClock, FPS);
+  await ctx.addInitScript(virtualClock, [FPS, +opt('seed', sc.seed || 7)]);
   // a clean visitor: nothing earned, no records (the title screen shows 0 trophies)
   await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('film')) { localStorage.clear(); sessionStorage.setItem('film', '1'); } } catch (e) { /* */ } });
   const page = await ctx.newPage();
@@ -116,11 +131,14 @@ for (const name of want.length ? want : Object.keys(SCENES)) {
   if (sc.hash) await page.evaluate(() => { if (HW.title && HW.title.isOpen) HW.title.close(); });
   await page.waitForTimeout(1500);                       // textures, shaders
   await page.evaluate(sc.setup);
-  await page.waitForTimeout(sc.warm * 1000);              // real time: the scene gets going
+  // the scene gets going: undrawn and on the fixed clock, so it is the same scene every time
+  await page.evaluate((s) => { if (HW.govern) HW.govern.tick = HW.govern.update = () => {}; const draw = HW.render.render; HW.render.render = () => {};
+    for (let i = 0; i < s * 60; i++) HW.main.step(1 / 60); HW.render.render = draw; }, sc.warm);
 
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Animation.enable');
   await page.evaluate(() => window.__film.begin());
+  await page.evaluate((n) => { const draw = HW.render.render; HW.render.render = () => {}; for (let i = 0; i < n; i++) window.__film.step(); HW.render.render = draw; }, Math.round((sc.skip || 0) * FPS));
   const file = path.join(OUT, name + '.mp4');
   const enc = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] });

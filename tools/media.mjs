@@ -5,10 +5,12 @@
 //   site/media/hero.mp4 + .jpg     the hero reel: several cuts joined with crossfades, up to 1600 px
 //   site/media/og.jpg              1200x630 social card
 //   site/media/progress/NN.jpg     the milestone frames from docs/progress, 640 px
+//   showcase/film.mp4 + poster.jpg the film for the shelf at samizdatpublications.com (12 s, hard cuts) and its
+//                                  first frame; named by "media" in showcase.json
 //   docs/media/*.gif               README GIFs, 560-720 px, 12 fps, one palette per clip
 //   docs/media/still-*.jpg         README stills, up to 1600 px
 //
-//   node tools/media.mjs [site|hero|gif|stills|og|progress ...]   (default: all)
+//   node tools/media.mjs [site|hero|showcase|gif|stills|og|progress ...]   (default: all)
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,6 +45,9 @@ const CLIPS = [
 ];
 // hero reel: [raw clip, start, duration]
 const HERO = [['crossing', 4.3, 5.3], ['onboard', 0.4, 3.2], ['jumpcam', 5.35, 2.5], ['kitchenchase', 5.3, 4], ['jumpcam', 11, 1.5], ['leap', 0, 3.4]];
+// the shelf film: three scenes, strongest first: [raw clip, start, duration, speed]. The claw holds the car for two
+// seconds before it lets go, which is long in slow motion, so that part runs faster
+const SHOWCASE = [['showcar', 0.8, 1], ['showcar', 1.8, 1.9, 1.6], ['showcar', 3.7, 1.45], ['showcrash', 0.15, 2.75], ['showkitchen', 0, 4.8]];
 // README GIFs: [name, raw clip, start, duration, width]
 const GIFS = [
   ['hero', 'crossing', 5.4, 4.2, 720], ['crash', 'crashhud', 2.4, 5, 560], ['onboard', 'onboard', 0.4, 4, 560],
@@ -61,6 +66,16 @@ if (doing('site')) for (const [n, cuts, [still, at]] of CLIPS) {
     '-maxrate', '2400k', '-bufsize', '4800k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
   run(['-ss', String(at), '-i', raw(still), '-frames:v', '1', '-vf', 'scale=1280:-2:flags=lanczos', '-q:v', '4', path.join(SITE, n + '.jpg')]);
   console.log('site', n, mb(out));
+}
+
+if (doing('showcase')) {
+  const dir = path.join(ROOT, 'showcase'), out = path.join(dir, 'film.mp4');
+  fs.mkdirSync(dir, { recursive: true });
+  run([...SHOWCASE.flatMap(([c, ss, t]) => ['-ss', String(ss), '-t', String(t), '-i', raw(c)]),
+    '-filter_complex', SHOWCASE.map((c, i) => `[${i}:v]setpts=(PTS-STARTPTS)/${c[3] || 1},fps=30,setsar=1[v${i}];`).join('') + SHOWCASE.map((c, i) => `[v${i}]`).join('') + `concat=n=${SHOWCASE.length}:v=1:a=0[out]`,
+    '-map', '[out]', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+  run(['-ss', String(SHOWCASE[0][1]), '-i', raw(SHOWCASE[0][0]), '-frames:v', '1', '-q:v', '2', path.join(dir, 'poster.jpg')]);
+  console.log('showcase', mb(out));
 }
 
 if (doing('hero')) {

@@ -18,6 +18,7 @@
     "poster": "site/media/hero.jpg",
     "clip": "site/media/hero.mp4"
   },
+  "media": { "film": "showcase/film.mp4", "poster": "showcase/poster.jpg" },
   "credits": [
     { "what": "3D rendering", "who": "three.js", "licence": "MIT" },
     { "what": "Free-body crash physics", "who": "Rapier", "licence": "Apache-2.0" },

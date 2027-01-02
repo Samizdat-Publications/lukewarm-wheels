@@ -7,10 +7,20 @@ stop._
 
 Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
 
-**Where it is live:** GitHub `main` is v2 (pull request 1, merged). His private claude.ai copy is v2. **Still to do from
-his PC:** `git pull`, `npm run deploy` (the website is v1 until then), then the GitHub release v2.0.0: a cloud
-session is refused both. `showcase.json` says version 2.0.0 but keeps `"status": "v1"`, like the repo topic
-`status-v1`: what other values the project hub accepts was not checked.
+**Where it is live:** everywhere but the hub. GitHub `main` is v2, Stewart made the v2.0.0 release, and his deploy put v2
+on lukewarm-wheels.pages.dev (checked in a browser: landing page, all eleven clips and the sim, no errors). His private
+claude.ai copy is v2. To deploy again he uses his fresh clone `C:\Users\stewa\lukewarm-wheels-v2`: `git pull`, `npm run deploy`.
+His older checkout, `ClaudeProjects\Hot Wheels Sim`, is still v1 and is the one the hub's tools read: pull it too.
+
+**The hub** (samizdatpublications.com, repo `samizdat-site`): prepared there as D-087 and published from his PC with
+`npm run publish:live`. Its film is `showcase/film.mp4`, named by `media` in `showcase.json` with its first frame as the
+poster: `npm run film` (`showcar`, `showcrash`, `showkitchen`), then `node tools/media.mjs showcase`. `"status": "v1"` in
+`showcase.json` is right: the hub knows only `v1`, `in-development` and `prototype`, and `version` carries the 2.0.0.
+
+**Filming is repeatable now:** `film.mjs` fixes the clock and the dice, and runs no frame before the film asks
+for it, so a seed (`--seed N`) gives the same race every time (checked at two sizes on the software renderer).
+
+**Next, when he wants it:** he would like the logo drawn again ("another time").
 
 - **Car paint** (`53c-car-paint`): silver and candy colours sit on near-mirror metal (metalness 0.85,
   roughness 0.34); the clear coat and the glass mirror the room's window through `HW.probe.WINDOW`
