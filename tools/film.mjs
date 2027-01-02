@@ -28,21 +28,21 @@ const log = (...a) => console.log(`[film ${((Date.now() - t0) / 1000).toFixed(0)
 // hud: keep the HUD (false hides #ui, the title screen and the photo bar).
 // setup: runs in the page before filming. at: [seconds, page function or key] during filming.
 const SCENES = {
-  crossing: { hash: 's.crissCross', secs: 16, hud: false, warm: 2,
-    // opens on the first crash: run on, undrawn, until the crash camera cuts in
+  crossing: { hash: 's.crissCross', secs: 9.2, skip: 4.1, hud: false, warm: 2,
+    // run on, undrawn, to the first crash camera; 4.1 s later come two crashes with the whole set between them
     setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('director'); const draw = HW.render.render; HW.render.render = () => {}; for (let n = 0; !HW.cam.crash && n < 2400; n++) HW.main.step(1 / 60); HW.render.render = draw; } },
-  crashhud: { hash: 's.crissCross', secs: 11, hud: true, warm: 2,
+  crashhud: { hash: 's.crissCross', seed: 2, secs: 10, hud: true, warm: 2,       // seed 2: no crash before the pot is banked
     setup: () => { HW.sim.lineUpAll(); HW.ui.setCam('orbit'); __look([48, 46, 70], [2, 2, 4]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.5; }, at: [[0.4, 'Enter'], [8.6, 'b']] },
-  onboard: { hash: 's.crissCross', secs: 9, hud: false, warm: 5,
+  onboard: { hash: 's.crissCross', secs: 8.5, hud: false, warm: 5,
     setup: () => { const c = HW.sim.cars.find((c) => c.mode === 'track') || HW.sim.cars[0]; HW.ui.follow(c, true); HW.ui.setCam('onboard'); } },
   leap: { hash: 's.loopLeap', secs: 14, hud: false, warm: 3,
     setup: () => { HW.ui.setCam('orbit'); __look([-70, 48, 120], [0, 8, -12]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.35;
       if (HW.ui.ln) { HW.ui.ln.auto = true; HW.ui.ln.vary = true; } } },
-  jumpcam: { hash: 's.loopLeap', secs: 16, hud: false, warm: 3,
+  jumpcam: { hash: 's.loopLeap', seed: 9, secs: 8.4, hud: false, warm: 3,        // seed 9: riding on the car to 1.6, the slow jump from 5.3 to 7.1
     setup: () => { HW.ui.setCam('director'); if (HW.ui.ln) { HW.ui.ln.auto = true; HW.ui.ln.vary = true; } } },
-  race: { hash: 's.dragStrip', secs: 13, hud: true, warm: 3,
+  race: { hash: 's.dragStrip', secs: 7.6, hud: true, warm: 3,
     setup: () => { HW.ui.setCam('director'); }, at: [[0.5, '3'], [1.3, 'g']] },
-  forces: { hash: 's.crissCross', secs: 9, hud: true, warm: 5,
+  forces: { hash: 's.crissCross', secs: 8, hud: true, warm: 5,
     setup: () => { HW.uiRace.toggleOverlay(true); HW.ui.setCam('orbit'); __look([34, 30, 46], [0, 4, 0]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.6; } },
   kitchen: { hash: 's.kitchenGP', secs: 16, hud: false, warm: 3,
     setup: () => { HW.ui.setCam('director'); } },
@@ -58,12 +58,12 @@ const SCENES = {
   // Beside the car as the helicopter sets it back on the track, in slow motion: the opening of showcase/film.mp4,
   // the film for the shelf at samizdatpublications.com (tools/media.mjs showcase); showcrash and showkitchen below
   // are the rest of it. skip: seconds that run unfilmed.
-  showcar: { hash: 's.crissCross', secs: 6.5, hud: false, warm: 2, skip: 3,
+  showcar: { hash: 's.crissCross', secs: 6, hud: false, warm: 2, skip: 3,
     setup: () => { HW.sim.lineUpAll(); const c = HW.sim.cars[0], q = new THREE.Quaternion(), v = new THREE.Vector3();
       HW.cam.update = () => { v.set(-5, 4, -8).applyQuaternion(q.set(c.quat.x, c.quat.y, c.quat.z, c.quat.w));
         __look([c.pos.x + v.x, c.pos.y + v.y, c.pos.z + v.z], [c.pos.x, c.pos.y + 0.5, c.pos.z]); HW.cam.focusDist = v.length() - 1; HW.cam.aperture = 0.05; }; },
     at: [[0, () => { HW.config.timeScale = 0.17; }]] },
-  title: { hash: '', secs: 9, hud: true, warm: 3, setup: () => {} },
+  title: { hash: '', secs: 3, hud: true, warm: 3, setup: () => {} },
 };
 
 SCENES.showcrash = { ...SCENES.crossing, skip: 10.2, secs: 3.3 };
@@ -71,7 +71,9 @@ SCENES.showkitchen = { ...SCENES.kitchenchase, skip: 4.9, secs: 4.8 };
 
 // ------------------------------------------------------------------ the virtual clock
 function virtualClock([fps, seed]) {
-  let r = seed; Math.random = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // two sets of dice: the drawing has its own, or the Director would pick other cameras whenever fewer frames are drawn
+  let dice = [seed, seed + 1], who = 0;
+  Math.random = () => { const r = dice[who] = (dice[who] + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   Date.now = () => 1.7e12 + seed;                         // the sim takes its seed from the clock: the same race every time
   const realRaf = window.requestAnimationFrame.bind(window), realNow = performance.now.bind(performance);
   const realST = window.setTimeout.bind(window), realCT = window.clearTimeout.bind(window);
@@ -86,7 +88,10 @@ function virtualClock([fps, seed]) {
   window.setInterval = (cb, ms = 0, ...a) => { if (!manual || typeof cb !== 'function') return realSI(cb, ms, ...a); const id = tid++; timers.set(id, { due: now + Math.max(1, +ms || 0), cb, a, every: Math.max(1, +ms || 0) }); return id; };
   window.clearInterval = (id) => { if (!timers.delete(id)) realCI(id); };
   window.__film = {
-    begin() { now = 1e6; manual = true; },                 // always the same start, so a take can be made again
+    begin() {                                              // always the same start, so a take can be made again
+      now = 1e6; manual = true; dice = [seed, seed + 1]; const draw = HW.render.render;
+      HW.render.render = function (...a) { who = 1; try { return draw.apply(this, a); } finally { who = 0; } };
+    },
     step() {
       now += 1000 / fps;
       for (;;) {

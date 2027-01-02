@@ -32,11 +32,11 @@ const doing = (k) => !want.length || want.includes(k);
 // Director clips differ from take to take: look at the raw footage and set these again after filming.
 // site clips: [name, [[raw clip, start, duration], ...joined], [poster: raw clip, at]]
 const CLIPS = [
-  ['crossing', [['crossing', 4, 8]], ['crossing', 8.5]],
-  ['crashhud', [['crashhud', 0, 10]], ['crashhud', 6]],
+  ['crossing', [['crossing', 0.1, 2.5], ['crossing', 4.4, 4.65]], ['crossing', 7.5]],
+  ['crashhud', [['crashhud', 0, 9.05]], ['crashhud', 8.75]],
   ['onboard', [['onboard', 0, 8]], ['onboard', 4.1]],
-  ['leap', [['jumpcam', 5.35, 2.5], ['leap', 0, 3.6], ['jumpcam', 11, 1.3], ['jumpcam', 0.35, 2.2]], ['jumpcam', 5.7]],
-  ['race', [['race', 0, 7.5]], ['race', 3.2]],
+  ['leap', [['jumpcam', 5.3, 1.8], ['leap', 0, 3.6], ['jumpcam', 0, 1.55]], ['jumpcam', 5.6]],
+  ['race', [['race', 0, 7.5]], ['race', 3.4]],
   ['forces', [['forces', 0, 8]], ['forces', 1.6]],
   ['kitchen', [['kitchenchase', 0, 9.6]], ['kitchenchase', 7]],
   ['builder', [['builder', 0, 11]], ['builder', 9.5]],
@@ -44,17 +44,17 @@ const CLIPS = [
   ['showroom', [['showroom', 0, 9]], ['showroom', 3.2]],
 ];
 // hero reel: [raw clip, start, duration]
-const HERO = [['crossing', 4.3, 5.3], ['onboard', 0.4, 3.2], ['jumpcam', 5.35, 2.5], ['kitchenchase', 5.3, 4], ['jumpcam', 11, 1.5], ['leap', 0, 3.4]];
+const HERO = [['crossing', 0.15, 2.6], ['crossing', 4.6, 4.3], ['onboard', 0.4, 3.6], ['jumpcam', 5.3, 1.8], ['kitchenchase', 5.3, 4.3], ['leap', 0, 3.6]];
 // the shelf film: three scenes, strongest first: [raw clip, start, duration, speed]. The claw holds the car for two
 // seconds before it lets go, which is long in slow motion, so that part runs faster
-const SHOWCASE = [['showcar', 0.8, 1], ['showcar', 1.8, 1.9, 1.6], ['showcar', 3.7, 1.45], ['showcrash', 0.15, 2.75], ['showkitchen', 0, 4.8]];
+const SHOWCASE = [['showcar', 0.3, 0.9], ['showcar', 1.2, 3.4, 2.4], ['showcar', 4.6, 1.35], ['showcrash', 0.15, 2.75], ['showkitchen', 0, 4.8]];
 // README GIFs: [name, raw clip, start, duration, width]
 const GIFS = [
-  ['hero', 'crossing', 5.4, 4.2, 720], ['crash', 'crashhud', 2.4, 5, 560], ['onboard', 'onboard', 0.4, 4, 560],
-  ['jump', 'jumpcam', 5.35, 2.5, 560], ['kitchen', 'kitchenchase', 5.4, 4, 560], ['race', 'race', 1, 4, 560], ['builder', 'builder', 0.4, 7, 520],
+  ['hero', 'crossing', 5, 4, 720], ['crash', 'crashhud', 4, 5, 560], ['onboard', 'onboard', 0.4, 4, 560],
+  ['jump', 'jumpcam', 5.3, 1.8, 560], ['kitchen', 'kitchenchase', 5.4, 4, 560], ['race', 'race', 1.6, 4, 560], ['builder', 'builder', 0.4, 7, 520],
 ];
 // README stills: [name, raw clip, at]
-const STILLS = [['crossing', 'crossing', 8.5], ['leap', 'jumpcam', 5.7], ['race', 'race', 3.2], ['kitchen', 'kitchenchase', 7], ['forces', 'forces', 1.6], ['showroom', 'showroom', 3.2], ['builder', 'builder', 10], ['title', 'title', 2.5]];
+const STILLS = [['crossing', 'crossing', 7.5], ['leap', 'jumpcam', 5.6], ['race', 'race', 3.4], ['kitchen', 'kitchenchase', 7], ['forces', 'forces', 1.6], ['showroom', 'showroom', 3.2], ['builder', 'builder', 10], ['title', 'title', 2.5]];
 
 if (doing('site')) for (const [n, cuts, [still, at]] of CLIPS) {
   const gone = [...cuts.map((c) => c[0]), still].find((c) => !fs.existsSync(raw(c)));
@@ -109,7 +109,7 @@ if (doing('stills')) for (const [n, src, at] of STILLS) {
 }
 
 if (doing('og')) {
-  run(['-i', path.join(ROOT, 'docs', 'progress', '30-real-paint.jpg'), '-vf', 'scale=1200:-2:flags=lanczos,crop=1200:630', '-q:v', '3', path.join(SITE, 'og.jpg')]);
+  run(['-i', path.join(ROOT, 'docs', 'progress', '31-track-logo.jpg'), '-vf', 'scale=1200:-2:flags=lanczos,crop=1200:630:0:0', '-q:v', '3', path.join(SITE, 'og.jpg')]);
   console.log('og');
 }
 

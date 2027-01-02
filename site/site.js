@@ -52,6 +52,7 @@
     ['24', 'Dec 31', 'Golden hour', 'A 1999 living room, scanned carpet and oak, low sun. And a pot of points worth losing.'],
     ['28', 'Jan 1', 'Crashes that throw', 'A nose that gets under another car lifts it. Here one leaves the loop, belly to the camera.'],
     ['30', 'Jan 1', 'Real paint', 'Polished metal under lacquer, and the window in it.'],
+    ['31', 'Jan 2', 'A logo with a loop in it', 'The name drives through its own track. It is on the lid, the box and the door.'],
   ];
   const reel = document.getElementById('reel');
   if (reel) {

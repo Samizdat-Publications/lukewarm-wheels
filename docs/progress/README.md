@@ -330,6 +330,15 @@ metal, and the clear coat mirrors the room's own window, bars and all.
 
 *Could it run?* Yes: this is version two.
 
+### 31 - A logo with a loop in it
+`31-track-logo.jpg`
+
+The hot water bottle has retired. In the new logo the orange track loops round the name, with the silver car in the
+loop. It is on the title, the set cards, the hub's lid, the toy box and the front page. It is also taller than the
+old one, which is how we found that a short window could hide the Play button. It no longer does.
+
+*Could it run?* Yes, and nothing that moves was touched (`tools/regress.mjs` identical).
+
 ## Adding a frame
 
 WebGL canvases cannot be screenshotted from Node, and `toDataURL` returns an empty image once the
