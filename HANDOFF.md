@@ -18,8 +18,10 @@ and `letters.py`: running them would have put it back (git history has them).
   lower edge of Play at 1366x768 and swallowed presses; `.shelf` now lets them through to what is under it.
 - **Pictures with the logo in them:** four set cards (`62-thumbs`, shot by `tools/thumbs.mjs` with its
   `open` camera, the game's own opening view), the clips, stills and GIFs, the shelf film, the social card and the newest progress frame.
-- **Takes:** the jump and the heat are seed 2 (`seed` in `film.mjs`), picked by running ten seeds without drawing. The cut list
-  in `media.mjs` fits these takes.
+- **Takes:** the heat is seed 2 and the jump seed 9 (`seed` in `film.mjs`), found by running sixteen seeds without drawing and
+  watching `HW.cam.jump`. The drawing has its own dice in `film.mjs` now: before, drawing fewer frames changed which camera
+  the Director picked, so a small preview lied about the real take. All takes but the jump were made before that fix: made
+  again, the crashes fall at the same moment but the Director may cut differently between them, so look before keeping the cuts.
 
 ## v2 release 2027-01-01
 

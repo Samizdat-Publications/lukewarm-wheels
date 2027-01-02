@@ -38,7 +38,7 @@ const SCENES = {
   leap: { hash: 's.loopLeap', secs: 14, hud: false, warm: 3,
     setup: () => { HW.ui.setCam('orbit'); __look([-70, 48, 120], [0, 8, -12]); HW.cam.controls.autoRotate = true; HW.cam.controls.autoRotateSpeed = 0.35;
       if (HW.ui.ln) { HW.ui.ln.auto = true; HW.ui.ln.vary = true; } } },
-  jumpcam: { hash: 's.loopLeap', seed: 2, secs: 7.5, hud: false, warm: 3,        // seed 2: round the loop at 1.2, over the gap at 5.6
+  jumpcam: { hash: 's.loopLeap', seed: 9, secs: 8.4, hud: false, warm: 3,        // seed 9: riding on the car to 1.6, the slow jump from 5.3 to 7.1
     setup: () => { HW.ui.setCam('director'); if (HW.ui.ln) { HW.ui.ln.auto = true; HW.ui.ln.vary = true; } } },
   race: { hash: 's.dragStrip', secs: 7.6, hud: true, warm: 3,
     setup: () => { HW.ui.setCam('director'); }, at: [[0.5, '3'], [1.3, 'g']] },
@@ -71,7 +71,9 @@ SCENES.showkitchen = { ...SCENES.kitchenchase, skip: 4.9, secs: 4.8 };
 
 // ------------------------------------------------------------------ the virtual clock
 function virtualClock([fps, seed]) {
-  let r = seed; Math.random = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // two sets of dice: the drawing has its own, or the Director would pick other cameras whenever fewer frames are drawn
+  let dice = [seed, seed + 1], who = 0;
+  Math.random = () => { const r = dice[who] = (dice[who] + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   Date.now = () => 1.7e12 + seed;                         // the sim takes its seed from the clock: the same race every time
   const realRaf = window.requestAnimationFrame.bind(window), realNow = performance.now.bind(performance);
   const realST = window.setTimeout.bind(window), realCT = window.clearTimeout.bind(window);
@@ -86,7 +88,10 @@ function virtualClock([fps, seed]) {
   window.setInterval = (cb, ms = 0, ...a) => { if (!manual || typeof cb !== 'function') return realSI(cb, ms, ...a); const id = tid++; timers.set(id, { due: now + Math.max(1, +ms || 0), cb, a, every: Math.max(1, +ms || 0) }); return id; };
   window.clearInterval = (id) => { if (!timers.delete(id)) realCI(id); };
   window.__film = {
-    begin() { now = 1e6; manual = true; },                 // always the same start, so a take can be made again
+    begin() {                                              // always the same start, so a take can be made again
+      now = 1e6; manual = true; dice = [seed, seed + 1]; const draw = HW.render.render;
+      HW.render.render = function (...a) { who = 1; try { return draw.apply(this, a); } finally { who = 0; } };
+    },
     step() {
       now += 1000 / fps;
       for (;;) {
