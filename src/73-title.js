@@ -40,7 +40,7 @@
   #title { overflow: hidden; color: #fff6e2; user-select: none; -webkit-user-select: none; }
   #title .shade { position: absolute; inset: 0; background: linear-gradient(96deg, rgba(9,13,36,.88) 0%, rgba(9,13,36,.74) 24%, rgba(9,13,36,.5) 36%, rgba(9,13,36,0) 52%), linear-gradient(0deg, rgba(12,9,20,.84) 0%, rgba(12,9,20,.42) 26%, rgba(12,9,20,0) 44%); }
   #title .wrap { position: absolute; inset: 0; display: block; padding: 0; margin: 0; max-width: none; min-height: 0; }
-  #title .head { position: absolute; left: clamp(20px, 3.6vw, 60px); top: clamp(14px, 4vh, 44px); width: min(39vw, 68vh, 640px); }
+  #title .head { position: absolute; left: clamp(20px, 3.6vw, 60px); top: clamp(14px, 3.2vh, 38px); width: min(38vw, 56vh, 520px); }
   #title .badge { margin: 0; line-height: 0; transform: rotate(-3deg); transform-origin: 20% 60%; filter: drop-shadow(0 16px 20px rgba(0,0,0,.45)); }
   #title .badge svg { width: 100%; height: auto; overflow: visible; }
   #title .pitch { margin: clamp(8px, 2vh, 20px) 0 0 6px; max-width: 26em; font: 600 clamp(15px, 1.35vw, 20px)/1.4 var(--body); color: #fff3d8; text-shadow: 0 1px 10px rgba(20,6,0,.8); }
@@ -80,7 +80,7 @@
   #title .pack .top::before { content: ''; position: absolute; left: 50%; top: 8px; width: 38px; height: 11px; margin-left: -19px; border-radius: 6px; background: #241009; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255,255,255,.4); }
   #title .pack .top::after { content: ''; position: absolute; left: 50%; top: -9px; width: 9px; height: 25px; margin-left: -4px; border-radius: 3px 3px 5px 5px; background: linear-gradient(90deg, #8d7d6c, #fffaf0 42%, #6e5d4c); box-shadow: 0 2px 3px rgba(0,0,0,.45); }
   /* a die-cut logo sticker on every card: one picture, shared */
-  #title .pack .mini { position: absolute; z-index: 1; right: 6px; top: 3px; width: 78px; aspect-ratio: 2.131; background: url("data:image/svg+xml,$LOGO") center/contain no-repeat; transform: rotate(-3deg); }
+  #title .pack .mini { position: absolute; z-index: 1; right: 7px; top: 2px; width: 56px; aspect-ratio: 1.460; background: url("data:image/svg+xml,$LOGO") center/contain no-repeat; transform: rotate(-3deg); }
   /* the blister: a moulded lip, then the picture under clear plastic */
   #title .pack .art { position: relative; flex: 1 1 0; min-height: 0; aspect-ratio: auto; margin: 8px 9px 0; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, var(--b), var(--a)); border: 3px solid rgba(255,255,255,.95); box-shadow: 0 0 0 1px rgba(80,30,8,.25), 0 4px 8px rgba(70,25,5,.38); }
   #title .pack .art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.1) brightness(1.1); }
@@ -102,7 +102,7 @@
     #title .shade { background: linear-gradient(180deg, rgba(24,9,3,.5) 0%, rgba(24,9,3,.1) 30%, rgba(24,9,3,0) 44%, rgba(20,8,3,.35) 58%, rgba(20,8,3,.9) 100%); }
     #title .head { position: static; width: auto; }
     /* between the top buttons and the shelf (430px tall), and never over the set's two loops */
-    #title .badge { position: absolute; left: 0; right: 0; margin: 0 auto; top: calc(54px + env(safe-area-inset-top, 0px)); width: clamp(120px, calc((100vh - 494px) * 2.1), 268px); }
+    #title .badge { position: absolute; left: 0; right: 0; margin: 0 auto; top: calc(54px + env(safe-area-inset-top, 0px)); width: clamp(120px, calc((100vh - 494px) * 1.46), 240px); }
     #title .pitch, #title .side .opt { display: none; }
     #title .fine { display: block; }
     #title .side { background: none; padding: 0; left: 6px; right: 6px; top: calc(6px + env(safe-area-inset-top, 0px)); justify-content: space-between; }

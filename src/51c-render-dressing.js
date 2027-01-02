@@ -20,7 +20,8 @@
     x.lineCap = 'round'; ribbon(); x.lineWidth = 74; x.strokeStyle = '#7d2208'; x.stroke(); x.lineWidth = 60; x.strokeStyle = '#ff6a1a'; x.stroke(); x.lineWidth = 34; x.strokeStyle = '#e2500c'; x.stroke(); x.lineWidth = 3; x.strokeStyle = '#ffd6a0'; x.stroke();
     x.save(); x.translate(330, 585); x.rotate(0.02); HW.drawCar(x, 0, 0, 3.6, '#c9321c'); x.restore(); x.save(); x.translate(925, 365); x.rotate(-1.25); HW.drawCar(x, 0, 0, 1.8, '#f0bf33'); x.restore();
     for (let k = 0; k < 9; k++) rect(20 + k * 9, 505 + k * 9, 120 - k * 8, 4, 'rgba(255,240,200,0.75)');
-    x.save(); x.translate(20, 52); x.rotate(-0.05); HW.logo.draw(x, 0, 0, 690);
+    const ar = HW.logo.aspect(), lw = Math.min(680, 360 * ar);
+    x.save(); x.translate(32, 34); x.rotate(-0.05); HW.logo.draw(x, 0, 0, lw);
     x.restore();
     x.fillStyle = '#ffd44a'; x.beginPath(); for (let k = 0; k < 28; k++) { const a = k * Math.PI / 14, r = k % 2 ? 82 : 66; x.lineTo(925 + Math.cos(a) * r, 105 + Math.sin(a) * r); } x.fill();
     x.fillStyle = '#7a1f12'; x.textAlign = 'center'; x.font = '900 28px ' + FONT; x.fillText('NOW 8%', 925, 97, 118); x.fillText('WARMER!', 925, 128, 124);

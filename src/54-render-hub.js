@@ -121,7 +121,8 @@
     x.save(); rr(20, 20, 984, 362, [40, 40, 10, 10]); x.clip();
     x.fillStyle = '#14203f'; x.fillRect(0, 0, 1024, 512); x.fillStyle = '#22345f';
     for (let i = 0; i < 54; i++) for (let j = 0; j < 15; j++) { x.beginPath(); x.arc(i * 19 + (j % 2) * 9.5 + 8, 30 + j * 26, 1 + 6.5 * j / 14, 0, 6.3); x.fill(); }
-    HW.logo.draw(x, 143, 27, 738);
+    const ar = HW.logo.aspect(), lh = Math.min(330, 880 / ar), lw = lh * ar;
+    HW.logo.draw(x, 512 - lw / 2, 20 + (362 - lh) / 2, lw);
     x.restore(); x.save();
     x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#14203f';
     x.font = '800 78px "Barlow Condensed", "Arial Narrow", sans-serif'; x.fillText('CRISS CROSS CALAMITY', 512, 453, 920);
