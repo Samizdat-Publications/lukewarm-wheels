@@ -7,13 +7,15 @@ stop._
 
 Stewart: "Fix the cars visuals as best you can, then publish live everywhere including github".
 
-**Where it is live:** everywhere but the hub. GitHub `main` is v2, Stewart made the v2.0.0 release, and his deploy put v2
+**Where it is live:** everywhere. GitHub `main` is v2, Stewart made the v2.0.0 release, and his deploy put v2
 on lukewarm-wheels.pages.dev (checked in a browser: landing page, all eleven clips and the sim, no errors). His private
 claude.ai copy is v2. To deploy again he uses his fresh clone `C:\Users\stewa\lukewarm-wheels-v2`: `git pull`, `npm run deploy`.
-His older checkout, `ClaudeProjects\Hot Wheels Sim`, is still v1 and is the one the hub's tools read: pull it too.
+His older checkout, `ClaudeProjects\Hot Wheels Sim`, is the one the hub's tools read. It is on v2 since 2027-01-01, with two one-line
+local edits kept (`docs/agent-reports/T18a.md`, `legacy/PLAN-v1.md`). After a new release, pull it before the hub rebuilds
+films or clips, or the hub gets the old ones.
 
-**The hub** (samizdatpublications.com, repo `samizdat-site`): prepared there as D-087 and published from his PC with
-`npm run publish:live`. Its film is `showcase/film.mp4`, named by `media` in `showcase.json` with its first frame as the
+**The hub** (samizdatpublications.com, repo `samizdat-site`): live with v2 since 2027-01-01 (D-087), published from his PC
+with `npm run publish:live`; every page was compared with the tested build. Its film is `showcase/film.mp4`, named by `media` in `showcase.json` with its first frame as the
 poster: `npm run film` (`showcar`, `showcrash`, `showkitchen`), then `node tools/media.mjs showcase`. `"status": "v1"` in
 `showcase.json` is right: the hub knows only `v1`, `in-development` and `prototype`, and `version` carries the 2.0.0.
 
