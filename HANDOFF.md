@@ -14,7 +14,8 @@ and `letters.py`: running them would have put it back (git history has them).
   from Antigravity's own pictures: 144 KB for the logo instead of 718.
 - **The title screen** (`73-title`): the new logo is taller, and in a window under about 650 px high the set cards covered
   Play. `.badge` and `.head` now take the height that is free. If the logo's shape changes again, look at 1280x600, 1024x560,
-  a 375x667 phone and a phone on its side (667x375) before anything else.
+  a 375x667 phone and a phone on its side (667x375) before anything else. The shelf's empty top also lay over the
+  lower edge of Play at 1366x768 and swallowed presses; `.shelf` now lets them through to what is under it.
 - **Pictures with the logo in them:** four set cards (`62-thumbs`, shot by `tools/thumbs.mjs` with its
   `open` camera, the game's own opening view), the clips, stills and GIFs, the shelf film, the social card and the newest progress frame.
 - **Takes:** the jump and the heat are seed 2 (`seed` in `film.mjs`), picked by running ten seeds without drawing. The cut list

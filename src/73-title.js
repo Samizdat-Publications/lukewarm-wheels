@@ -62,6 +62,7 @@
   #title .side { position: absolute; right: clamp(10px, 2.4vw, 36px); top: clamp(10px, 2.6vh, 26px); display: flex; gap: 10px; }
   #title .shelf { position: absolute; left: 0; right: 0; bottom: 0; }
   #title .shelfbar { display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 3.6vw, 60px); margin-bottom: 2px; }
+  #title .shelf { pointer-events: none; } #title .shelfbar .txt, #title .rack { pointer-events: auto; }   /* its empty top reaches over the foot of Play in a low window */
   #title .shelfbar h2 { margin: 0; font: 700 17px/1 var(--label); letter-spacing: .02em; color: #fff3d8; text-shadow: 0 1px 6px rgba(20,6,0,.9); }
   /* the rack's own button: the arrow says that the rack moves on */
   #title .shelfbar .txt { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -2px 0; padding: 5px 6px 5px 14px; font-size: 16px; } #title .shelfbar .txt.back { padding: 5px 14px 5px 6px; } #title .shelfbar .back svg { transform: scaleX(-1); }
